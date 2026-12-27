@@ -1,4 +1,4 @@
-# WU Studio
+# HLGDW
 
 Personal tech studio site — 电子信息科学与技术 · 喜欢捣鼓 AI · 大模型 / AI Agent / 信号与系统
 
