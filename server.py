@@ -10,6 +10,7 @@ from pathlib import Path
 START = time.monotonic()
 ROOT = Path(__file__).parent
 INDEX = (ROOT / "index.html").read_bytes()
+MESSAGES = []  # in-memory only; resets when the free instance restarts
 
 
 def ram_mb():
@@ -46,6 +47,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ram_limit_mb": 512,
                 "cpu_limit": "0.1 CPU",
                 "runtime": f"Python {platform.python_version()}",
+                "messages_received": len(MESSAGES),
                 "server_time": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
             }
             self._send(200, json.dumps(data).encode(), "application/json")
@@ -56,6 +58,33 @@ class Handler(BaseHTTPRequestHandler):
             self._send(204, b"", "image/x-icon")
         else:
             self._send(404, b'{"error":"not found"}', "application/json")
+
+    def do_POST(self):
+        if self.path != "/api/message":
+            self._send(404, b'{"error":"not found"}', "application/json")
+            return
+        try:
+            length = min(int(self.headers.get("Content-Length", 0)), 8192)
+            data = json.loads(self.rfile.read(length) or b"{}")
+            name = str(data.get("name", "")).strip()[:40]
+            contact = str(data.get("contact", "")).strip()[:80]
+            category = str(data.get("category", "其他")).strip()[:20]
+            message = str(data.get("message", "")).strip()[:1000]
+            if not name or not message:
+                raise ValueError("name and message are required")
+            if category not in ("技术交流", "合作", "其他"):
+                category = "其他"
+            MESSAGES.append({
+                "id": len(MESSAGES) + 1, "name": name, "contact": contact,
+                "category": category, "message": message,
+                "at": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+            })
+            body = json.dumps({"ok": True, "id": MESSAGES[-1]["id"],
+                               "total": len(MESSAGES)}).encode()
+            self._send(201, body, "application/json")
+        except Exception as exc:
+            body = json.dumps({"ok": False, "error": str(exc)}).encode()
+            self._send(400, body, "application/json")
 
     def log_message(self, fmt, *args):
         pass
