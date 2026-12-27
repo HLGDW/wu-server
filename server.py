@@ -3,7 +3,8 @@
 
 Routes:
   GET  /                index.html
-  GET  /site-data.json  editable site data (links, projects, workflow)
+  GET  /site-data.json  editable site data (links, projects, workflow, changelog)
+  GET  /favicon.svg, /og.png, /llms.txt, /robots.txt, /sitemap.xml
   GET  /api/status      live uptime, runtime, memory, message count
   GET  /api/ping        latency probe
   POST /api/contact     contact form (validated, rate limited, stored to JSON)
@@ -34,6 +35,13 @@ RATE_LIMIT = 5          # submissions per IP ...
 RATE_WINDOW = 600       # ... per 10 minutes
 CATEGORIES = ("技术交流", "项目合作", "其他")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+STATIC_FILES = {
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/og.png": ("og.png", "image/png"),
+    "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
+    "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
+    "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
+}
 
 _lock = threading.Lock()
 _hits = defaultdict(deque)
@@ -96,8 +104,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src https://fonts.gstatic.com; img-src 'self' data:; "
+            "style-src 'self' 'unsafe-inline'; "
+            "font-src 'self'; img-src 'self' data:; "
             "connect-src 'self'; base-uri 'self'; form-action 'self'")
         self.end_headers()
         if not head:
@@ -121,6 +129,9 @@ class Handler(BaseHTTPRequestHandler):
             self._file("index.html", "text/html; charset=utf-8", head)
         elif path == "/site-data.json":
             self._file("site-data.json", "application/json; charset=utf-8", head)
+        elif path in STATIC_FILES:
+            name, ctype = STATIC_FILES[path]
+            self._file(name, ctype, head)
         elif path == "/api/status":
             self._json(200, {
                 "status": "online",
@@ -138,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/ping":
             self._json(200, {"pong": True, "ts": time.time()}, head=head)
         elif path == "/favicon.ico":
-            self._send(204, b"", "image/x-icon", head=head)
+            self._file("favicon.svg", "image/svg+xml", head)
         else:
             self._json(404, {"ok": False, "error": "not found"}, head=head)
 

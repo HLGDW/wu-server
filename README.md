@@ -6,9 +6,12 @@ Live: https://wu-server.onrender.com (Singapore, Render free tier)
 
 ## Structure
 
-- `index.html` — the whole page (light editorial theme by default, carbon dark toggle)
+- `index.html` — the whole page (light editorial theme by default, carbon dark toggle,
+  system font stack, hero live panel, project diagrams, changelog)
+- `favicon.svg`, `og.png` — icon and social share image
+- `llms.txt`, `robots.txt`, `sitemap.xml` — machine-readable site index
 - `site-data.json` — **edit this file** to change the contact email, GitHub / Bilibili
-  links, the project list, and the workflow table. Leave a link as `""` to show it
+  links, the project list, the workflow table, and the changelog. Leave a link as `""` to show it
   as “链接待补充” instead of a dead link.
 - `server.py` — Python standard library only, zero dependencies (~25 MB RAM)
 - `render.yaml` — Render service definition

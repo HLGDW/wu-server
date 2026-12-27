@@ -5,17 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HLGDW — 电子信息与 AI 系统</title>
 <meta name="description" content="HLGDW 的个人网站。主修电子信息科学与技术，关注 AI Agent 与信号系统，记录正在做的项目与在线实验。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://wu-server.onrender.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HLGDW — 电子信息与 AI 系统">
+<meta property="og:description" content="一个人的小团队，干着一家公司的活。AI Agent、信号系统与在线实验，全部实时运行。">
+<meta property="og:url" content="https://wu-server.onrender.com/">
+<meta property="og:image" content="https://wu-server.onrender.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"HLGDW","url":"https://wu-server.onrender.com/","email":"2899265225@qq.com","description":"电子信息科学与技术，关注 AI Agent 与信号系统。","sameAs":["https://github.com/HLGDW"]}
+</script>
 <style>
 :root{
   --bg:#FAF9F7; --surface:#F3F3F1; --ink:#111111; --body:#2B2B2E;
   --secondary:#52525B; --muted:#71717A; --border:#E4E4E7; --border-strong:#D4D4D8;
   --btn-bg:#111111; --btn-ink:#FFFFFF; --canvas-line:#111111; --canvas-grid:#E4E4E7;
   --overlay:rgba(17,17,17,.42);
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 }
 html[data-theme="dark"]{
   --bg:#0A0A0A; --surface:#121212; --ink:#F4F4F5; --body:#E4E4E7;
@@ -74,6 +82,25 @@ nav.main + .header-actions{margin-left:0}
 .meta-cell .v{margin-top:4px;font-size:15.5px;font-weight:500;color:var(--ink);display:flex;align-items:center;gap:8px}
 .status-dot{width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none}
 .status-dot.off{background:transparent;border:1px solid var(--muted)}
+
+/* Hero live panel */
+.hero-panel{margin-top:56px;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden}
+.hero-panel-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 18px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.hero-panel-head .live{display:flex;align-items:center;gap:8px;color:var(--secondary)}
+canvas.hero-wave{width:100%;height:180px;display:block;background:var(--bg)}
+.hero-panel-foot{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border)}
+.hp-cell{padding:16px 18px}
+.hp-cell + .hp-cell{border-left:1px solid var(--border)}
+.hp-cell .n{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.hp-cell .t{margin-top:2px;font-size:12.5px;color:var(--muted)}
+.proj-visual{margin-top:18px;border:1px solid var(--border);border-radius:6px;padding:10px 12px;background:var(--bg)}
+.proj-visual svg{width:100%;height:56px;display:block}
+.proj-date{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.changelog{margin-top:40px;border-top:1px solid var(--border)}
+.cl-row{display:grid;grid-template-columns:120px 1fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--border)}
+.cl-row .d{font-family:var(--mono);font-size:13px;color:var(--muted);padding-top:2px}
+.cl-row .t{font-weight:500;color:var(--ink)}
+.cl-row .n{margin-top:3px;font-size:14.5px;color:var(--secondary)}
 
 /* Sections */
 section{padding:104px 0 0}
@@ -214,6 +241,11 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   .controls{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr 1fr}
   .tl-row,.wf-row{grid-template-columns:104px 1fr;gap:16px}
+  .hero-panel-foot{grid-template-columns:1fr 1fr}
+  .hp-cell:nth-child(3){border-left:none}
+  .hp-cell:nth-child(n+3){border-top:1px solid var(--border)}
+  canvas.hero-wave{height:130px}
+  .cl-row{grid-template-columns:92px 1fr;gap:14px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -255,7 +287,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   <div class="hero">
     <p class="eyebrow">Electronic Information · AI Systems</p>
     <h1>围绕 AI Agent 与信号系统，构建克制而实用的软件工具。</h1>
-    <p class="sub">我是 HLGDW，主修电子信息科学与技术。这里记录我正在做的项目、可以在线运行的实验，以及这个站本身的真实运行状态。</p>
+    <p class="sub">我是 HLGDW，主修电子信息科学与技术。一个人的小团队，干着一家公司的活：写代码、做实验、部署上线。下面这块面板不是截图，是这个站此刻的真实运行状态。</p>
     <div class="hero-actions">
       <a class="btn primary" href="#projects">浏览项目</a>
       <a class="btn secondary" href="#lab">在线系统状态 →</a>
@@ -264,7 +296,17 @@ html[data-theme="dark"] .term-input-row{background:#000000}
       <div class="meta-cell"><div class="k">主修方向</div><div class="v">电子信息科学与技术</div></div>
       <div class="meta-cell"><div class="k">部署节点</div><div class="v mono">Singapore (SIN)</div></div>
       <div class="meta-cell"><div class="k">运行时</div><div class="v mono" id="metaRuntime">读取中</div></div>
-      <div class="meta-cell"><div class="k">当前状态</div><div class="v"><span class="status-dot off" id="metaDot"></span><span id="metaStatus">读取中</span></div></div>
+      <div class="meta-cell"><div class="k">当前状态 · 随时待命</div><div class="v"><span class="status-dot off" id="metaDot"></span><span id="metaStatus">读取中</span></div></div>
+    </div>
+    <div class="hero-panel" aria-label="实时运行面板">
+      <div class="hero-panel-head"><span>HLGDW / LIVE PANEL</span><span class="live"><span class="status-dot off" id="hpDot"></span><span id="hpStatus">连接中</span></span></div>
+      <canvas class="hero-wave" id="heroWave" aria-label="实时波形"></canvas>
+      <div class="hero-panel-foot">
+        <div class="hp-cell"><div class="n" id="hpUptime">—</div><div class="t">本次运行时长</div></div>
+        <div class="hp-cell"><div class="n" id="hpMemory">—</div><div class="t">全站内存占用</div></div>
+        <div class="hp-cell"><div class="n">0</div><div class="t">假按钮 · 假数据</div></div>
+        <div class="hp-cell"><div class="n">¥0</div><div class="t">基础设施月成本</div></div>
+      </div>
     </div>
   </div>
 
@@ -346,7 +388,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
       </div>
       <div class="about-body">
         <p>我的专业是电子信息科学与技术，日常在两条线上推进：一是信号与系统的基础理论，二是把 AI 工具用到真实任务里。比起追逐新名词，我更在意一个工具在具体任务上是否可靠、结果是否能核查。</p>
-        <p>这个站是其中一个练习：后端只用 Python 标准库，部署在一个免费的新加坡节点上。页面上的状态数据、波形实验和联系表单都是真实运行的，限制也直接写在页面上。</p>
+        <p>这个站是其中一个练习：后端只用 Python 标准库，部署在一个免费的新加坡节点上，整站内存占用约 25 MB。没有客户，没有投资人，没有 deadline——所以每个功能都是真的，限制也直接写在页面上。</p>
         <div class="timeline">
           <div class="tl-row"><span class="k">方向</span><span class="v"><b>电子信息科学与技术</b>，以信号与系统为理论基础</span></div>
           <div class="tl-row"><span class="k">实践</span><span class="v">用 AI Agent 分工处理代码、资料与部署，逐项验收结果</span></div>
@@ -360,8 +402,13 @@ html[data-theme="dark"] .term-input-row{background:#000000}
     </div>
   </section>
 
+  <section id="changelog">
+    <div class="sec-head"><span class="sec-index">04</span><h2>更新日志</h2><span class="sec-note">持续交付中</span></div>
+    <div class="changelog" id="changelogRows"><p class="empty-note">正在读取。</p></div>
+  </section>
+
   <section id="contact">
-    <div class="sec-head"><span class="sec-index">04</span><h2>联系</h2></div>
+    <div class="sec-head"><span class="sec-index">05</span><h2>联系</h2></div>
     <div class="contact-grid">
       <div>
         <div class="contact-row">
@@ -405,7 +452,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
         <a href="#projects">项目</a><a href="#lab">实验室</a><a href="#about">关于</a><a href="#contact">联系</a>
       </div>
       <div class="footer-col"><h4>实验室</h4>
-        <a href="#lab">系统状态</a><a href="#lab">信号与波形</a><a href="#lab">节点延迟</a>
+        <a href="#lab">系统状态</a><a href="#lab">信号与波形</a><a href="#changelog">更新日志</a>
       </div>
       <div class="footer-col"><h4>状态与链接</h4>
         <span class="plain" id="footerStatus">状态读取中</span>
@@ -490,6 +537,9 @@ async function loadSite(){
   }
   PROJECTS = SITE.projects || [];
   renderProjects("all");
+  $("changelogRows").innerHTML = (SITE.changelog || []).map(c =>
+    `<div class="cl-row"><span class="d">${esc(c.date)}</span><span><span class="t">${esc(c.title)}</span><div class="n">${esc(c.note)}</div></span></div>`).join("")
+    || '<p class="empty-note">暂无记录。</p>';
   $("workflowRows").innerHTML = (SITE.workflow || []).map(w =>
     `<div class="wf-row"><span class="k">${esc(w.label)}</span><span class="v">${esc(w.value)}</span></div>`).join("");
   $("emailText").textContent = SITE.email || "未填写";
@@ -509,6 +559,18 @@ async function loadSite(){
   }
 }
 
+function projVisual(kind){
+  const s = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  const paths = {
+    panel: `<rect x="6" y="8" width="188" height="40" rx="4" ${s}/><path d="M6 20h188" ${s}/><path d="M16 36h34M62 36h34M108 36h34" ${s}/>`,
+    wave: `<path d="M4 28 Q 24 2 44 28 T 84 28 T 124 28 T 164 28 T 196 28" ${s}/>`,
+    wave2: `<path d="M4 28 Q 24 6 44 28 T 84 28 T 124 28 T 164 28 T 196 28" ${s}/><path d="M4 44h192" ${s} stroke-dasharray="3 5"/>`,
+    nodes: `<circle cx="34" cy="28" r="9" ${s}/><circle cx="100" cy="14" r="9" ${s}/><circle cx="100" cy="42" r="9" ${s}/><circle cx="166" cy="28" r="9" ${s}/><path d="M43 23 L91 16M43 33 L91 40M109 16 L157 24M109 40 L157 32" ${s}/>`,
+    grid: `<rect x="10" y="8" width="52" height="18" rx="3" ${s}/><rect x="74" y="8" width="52" height="18" rx="3" ${s}/><rect x="138" y="8" width="52" height="18" rx="3" ${s}/><rect x="10" y="32" width="52" height="18" rx="3" ${s}/><rect x="74" y="32" width="52" height="18" rx="3" ${s}/><rect x="138" y="32" width="52" height="18" rx="3" ${s}/>`,
+    bars: `<path d="M22 48V30M52 48V16M82 48V36M112 48V10M142 48V24M172 48V40" ${s}/><path d="M8 48h184" ${s}/>`
+  };
+  return `<svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" style="color:var(--secondary)">${paths[kind] || paths.wave}</svg>`;
+}
 function renderProjects(filter){
   const list = PROJECTS.filter(p => filter === "all" || p.category === filter);
   if(!list.length){
@@ -518,8 +580,9 @@ function renderProjects(filter){
   $("projGrid").innerHTML = list.map(p => {
     const idx = String(PROJECTS.indexOf(p) + 1).padStart(2, "0");
     return `<article class="proj" tabindex="0" role="button" data-id="${esc(p.id)}" aria-label="查看项目：${esc(p.title)}">
-      <div class="proj-top"><span class="proj-idx">${idx}</span>
+      <div class="proj-top"><span class="proj-idx">${idx} · <span class="proj-date">${esc(p.date || "")}</span></span>
       <span class="proj-status${p.status === "运行中" ? " live" : ""}"><i></i>${esc(p.status)}</span></div>
+      <div class="proj-visual">${projVisual(p.visual)}</div>
       <h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
       <div class="proj-tags">${(p.stack || []).map(t => `<span>${esc(t)}</span>`).join("")}</div>
       <div class="proj-more">查看说明 →</div></article>`;
@@ -589,10 +652,15 @@ async function loadStatus(){
     $("memFill").style.width = d.ram_mb != null ? Math.min(100, d.ram_mb / d.ram_limit_mb * 100) + "%" : "0%";
     $("stMessages").textContent = d.messages_received;
     $("footerStatus").textContent = "新加坡节点 · 在线";
+    $("hpStatus").textContent = "在线 · Singapore (SIN)";
+    $("hpDot").classList.remove("off");
+    $("hpUptime").textContent = fmtUptime(d.uptime_seconds);
+    $("hpMemory").textContent = d.ram_mb != null ? d.ram_mb + " MB" : "—";
   }catch(e){
     $("metaStatus").textContent = "读取失败";
     $("metaDot").classList.add("off");
     $("footerStatus").textContent = "状态读取失败";
+    $("hpStatus").textContent = "连接失败";
   }
 }
 $("pingBtn").addEventListener("click", async () => {
@@ -779,6 +847,31 @@ $("contactForm").addEventListener("submit", async e => {
   }
   btn.disabled = false; btn.textContent = "提交留言";
 });
+
+/* Hero panel waveform */
+(function(){
+  const c = $("heroWave"), ctx = c.getContext("2d");
+  let t = 0;
+  function draw(){
+    const {w, h:hh, dpr} = fitCanvas(c);
+    const cs = getComputedStyle(root);
+    ctx.clearRect(0, 0, w, hh);
+    ctx.strokeStyle = cs.getPropertyValue("--canvas-grid").trim(); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, hh / 2); ctx.lineTo(w, hh / 2); ctx.stroke();
+    ctx.strokeStyle = cs.getPropertyValue("--canvas-line").trim(); ctx.lineWidth = 1.8 * dpr;
+    ctx.beginPath();
+    for(let x = 0; x <= w; x += 3){
+      const u = x / w;
+      const v = Math.sin(u * Math.PI * 6 + t) * 0.62 + Math.sin(u * Math.PI * 17 + t * 1.7) * 0.28;
+      const y = hh / 2 - v * hh * 0.38;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    t += 0.035;
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
 
 $("year").textContent = new Date().getFullYear();
 loadSite();

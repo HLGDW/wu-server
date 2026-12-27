@@ -1,0 +1,23 @@
+# HLGDW
+
+> HLGDW 的个人网站。主修电子信息科学与技术，关注 AI Agent 与信号系统。
+> 一个人的小团队，干着一家公司的活：写代码、做实验、部署上线，全部在本页实时运行。
+
+Site: https://wu-server.onrender.com
+GitHub: https://github.com/HLGDW
+Repository: https://github.com/HLGDW/wu-server
+Email: 2899265225@qq.com
+
+## Pages and endpoints
+
+- Home: https://wu-server.onrender.com/ — projects, live lab, about, changelog, contact
+- Live status (JSON): https://wu-server.onrender.com/api/status — real uptime, Python version, memory usage
+- Latency probe: https://wu-server.onrender.com/api/ping
+- Site data (JSON): https://wu-server.onrender.com/site-data.json — projects, links, workflow, changelog
+- Contact: POST https://wu-server.onrender.com/api/contact with JSON {name, email, category, message}
+
+## Notes
+
+- Backend is Python standard library only, zero dependencies, about 25 MB RAM.
+- Hosted on a free Singapore node; it sleeps when idle, so the first visit may take a while to wake.
+- Project statuses are labelled honestly: 运行中 (running), 开发中 (in progress), 规划中 (planned).
