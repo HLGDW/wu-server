@@ -1,7 +1,8 @@
 # HLGDW
 
 > HLGDW 的个人网站。主修电子信息科学与技术，关注 AI Agent 与信号系统。
-> 一个人的小团队，干着一家公司的活：写代码、做实验、部署上线，全部在本页实时运行。
+> 当智能变得便宜，理解世界的人会走得更远。信号与系统教人拆解世界，AI Agent 放大人的行动；
+> 这个站记录一个普通学生如何用这两件工具，把想法一步步做成真实运行的东西。
 
 Site: https://wu-server.onrender.com
 GitHub: https://github.com/HLGDW
