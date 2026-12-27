@@ -1,21 +1,32 @@
 # HLGDW
 
-Personal tech studio site — 电子信息科学与技术 · 喜欢捣鼓 AI · 大模型 / AI Agent / 信号与系统
+Personal website — 电子信息科学与技术，关注 AI Agent 与信号系统。
 
 Live: https://wu-server.onrender.com (Singapore, Render free tier)
 
-## Features
-- Fixed nav + hero with live Singapore node status, dark/light theme toggle
-- Project showcase with category filters (AI & Agent / 电子信息 / 实用工具)
-- Online lab: live telemetry (`/api/status`), latency ping, DSP waveform + FFT lab,
-  micro IT toolbox, web terminal easter-egg modal
-- About: profile, skill matrix, milestones timeline, AI workflow
-- Contact: email copy, GitHub link, message form (`POST /api/message`, in-memory)
+## Structure
 
-Python stdlib only, zero dependencies (~20 MB RAM).
+- `index.html` — the whole page (light editorial theme by default, carbon dark toggle)
+- `site-data.json` — **edit this file** to change the contact email, GitHub / Bilibili
+  links, the project list, and the workflow table. Leave a link as `""` to show it
+  as “链接待补充” instead of a dead link.
+- `server.py` — Python standard library only, zero dependencies (~25 MB RAM)
+- `render.yaml` — Render service definition
+
+## Endpoints
+
+- `GET /api/status` — live uptime, Python version, memory usage, message count
+- `GET /api/ping` — latency probe
+- `POST /api/contact` — contact form; validated and rate limited (5 per IP per
+  10 minutes), stored in `contacts.json` next to `server.py`
+- `POST /api/message` — legacy alias of `/api/contact`
+
+Note: Render's free tier filesystem is ephemeral, so `contacts.json` is lost when
+the instance restarts or redeploys. The free instance also sleeps when idle;
+the first visit after that takes a while to wake.
+
+## Run locally
 
 ```bash
 python server.py   # PORT env, default 10000
 ```
-
-Projects are defined in the `PROJECTS` array in `index.html` — edit it to add your own.

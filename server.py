@@ -1,16 +1,42 @@
 #!/usr/bin/env python3
-"""WU // SERVER - lightweight personal cyber-lab. Stdlib only, no dependencies."""
+"""HLGDW personal site. Python standard library only, no dependencies.
+
+Routes:
+  GET  /                index.html
+  GET  /site-data.json  editable site data (links, projects, workflow)
+  GET  /api/status      live uptime, runtime, memory, message count
+  GET  /api/ping        latency probe
+  POST /api/contact     contact form (validated, rate limited, stored to JSON)
+  POST /api/message     legacy alias of /api/contact
+
+Note: on Render's free tier the filesystem is ephemeral. Contact submissions
+are stored in contacts.json next to this file and are lost when the instance
+restarts or redeploys. Important messages should also go to the email address
+shown on the page.
+"""
 import json
 import os
 import platform
+import re
+import threading
 import time
+from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse
 
 START = time.monotonic()
 ROOT = Path(__file__).parent
-INDEX = (ROOT / "index.html").read_bytes()
-MESSAGES = []  # in-memory only; resets when the free instance restarts
+CONTACTS_FILE = ROOT / "contacts.json"
+MAX_BODY = 16384
+MAX_STORED = 500
+RATE_LIMIT = 5          # submissions per IP ...
+RATE_WINDOW = 600       # ... per 10 minutes
+CATEGORIES = ("技术交流", "项目合作", "其他")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+_lock = threading.Lock()
+_hits = defaultdict(deque)
 
 
 def ram_mb():
@@ -23,22 +49,80 @@ def ram_mb():
     return None
 
 
-class Handler(BaseHTTPRequestHandler):
-    server_version = "WuServer/1.0"
+def load_contacts():
+    try:
+        data = json.loads(CONTACTS_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
 
-    def _send(self, code, body, ctype):
+
+def store_contact(entry):
+    with _lock:
+        items = load_contacts()
+        entry["id"] = (items[-1]["id"] + 1) if items else 1
+        items.append(entry)
+        items = items[-MAX_STORED:]
+        tmp = CONTACTS_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1),
+                       encoding="utf-8")
+        tmp.replace(CONTACTS_FILE)
+        return entry["id"], len(items)
+
+
+def rate_limited(ip):
+    now = time.monotonic()
+    with _lock:
+        q = _hits[ip]
+        while q and now - q[0] > RATE_WINDOW:
+            q.popleft()
+        if len(q) >= RATE_LIMIT:
+            return True
+        q.append(now)
+        return False
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "HLGDW/2.0"
+
+    def _send(self, code, body, ctype, head=False):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src https://fonts.gstatic.com; img-src 'self' data:; "
+            "connect-src 'self'; base-uri 'self'; form-action 'self'")
         self.end_headers()
-        self.wfile.write(body)
+        if not head:
+            self.wfile.write(body)
 
-    def do_GET(self):
-        if self.path in ("/", "/index.html"):
-            self._send(200, INDEX, "text/html; charset=utf-8")
-        elif self.path == "/api/status":
-            data = {
+    def _json(self, code, obj, head=False):
+        self._send(code, json.dumps(obj, ensure_ascii=False).encode(),
+                   "application/json; charset=utf-8", head=head)
+
+    def _file(self, name, ctype, head=False):
+        try:
+            body = (ROOT / name).read_bytes()
+        except OSError:
+            self._json(404, {"ok": False, "error": "not found"}, head=head)
+            return
+        self._send(200, body, ctype, head=head)
+
+    def _route_get(self, head=False):
+        path = urlparse(self.path).path
+        if path in ("/", "/index.html"):
+            self._file("index.html", "text/html; charset=utf-8", head)
+        elif path == "/site-data.json":
+            self._file("site-data.json", "application/json; charset=utf-8", head)
+        elif path == "/api/status":
+            self._json(200, {
                 "status": "online",
                 "service": "wu-server",
                 "region": "Singapore (SIN)",
@@ -47,44 +131,81 @@ class Handler(BaseHTTPRequestHandler):
                 "ram_limit_mb": 512,
                 "cpu_limit": "0.1 CPU",
                 "runtime": f"Python {platform.python_version()}",
-                "messages_received": len(MESSAGES),
-                "server_time": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
-            }
-            self._send(200, json.dumps(data).encode(), "application/json")
-        elif self.path == "/api/ping":
-            self._send(200, json.dumps({"pong": True, "ts": time.time()}).encode(),
-                       "application/json")
-        elif self.path == "/favicon.ico":
-            self._send(204, b"", "image/x-icon")
+                "messages_received": len(load_contacts()),
+                "server_time": time.strftime("%Y-%m-%d %H:%M:%S UTC",
+                                             time.gmtime()),
+            }, head=head)
+        elif path == "/api/ping":
+            self._json(200, {"pong": True, "ts": time.time()}, head=head)
+        elif path == "/favicon.ico":
+            self._send(204, b"", "image/x-icon", head=head)
         else:
-            self._send(404, b'{"error":"not found"}', "application/json")
+            self._json(404, {"ok": False, "error": "not found"}, head=head)
+
+    def do_GET(self):
+        self._route_get()
+
+    def do_HEAD(self):
+        self._route_get(head=True)
 
     def do_POST(self):
-        if self.path != "/api/message":
-            self._send(404, b'{"error":"not found"}', "application/json")
+        path = urlparse(self.path).path
+        if path not in ("/api/contact", "/api/message"):
+            self._json(404, {"ok": False, "error": "not found"})
+            return
+        ip = (self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+              or self.client_address[0])
+        if rate_limited(ip):
+            self._json(429, {"ok": False,
+                             "error": "提交太频繁，请稍后再试。"})
             return
         try:
-            length = min(int(self.headers.get("Content-Length", 0)), 8192)
-            data = json.loads(self.rfile.read(length) or b"{}")
-            name = str(data.get("name", "")).strip()[:40]
-            contact = str(data.get("contact", "")).strip()[:80]
-            category = str(data.get("category", "其他")).strip()[:20]
-            message = str(data.get("message", "")).strip()[:1000]
-            if not name or not message:
-                raise ValueError("name and message are required")
-            if category not in ("技术交流", "合作", "其他"):
-                category = "其他"
-            MESSAGES.append({
-                "id": len(MESSAGES) + 1, "name": name, "contact": contact,
-                "category": category, "message": message,
-                "at": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
-            })
-            body = json.dumps({"ok": True, "id": MESSAGES[-1]["id"],
-                               "total": len(MESSAGES)}).encode()
-            self._send(201, body, "application/json")
-        except Exception as exc:
-            body = json.dumps({"ok": False, "error": str(exc)}).encode()
-            self._send(400, body, "application/json")
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = 0
+        if length <= 0 or length > MAX_BODY:
+            self._json(400, {"ok": False, "error": "请求内容无效。"})
+            return
+        try:
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError
+        except Exception:
+            self._json(400, {"ok": False, "error": "请求内容无效。"})
+            return
+
+        name = str(data.get("name", "")).strip()[:40]
+        email = str(data.get("email", data.get("contact", ""))).strip()[:80]
+        category = str(data.get("category", "其他")).strip()
+        message = str(data.get("message", "")).strip()[:2000]
+        if category == "合作":  # legacy form value
+            category = "项目合作"
+        if category not in CATEGORIES:
+            category = "其他"
+        if not name:
+            self._json(400, {"ok": False, "error": "请填写称呼。"})
+            return
+        if not EMAIL_RE.match(email):
+            self._json(400, {"ok": False, "error": "请填写有效的邮箱。"})
+            return
+        if not message:
+            self._json(400, {"ok": False, "error": "请填写留言内容。"})
+            return
+
+        entry = {
+            "name": name,
+            "email": email,
+            "category": category,
+            "message": message,
+            "at": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+        }
+        try:
+            entry_id, total = store_contact(entry)
+        except OSError:
+            self._json(500, {"ok": False,
+                             "error": "保存失败，请改用邮箱联系。"})
+            return
+        self._json(201, {"ok": True, "id": entry_id, "total": total})
 
     def log_message(self, fmt, *args):
         pass
