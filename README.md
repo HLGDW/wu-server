@@ -10,6 +10,7 @@ Live: https://wu-server.onrender.com (Singapore, Render free tier)
   system font stack, hero live panel, project diagrams, changelog)
 - `favicon.svg`, `og.jpg` — icon and social share image
 - `studio-desk.jpg`, `studio-corner.jpg`, `signal.jpg` — studio photography
+- `fan-desk.jpg`, `fan-corner.jpg`, `fan-signal.jpg` — portrait crops for the hero fan cards
 - `llms.txt`, `robots.txt`, `sitemap.xml` — machine-readable site index
 - `site-data.json` — **edit this file** to change the contact email, GitHub / Bilibili
   links, the project list, the workflow table, and the changelog. Leave a link as `""` to show it
