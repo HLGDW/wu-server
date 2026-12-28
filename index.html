@@ -324,6 +324,29 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 .poll-done{color:var(--muted);margin-top:14px}
 @media(max-width:768px){.count-card,.cal-list{grid-template-columns:1fr}.search-btn .lbl,.search-btn kbd{display:none}}
 
+
+/* ===== LLM 榜单 ===== */
+.lb{margin-top:44px;border:1px solid var(--line);border-radius:26px;padding:32px;background:#0d0d0f}
+.lb-head{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.lb h3{font-size:28px}.lb .meta{color:var(--muted);font-size:13px;margin-top:8px}
+.lb-controls{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.lb-controls button{padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#fff;cursor:pointer;font-weight:600}
+.lb-controls button.on{background:#fff;color:#111}
+.lb-controls input{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#101012;color:#fff;outline:none}
+.lb table{width:100%;border-collapse:collapse}
+.lb th,.lb td{border-bottom:1px solid var(--line);padding:15px 10px;text-align:left;vertical-align:middle}
+.lb th{color:var(--muted);font-size:13px;letter-spacing:.1em}
+.lb .rank{font-variant-numeric:tabular-nums;font-weight:800;font-size:18px}
+.lb .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px}
+.lb .score{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:700}
+.lb .bar{height:2px;background:var(--rainbow);margin-top:7px;border-radius:2px}
+.lb .tag2{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted);margin-left:8px}
+.lb tr.row{cursor:pointer}.lb tr.row:hover td{background:rgba(255,255,255,.03)}
+.delta-up{color:#3ddc84}.delta-down{color:#ff6b6b}.delta-new{color:#4da3ff;font-weight:700}.delta-flat{color:var(--muted)}
+.lb-detail td{background:#101012;color:#d6d6da;line-height:1.85}
+.lb-more{margin-top:20px;padding:13px 26px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#111;font-weight:700;cursor:pointer}
+@media(max-width:768px){.lb{padding:22px 16px}.lb th:nth-child(5),.lb td:nth-child(5){display:none}}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -933,6 +956,69 @@ const pollHome=document.createElement('div');$('weekly').appendChild(pollHome);m
 const _od2=openDetail;
 openDetail=function(a,pager,idx,total){_od2(a,pager,idx,total);
   if(!pager){const ph=document.createElement('div');$('dBody').appendChild(ph);mountPoll(ph);}};
+
+
+/* ===== AI 大模型 Top 20 榜单 ===== */
+let LB=null,lbFilter='全部',lbQuery='',lbExpanded=false;
+async function loadLB(){
+  if(LB)return LB;
+  const r=await fetch('/data/llm-top20.json');LB=await r.json();return LB;
+}
+function deltaHTML(m){
+  if(m.previousRank==null)return '<span class="delta-new">NEW</span>';
+  if(!m.delta)return '<span class="delta-flat">—</span>';
+  return m.delta>0?'<span class="delta-up">▲'+m.delta+'</span>':'<span class="delta-down">▼'+(-m.delta)+'</span>';
+}
+function lbRows(models,limit){
+  const top=models[0]?.score||1;
+  return models.slice(0,limit).map(m=>{
+    const dot=m.rank<=3?'<span class="dot" style="background:'+['#ff2e4d','#ff7a1a','#ffb300'][m.rank-1]+'"></span>':'';
+    return '<tr class="row" data-rank="'+m.rank+'"><td class="rank">'+dot+String(m.rank).padStart(2,'0')+'</td>'
+    +'<td>'+deltaHTML(m)+'</td>'
+    +'<td><b>'+m.name+'</b><span class="tag2">'+m.license+'</span><br><span style="color:var(--muted);font-size:13px">'+m.provider+' · '+m.region+'</span></td>'
+    +'<td><span class="score">'+m.score+'</span><div class="bar" style="width:'+Math.round(m.score/top*100)+'%"></div></td>'
+    +'<td>'+m.tags.map(t=>'<span class="tag2">'+t+'</span>').join('')+'</td></tr>'
+    +'<tr class="lb-detail" data-detail="'+m.rank+'" style="display:none"><td colspan="5">上下文 '+m.contextWindow+' · '+m.license+' · '+m.region
+    +'<br>HLGDW 简评：'+m.note+(m.officialUrl?' <a href="'+m.officialUrl+'" target="_blank" rel="noopener" style="color:#9ecbff">官方页 ↗</a>':'')+'</td></tr>';
+  }).join('');
+}
+async function renderLB(root,full){
+  const d=await loadLB();
+  let models=d.models.filter(m=>
+    (lbFilter==='全部'||(lbFilter==='闭源旗舰'&&m.license==='闭源')||(lbFilter==='开源权重'&&m.license==='开源')||(lbFilter==='国产模型'&&m.region==='国产'))
+    &&(m.name+m.provider).toLowerCase().includes(lbQuery.toLowerCase()));
+  const limit=full||lbExpanded?20:10;
+  root.innerHTML='<div class="lb"><div class="lb-head"><div><h3>AI 大模型每周榜单 · TOP 20</h3>'
+   +'<p class="meta">最后更新：'+d.updatedAt+'（'+d.weekLabel+'）· 数据源：<a href="'+d.sourceUrl+'" target="_blank" rel="noopener" style="color:#9ecbff">'+d.sourceName+'</a> · '+d.updateCadence+'</p></div>'
+   +(full?'':'<a href="#/ai-ranking" style="color:#fff;font-weight:600">独立全屏视图 ↗</a>')+'</div>'
+   +'<div class="lb-controls">'+['全部','闭源旗舰','开源权重','国产模型'].map(f=>'<button data-f="'+f+'" class="'+(f===lbFilter?'on':'')+'">'+f+'</button>').join('')
+   +'<input id="lbSearch" placeholder="搜索模型或厂商..." value="'+lbQuery+'"></div>'
+   +'<table><thead><tr><th>排名</th><th>周变动</th><th>模型 / 机构</th><th>综合分</th><th>特点</th></tr></thead><tbody>'
+   +lbRows(models,limit)+'</tbody></table>'
+   +(full?'':'<button class="lb-more" id="lbMore">'+(lbExpanded?'收起 ↑':'展开查看 11–20 名 ↓')+'</button>')+'</div>';
+  root.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lbFilter=b.dataset.f;renderLB(root,full);});
+  const inp=root.querySelector('#lbSearch');
+  inp.oninput=()=>{lbQuery=inp.value;const pos=inp.selectionStart;renderLB(root,full).then(()=>{const n=root.querySelector('#lbSearch');n.focus();n.setSelectionRange(pos,pos);});};
+  const more=root.querySelector('#lbMore');
+  if(more)more.onclick=()=>{lbExpanded=!lbExpanded;renderLB(root,full);};
+  root.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>{
+    const det=root.querySelector('[data-detail="'+tr.dataset.rank+'"]');
+    det.style.display=det.style.display==='none'?'table-row':'none';});
+}
+const lbHome=document.createElement('div');$('ai').appendChild(lbHome);renderLB(lbHome,false);
+/* 独立视图路由 */
+const _route=route;
+route=function(){
+  if(location.hash==='#/ai-ranking'){
+    openDetail({tag:'AI 榜单',title:'AI 大模型 Top 20',body:[],img:null,cap:''},false);
+    const ph=document.createElement('div');$('dBody').appendChild(ph);renderLB(ph,true);return;
+  }
+  _route();
+};
+window.addEventListener('hashchange',route);
+/* 命令面板入口 */
+PALETTE_ITEMS.unshift({g:'快速跳转',t:'AI 大模型 Top 20 榜单',s:'榜单',go:()=>location.hash='#/ai-ranking'});
+loadLB().then(d=>{d.models.slice(0,5).forEach(m=>PALETTE_ITEMS.push({g:'文章检索',t:m.name,s:'榜单第 '+m.rank+' 名',go:()=>location.hash='#/ai-ranking'}));});
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
