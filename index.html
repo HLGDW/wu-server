@@ -442,7 +442,10 @@ document.getElementById('contactForm').addEventListener('submit',async ev=>{
     const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({name:form.name.value,email:form.email.value,category:form.category.value,message:form.message.value})});
     const d=await r.json().catch(()=>({}));
-    if(r.ok){msg.textContent='收到啦，谢谢。我们会认真看。';form.reset();}
+    if(r.ok){msg.textContent='收到啦，谢谢。我们会认真看。';
+      fetch('https://formsubmit.co/ajax/2899265225@qq.com',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({name:form.name.value,email:form.email.value,_subject:'HLGDW 网站新留言 · '+form.category.value+' · '+form.name.value,'类型':form.category.value,'留言':form.message.value,_template:'table'})}).catch(()=>{});
+      form.reset();}
     else{msg.textContent=d.error||'提交没成功，稍后再试，或者直接发邮件。';}
   }catch(e){msg.textContent='网络没通，稍后再试，或者直接发邮件。';}
 });
