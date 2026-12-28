@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HLGDW 个人工作室</title>
 <meta name="description" content="HLGDW 个人工作室。信号与系统，AI Agent，长期主义。当智能变得便宜，理解世界的人会走得更远。">
 <meta property="og:type" content="website">
@@ -18,130 +18,175 @@
 </script>
 <style>
 :root{
-  --bg:#000; --ink:#f5f5f4; --gray:#9a9a9a; --dim:#6b6b6b;
-  --card:#111; --line:#222; --pill:#ededed;
+  --bg:#000; --panel:#0b0b0b; --ink:#f5f5f4; --gray:#9a9a9a; --dim:#6b6b6b;
+  --card:#151515; --line:#222; --pill:#ededed;
+  --ease:cubic-bezier(.22,1,.36,1);
   --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
 }
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.7}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  line-height:1.7;overflow:hidden;height:100dvh}
 a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-header{display:flex;justify-content:space-between;align-items:center;padding-top:36px}
-.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:15px;letter-spacing:.14em}
+button{font-family:var(--sans)}
+
+/* 顶栏 + 导航胶囊 */
+header{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;
+  justify-content:space-between;gap:16px;padding:22px 28px;pointer-events:none}
+header>*{pointer-events:auto}
+.mark{display:flex;align-items:center;gap:9px;background:none;border:none;color:var(--ink);
+  font-size:15px;letter-spacing:.14em;cursor:pointer;padding:6px 2px}
 .mark svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.6}
-.top-link{color:#d6d6d6;text-decoration:none;font-size:15px}
-.top-link:hover{color:#fff}
-.hero{text-align:center;padding-top:150px}
-.hero h1{font-size:72px;font-weight:500;letter-spacing:.02em;line-height:1.1}
-.hero .cn{margin-top:28px;font-size:36px;font-weight:400;letter-spacing:.34em;text-indent:.34em}
-.hero .tag{margin-top:36px;font-size:16px;color:var(--gray);letter-spacing:.08em}
-.hero .thesis{margin:22px auto 0;max-width:560px;font-size:16px;color:var(--gray)}
-.pill{display:inline-block;margin-top:40px;background:var(--pill);color:#000;text-decoration:none;
-  font-size:16px;font-weight:500;padding:13px 52px;border-radius:999px;border:none;cursor:pointer;font-family:var(--sans)}
-.pill:hover{background:#fff}
-.fan{margin-top:80px;display:flex;justify-content:center;align-items:flex-end}
-.fan figure{width:320px;max-width:38vw;flex:none;transition:transform .35s ease;position:relative}
-.fan figure + figure{margin-left:-56px}
-.fan img{width:100%;aspect-ratio:3/4.1;object-fit:cover;display:block;border-radius:24px;
-  box-shadow:0 24px 60px rgba(0,0,0,.65)}
-.fan figure:nth-child(1){transform:translateY(26px);z-index:1}
-.fan figure:nth-child(2){z-index:3}
-.fan figure:nth-child(3){transform:translateY(26px);z-index:2}
-.fan figure:hover{transform:translateY(-8px);z-index:5}
-.fan figcaption{margin-top:16px;text-align:center;font-size:13px;color:var(--dim)}
-section{padding-top:190px;text-align:center}
-.sec-label{font-size:13px;letter-spacing:.4em;text-indent:.4em;color:var(--dim)}
-section h2{margin-top:18px;font-size:36px;font-weight:500;letter-spacing:.06em}
-.lead{margin:30px auto 0;max-width:620px;font-size:17px;color:var(--gray);line-height:1.95}
+nav{display:flex;gap:2px;background:rgba(24,24,24,.82);border:1px solid #262626;border-radius:999px;
+  padding:5px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-width:100%;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:none;color:var(--gray);font-size:14.5px;padding:8px 18px;
+  border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .35s var(--ease),background .35s var(--ease)}
+nav button:hover{color:#fff}
+nav button.active{background:var(--pill);color:#000;font-weight:500}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#555;transition:background .5s}
+.dot.on{background:#e8e8e8}
+
+/* 卡片层叠舞台 */
+.stage{position:fixed;inset:92px 20px 24px;max-width:1120px;margin:0 auto}
+.panel{position:absolute;inset:0;background:var(--panel);border:1px solid #1d1d1d;border-radius:28px;
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  padding:56px 48px 64px;text-align:center;
+  transition:transform .75s var(--ease),opacity .75s var(--ease),filter .75s var(--ease);
+  will-change:transform,opacity}
+.panel::-webkit-scrollbar{display:none}
+.panel-inner{max-width:860px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.sec-label{font-size:12.5px;letter-spacing:.42em;text-indent:.42em;color:var(--dim)}
+.panel h2{margin-top:16px;font-size:36px;font-weight:500;letter-spacing:.06em}
+.lead{margin:28px auto 0;max-width:620px;font-size:17px;color:var(--gray);line-height:1.95}
 .lead strong{color:var(--ink);font-weight:500}
-.words{margin-top:52px;display:flex;justify-content:center;gap:64px;flex-wrap:wrap}
-.words .w{font-size:20px;font-weight:500}
+
+/* 首页 */
+.hero h1{font-size:72px;font-weight:500;letter-spacing:.02em;line-height:1.1}
+.hero .cn{margin-top:24px;font-size:34px;font-weight:400;letter-spacing:.34em;text-indent:.34em}
+.hero .tag{margin-top:30px;font-size:15.5px;color:var(--gray);letter-spacing:.08em}
+.hero .thesis{margin-top:16px;font-size:15.5px;color:var(--gray)}
+.pill{display:inline-block;margin-top:34px;background:var(--pill);color:#000;text-decoration:none;
+  font-size:16px;font-weight:500;padding:13px 52px;border-radius:999px;border:none;cursor:pointer;
+  transition:background .3s,transform .3s var(--ease)}
+.pill:hover{background:#fff;transform:translateY(-1px)}
+
+/* 扇形照片：点击平滑换位 */
+.fan{position:relative;height:min(46vh,470px);min-height:330px;margin-top:52px}
+.fan figure{position:absolute;left:50%;top:0;width:min(296px,60vw);cursor:pointer;
+  transition:transform .8s var(--ease),filter .8s var(--ease);will-change:transform}
+.fan img{width:100%;aspect-ratio:3/4.1;object-fit:cover;display:block;border-radius:24px;
+  box-shadow:0 30px 70px rgba(0,0,0,.7);user-select:none;-webkit-user-drag:none}
+.fan-cap{margin-top:6px;font-size:13.5px;color:var(--dim);transition:opacity .3s}
+.fan-hint{margin-top:4px;font-size:12px;color:#4c4c4c}
+
+/* 理念 */
+.words{margin-top:56px;display:flex;justify-content:center;gap:64px;flex-wrap:wrap}
+.words .w{font-size:21px;font-weight:500}
 .words .d{margin-top:8px;font-size:14px;color:var(--dim)}
-.stages{margin:60px auto 0;max-width:680px;text-align:left}
-.stage{display:flex;gap:36px;padding:30px 6px;border-top:1px solid var(--line)}
-.stage:last-child{border-bottom:1px solid var(--line)}
-.stage .no{font-size:14px;color:var(--dim);padding-top:5px;white-space:nowrap}
-.stage h3{font-size:19px;font-weight:500}
-.stage p{margin-top:6px;font-size:15px;color:var(--gray)}
-.env-photo{margin-top:60px}
+
+/* 方向 */
+.stages{margin:52px auto 0;max-width:660px;width:100%;text-align:left}
+.stage-row{display:flex;gap:36px;padding:28px 6px;border-top:1px solid var(--line)}
+.stage-row:last-child{border-bottom:1px solid var(--line)}
+.stage-row .no{font-size:14px;color:var(--dim);padding-top:5px;white-space:nowrap}
+.stage-row h3{font-size:19px;font-weight:500}
+.stage-row p{margin-top:6px;font-size:15px;color:var(--gray)}
+
+/* 环境 */
+.env-photo{margin-top:48px}
 .env-photo img{width:100%;aspect-ratio:21/10;object-fit:cover;object-position:50% 74%;display:block;border-radius:24px}
 .env-photo figcaption{margin-top:16px;font-size:13px;color:var(--dim)}
-.join-grid{margin-top:60px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
-.join-card{background:var(--card);border-radius:24px;padding:34px 30px;display:flex;flex-direction:column}
+
+/* 加入 */
+.join-grid{margin-top:52px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
+.join-card{background:var(--card);border-radius:24px;padding:34px 30px;display:flex;flex-direction:column;
+  transition:transform .45s var(--ease),background .45s}
+.join-card:hover{transform:translateY(-4px);background:#1a1a1a}
 .join-card h3{font-size:20px;font-weight:500}
 .join-card p{margin-top:12px;font-size:14.5px;color:var(--gray);flex:1}
-.join-card a{margin-top:26px;font-size:14.5px;color:#fff;text-decoration:none}
-.join-card a:hover{text-decoration:underline}
-.contact-lines{margin-top:44px;font-size:16px;color:var(--gray);display:flex;justify-content:center;gap:44px;flex-wrap:wrap}
+.join-card button{margin-top:26px;background:none;border:none;text-align:left;padding:0;
+  font-size:14.5px;color:#fff;cursor:pointer}
+.join-card button:hover{text-decoration:underline}
+
+/* 联系 */
+.contact-lines{margin-top:40px;font-size:16px;color:var(--gray);display:flex;justify-content:center;gap:44px;flex-wrap:wrap}
 .contact-lines a{color:var(--ink);text-decoration:none}
 .contact-lines a:hover{text-decoration:underline}
-form{margin:56px auto 0;max-width:560px;text-align:left}
-.field{margin-top:18px}
+form{margin:48px auto 0;max-width:560px;width:100%;text-align:left}
+.field{margin-top:16px}
 label{display:block;font-size:13px;color:var(--dim);margin-bottom:8px;letter-spacing:.1em}
 input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;
-  color:var(--ink);font-family:var(--sans);font-size:15.5px;padding:14px 18px;outline:none}
-input:focus,select:focus,textarea:focus{border-color:#444}
-textarea{min-height:130px;resize:vertical}
-form .pill{width:100%;margin-top:28px;padding:15px 0}
+  color:var(--ink);font-family:var(--sans);font-size:15.5px;padding:14px 18px;outline:none;
+  transition:border-color .3s}
+input:focus,select:focus,textarea:focus{border-color:#4a4a4a}
+textarea{min-height:120px;resize:vertical}
+form .pill{width:100%;margin-top:26px;padding:15px 0}
 .form-msg{margin-top:16px;font-size:14px;color:var(--gray);text-align:center;min-height:22px}
-.form-note{margin-top:8px;font-size:12.5px;color:var(--dim);text-align:center}
-footer{margin-top:260px;padding-bottom:44px}
-.footer-in{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim)}
-.footer-in a{color:var(--dim);text-decoration:none}
-.footer-in a:hover{color:#fff}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-right:8px;vertical-align:2px}
-.dot.on{background:#e8e8e8}
-@media (max-width:720px){
-  .hero{padding-top:96px}
-  .hero h1{font-size:52px}
-  .hero .cn{font-size:27px}
-  .fan figure{max-width:44vw}
-  .fan figure + figure{margin-left:-34px}
-  .fan figcaption{display:none}
-  section{padding-top:130px}
-  section h2{font-size:29px}
-  .words{gap:34px}
-  .stage{gap:20px}
+.form-note{margin-top:6px;font-size:12.5px;color:var(--dim);text-align:center}
+
+@media (max-width:760px){
+  header{padding:16px 16px;flex-wrap:wrap;justify-content:center}
+  .mark{position:absolute;left:18px;top:24px}
+  .status{display:none}
+  nav{margin:0 auto}
+  nav button{padding:8px 13px;font-size:13.5px}
+  .stage{inset:86px 12px 14px}
+  .panel{padding:40px 24px 48px;border-radius:24px}
+  .panel h2{font-size:28px}
+  .hero h1{font-size:50px}
+  .hero .cn{font-size:25px}
+  .fan{height:min(44vh,420px);min-height:300px;margin-top:40px}
+  .words{gap:32px}
+  .stage-row{gap:20px}
   .join-grid{grid-template-columns:1fr}
   .env-photo img{aspect-ratio:4/3;object-position:50% 78%}
-  footer{margin-top:170px}
-  .footer-in{flex-direction:column;gap:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .panel,.fan figure,nav button,.join-card{transition:none}
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="mark" href="#top" aria-label="HLGDW">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-7 6-7 10 0s7 7 10 0"/></svg>
-      HLGDW
-    </a>
-    <a class="top-link" href="#contact">联系</a>
-  </header>
-  <main id="top">
-    <div class="hero">
+
+<header>
+  <button class="mark" data-go="home" aria-label="回到首页">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-7 6-7 10 0s7 7 10 0"/></svg>
+    HLGDW
+  </button>
+  <nav id="nav" aria-label="主导航">
+    <button data-go="home" class="active">首页</button>
+    <button data-go="philosophy">发展理念</button>
+    <button data-go="direction">发展方向</button>
+    <button data-go="studio">环境介绍</button>
+    <button data-go="join">加入我们</button>
+    <button data-go="contact">联系反馈</button>
+  </nav>
+  <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">连接中</span></div>
+</header>
+
+<main class="stage" id="stage">
+
+  <section class="panel" id="panel-home" aria-label="首页">
+    <div class="panel-inner hero">
       <h1>HLGDW</h1>
       <div class="cn">个人工作室</div>
       <p class="tag">信号与系统&nbsp;&nbsp;AI Agent&nbsp;&nbsp;长期主义</p>
       <p class="thesis">当智能变得便宜，理解世界的人会走得更远。</p>
-      <a class="pill" href="#join">加入我们</a>
+      <div><button class="pill" data-go="join">加入我们</button></div>
+      <div class="fan" id="fan" aria-label="工作室照片，点击切换">
+        <figure data-cap="安静，是思考的前提"><img src="/fan-corner.jpg" alt="工作室一角：单椅与墙面"></figure>
+        <figure data-cap="信号，与深夜的城市"><img src="/fan-desk.jpg" alt="工作室桌面：显示器上的波形与键盘"></figure>
+        <figure data-cap="信号的形状"><img src="/fan-signal.jpg" alt="暗色空间中的正弦波光轨"></figure>
+      </div>
+      <p class="fan-cap" id="fanCap">信号，与深夜的城市</p>
+      <p class="fan-hint">点任意一张照片，它会来到最前面</p>
     </div>
-    <div class="fan" aria-label="工作室照片">
-      <figure>
-        <img src="/fan-corner.jpg" alt="工作室一角：单椅与墙面">
-        <figcaption>安静，是思考的前提</figcaption>
-      </figure>
-      <figure>
-        <img src="/fan-desk.jpg" alt="工作室桌面：显示器上的波形与键盘">
-        <figcaption>信号，与深夜的城市</figcaption>
-      </figure>
-      <figure>
-        <img src="/fan-signal.jpg" alt="暗色空间中的正弦波光轨">
-        <figcaption>信号的形状</figcaption>
-      </figure>
-    </div>
-    <section id="philosophy">
+  </section>
+
+  <section class="panel" id="panel-philosophy" aria-label="发展理念">
+    <div class="panel-inner">
       <div class="sec-label">PHILOSOPHY</div>
       <h2>发展理念</h2>
       <p class="lead">蒸汽机放大肌肉，电力放大城市，互联网放大信息，而这一代 AI，<strong>放大的是行动本身</strong>。当智能变得便宜，稀缺的不再是执行，而是理解。我们用信号与系统理解世界，用 AI Agent 放大行动——慢，但每一步都算数。</p>
@@ -150,17 +195,23 @@ footer{margin-top:260px;padding-bottom:44px}
         <div><div class="w">真实运行</div><div class="d">不做演示品</div></div>
         <div><div class="w">长期主义</div><div class="d">时间会给出复利</div></div>
       </div>
-    </section>
-    <section id="direction">
+    </div>
+  </section>
+
+  <section class="panel" id="panel-direction" aria-label="计划与发展方向">
+    <div class="panel-inner">
       <div class="sec-label">DIRECTION</div>
       <h2>计划与发展方向</h2>
       <div class="stages">
-        <div class="stage"><div class="no">阶段一</div><div><h3>把想法做成运行的系统</h3><p>先让东西真实存在，在真实世界里接受检验。</p></div></div>
-        <div class="stage"><div class="no">阶段二</div><div><h3>沉淀方法与工具</h3><p>把一次次实践变成可复用的流程，让能力可以累积。</p></div></div>
-        <div class="stage"><div class="no">阶段三</div><div><h3>与同行者一起放大</h3><p>一个人可以走得快，一群理解世界的人可以走得远。</p></div></div>
+        <div class="stage-row"><div class="no">阶段一</div><div><h3>把想法做成运行的系统</h3><p>先让东西真实存在，在真实世界里接受检验。</p></div></div>
+        <div class="stage-row"><div class="no">阶段二</div><div><h3>沉淀方法与工具</h3><p>把一次次实践变成可复用的流程，让能力可以累积。</p></div></div>
+        <div class="stage-row"><div class="no">阶段三</div><div><h3>与同行者一起放大</h3><p>一个人可以走得快，一群理解世界的人可以走得远。</p></div></div>
       </div>
-    </section>
-    <section id="studio">
+    </div>
+  </section>
+
+  <section class="panel" id="panel-studio" aria-label="环境介绍">
+    <div class="panel-inner">
       <div class="sec-label">STUDIO</div>
       <h2>环境介绍</h2>
       <p class="lead">一间个人工作室。没有庞大的团队，没有喧闹的排场——一张桌子、一面窗，和几个不知疲倦的 Agent。所有项目都从这里出发。</p>
@@ -168,18 +219,24 @@ footer{margin-top:260px;padding-bottom:44px}
         <img src="/studio-desk.jpg" alt="工作室桌面与城市黄昏" loading="lazy">
         <figcaption>工作室 — 信号，与深夜的城市</figcaption>
       </figure>
-    </section>
-    <section id="join">
+    </div>
+  </section>
+
+  <section class="panel" id="panel-join" aria-label="加入我们">
+    <div class="panel-inner">
       <div class="sec-label">JOIN US</div>
       <h2>加入我们</h2>
       <p class="lead">如果你也相信「理解世界的人会走得更远」，欢迎同行。不设门槛，只看方向是否一致。</p>
       <div class="join-grid">
-        <div class="join-card"><h3>信号与系统</h3><p>一起拆解信号、频谱与系统，把理论做成可交互的东西。</p><a href="#contact" data-join="信号与系统">以此方向加入 →</a></div>
-        <div class="join-card"><h3>AI 与 Agent</h3><p>一起探索大模型与 Agent 的真实用法，做能用的小工具。</p><a href="#contact" data-join="AI 与 Agent">以此方向加入 →</a></div>
-        <div class="join-card"><h3>设计与文字</h3><p>一起打磨视觉与叙事。克制与留白，就是高级感。</p><a href="#contact" data-join="设计与文字">以此方向加入 →</a></div>
+        <div class="join-card"><h3>信号与系统</h3><p>一起拆解信号、频谱与系统，把理论做成可交互的东西。</p><button data-join="信号与系统">以此方向加入 →</button></div>
+        <div class="join-card"><h3>AI 与 Agent</h3><p>一起探索大模型与 Agent 的真实用法，做能用的小工具。</p><button data-join="AI 与 Agent">以此方向加入 →</button></div>
+        <div class="join-card"><h3>设计与文字</h3><p>一起打磨视觉与叙事。克制与留白，就是高级感。</p><button data-join="设计与文字">以此方向加入 →</button></div>
       </div>
-    </section>
-    <section id="contact">
+    </div>
+  </section>
+
+  <section class="panel" id="panel-contact" aria-label="联系与反馈">
+    <div class="panel-inner">
       <div class="sec-label">CONTACT</div>
       <h2>联系与反馈</h2>
       <div class="contact-lines">
@@ -199,31 +256,105 @@ footer{margin-top:260px;padding-bottom:44px}
         <p class="form-msg" id="formMsg" role="status"></p>
         <p class="form-note">留言保存在本站后端；重要事项请同时发邮箱。</p>
       </form>
-    </section>
-  </main>
-  <footer>
-    <div class="footer-in">
-      <span>HLGDW</span>
-      <span><span class="dot" id="statusDot"></span><span id="statusText">连接中</span></span>
-      <a href="#top">回到顶部</a>
     </div>
-  </footer>
-</div>
+  </section>
+
+</main>
+
 <script>
 (function(){
-  document.querySelectorAll("[data-join]").forEach(function(a){
-    a.addEventListener("click",function(){
-      var sel=document.getElementById("fCategory"); if(sel) sel.value="加入我们";
-      var msg=document.getElementById("fMessage");
-      if(msg && !msg.value) msg.value="我想以「"+a.getAttribute("data-join")+"」方向加入。";
+  var order=["home","philosophy","direction","studio","join","contact"];
+  var panels={};
+  order.forEach(function(id){ panels[id]=document.getElementById("panel-"+id); });
+  var navBtns=document.querySelectorAll("#nav button");
+  var current="home";
+
+  function render(){
+    var ci=order.indexOf(current);
+    order.forEach(function(id,i){
+      var p=panels[id], d=i-ci;
+      if(d===0){
+        p.style.transform="translateY(0) scale(1)";
+        p.style.opacity="1";
+        p.style.filter="brightness(1)";
+        p.style.zIndex="30";
+        p.style.pointerEvents="auto";
+      }else{
+        var depth=Math.min(Math.abs(d),3);
+        p.style.transform="translateY("+(16+depth*12)+"px) scale("+(1-depth*0.022)+")";
+        p.style.opacity=String(0.85-depth*0.18);
+        p.style.filter="brightness("+(0.62-depth*0.1)+")";
+        p.style.zIndex=String(30-depth);
+        p.style.pointerEvents="none";
+      }
+    });
+    navBtns.forEach(function(b){ b.classList.toggle("active",b.dataset.go===current); });
+  }
+  function go(id){
+    if(order.indexOf(id)<0) id="home";
+    current=id;
+    render();
+    if(history.replaceState) history.replaceState(null,"","#"+id);
+  }
+  document.querySelectorAll("[data-go]").forEach(function(el){
+    el.addEventListener("click",function(){ go(el.dataset.go); });
+  });
+  document.addEventListener("keydown",function(e){
+    var i=order.indexOf(current);
+    if(e.key==="ArrowRight"&&i<order.length-1) go(order[i+1]);
+    if(e.key==="ArrowLeft"&&i>0) go(order[i-1]);
+  });
+  go((location.hash||"").replace("#","")||"home");
+
+  /* 扇形照片：点击平滑换位到最前面 */
+  var cards=Array.prototype.slice.call(document.querySelectorAll("#fan figure"));
+  var cap=document.getElementById("fanCap");
+  var center=1;
+  function layoutFan(){
+    var narrow=window.innerWidth<760;
+    var off=narrow?window.innerWidth*0.34:238;
+    cards.forEach(function(card,i){
+      var slot=i-center;
+      if(slot>1) slot-=3;
+      if(slot<-1) slot+=3;
+      var x=slot*off, y=Math.abs(slot)*26, r=slot*5, s=slot===0?1:0.96;
+      card.style.transform="translateX(calc(-50% + "+x+"px)) translateY("+y+"px) rotate("+r+"deg) scale("+s+")";
+      card.style.zIndex=String(10-Math.abs(slot));
+      card.style.filter=slot===0?"brightness(1)":"brightness(.72)";
+    });
+    cap.style.opacity="0";
+    setTimeout(function(){
+      cap.textContent=cards[center].dataset.cap;
+      cap.style.opacity="1";
+    },180);
+  }
+  cards.forEach(function(card,i){
+    card.addEventListener("click",function(){
+      if(center!==i){ center=i; layoutFan(); }
     });
   });
-  fetch("/api/status").then(function(r){return r.json();}).then(function(d){
+  window.addEventListener("resize",layoutFan);
+  layoutFan();
+
+  /* 加入方向预填并切到联系面板 */
+  document.querySelectorAll("[data-join]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var sel=document.getElementById("fCategory"); if(sel) sel.value="加入我们";
+      var msg=document.getElementById("fMessage");
+      if(msg && !msg.value) msg.value="我想以「"+b.dataset.join+"」方向加入。";
+      go("contact");
+    });
+  });
+
+  /* 状态 */
+  fetch("/api/status").then(function(r){return r.json();}).then(function(){
     document.getElementById("statusDot").classList.add("on");
     document.getElementById("statusText").textContent="运行中 · Singapore";
   }).catch(function(){
     document.getElementById("statusText").textContent="暂时离线";
   });
+
+  /* 反馈表单 */
   var form=document.getElementById("contactForm");
   var msg=document.getElementById("formMsg");
   var btn=document.getElementById("contactSubmit");
