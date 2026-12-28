@@ -183,6 +183,21 @@ nav a.active{background:#f5f5f7;color:#000}
 .card{cursor:pointer}
 .read-more{margin-top:16px;font-size:14px;font-weight:600;color:#fff}
 
+
+/* ---------- 详情页（独立页面，路由跳转） ---------- */
+.detail-page{position:fixed;inset:0;z-index:60;background:#000;overflow-y:auto;display:none;scrollbar-width:none}
+.detail-page.open{display:block;animation:pageIn .5s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+.detail-inner{max-width:880px;margin:0 auto;padding:110px clamp(20px,6vw,48px) 90px}
+.detail-inner .tag{font-weight:700;font-size:15px}
+.detail-inner h1{font-size:clamp(32px,5.4vw,56px);line-height:1.22;margin:16px 0 26px}
+.detail-inner img.hero{width:100%;border-radius:24px;margin-bottom:12px}
+.detail-inner .cap{color:var(--muted);font-size:13px;margin-bottom:30px}
+.detail-inner p{color:#d9d9de;font-size:18px;line-height:1.95;margin-bottom:20px}
+.back-btn{position:fixed;top:22px;left:22px;z-index:61;display:none;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:rgba(20,20,22,.72);backdrop-filter:blur(16px);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.back-btn.show{display:flex}
+body.paused .ribbon path,body.paused .hero-logo,body.paused .slide.on img{animation-play-state:paused}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -394,6 +409,23 @@ footer{scroll-snap-align:end}
 </main>
 
 
+
+<div class="detail-page" id="detailPage" role="main">
+  <div class="detail-inner">
+    <span class="tag" id="dTag"></span>
+    <h1 id="dTitle"></h1>
+    <img class="hero" id="dImg" alt="" style="display:none">
+    <div class="cap" id="dCap"></div>
+    <div id="dBody"></div>
+    <div class="pager" id="dPager" style="display:none">
+      <button id="dPrev" aria-label="上一篇">‹</button>
+      <span class="idx" id="dIdx"></span>
+      <button id="dNext" aria-label="下一篇">›</button>
+    </div>
+  </div>
+</div>
+<button class="back-btn" id="backBtn">‹ 返回</button>
+
 <div class="modal" id="modal" role="dialog" aria-modal="true">
   <div class="modal-box">
     <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
@@ -518,6 +550,53 @@ document.getElementById('newsPhoto').onclick=()=>openArticle(NEWS[ni],true);
 document.getElementById('mPrev').onclick=()=>{showNews(ni-1);openArticle(NEWS[ni],true);};
 document.getElementById('mNext').onclick=()=>{showNews(ni+1);openArticle(NEWS[ni],true);};
 showNews(0);
+
+
+/* ---------- 路由：详情页跳转，原页 onPause / onStop ---------- */
+let savedScroll=0;
+function pauseHome(){ /* onPause：停轮播、停动画 */
+  clearInterval(timer);document.body.classList.add('paused');}
+function resumeHome(){ /* onResume：恢复轮播与动画 */
+  document.body.classList.remove('paused');
+  clearInterval(timer);timer=setInterval(()=>go(cur+1),4500);}
+function openDetail(a,pager,idx,total){
+  document.getElementById('dTag').textContent=a.tag;
+  document.getElementById('dTag').style.color=a.color||'#ffb300';
+  document.getElementById('dTitle').textContent=a.title;
+  const img=document.getElementById('dImg');
+  if(a.img){img.src=a.img;img.style.display='block';}else img.style.display='none';
+  document.getElementById('dCap').textContent=a.cap||'';
+  document.getElementById('dBody').innerHTML=a.body.map(t=>'<p>'+t+'</p>').join('');
+  document.getElementById('dPager').style.display=pager?'flex':'none';
+  if(pager)document.getElementById('dIdx').textContent=(idx+1)+' / '+total;
+  const page=document.getElementById('detailPage');
+  page.classList.add('open');page.scrollTop=0;
+  document.getElementById('backBtn').classList.add('show');
+  pauseHome();document.body.style.overflow='hidden';
+}
+function closeDetail(){
+  document.getElementById('detailPage').classList.remove('open');
+  document.getElementById('backBtn').classList.remove('show');
+  document.body.style.overflow='';resumeHome();
+  window.scrollTo(0,savedScroll);
+}
+function route(){
+  const h=location.hash;
+  let m=h.match(/^#\/news\/(\d+)$/);
+  if(m){const i=+m[1];if(NEWS[i]){showNews(i);openDetail(NEWS[i],true,i,NEWS.length);return;}}
+  m=h.match(/^#\/weekly\/(w\d+)$/);
+  if(m&&ARTICLES[m[1]]){openDetail(ARTICLES[m[1]],false);return;}
+  if(document.getElementById('detailPage').classList.contains('open'))closeDetail();
+}
+window.addEventListener('hashchange',route);
+document.getElementById('backBtn').onclick=()=>history.back();
+document.getElementById('dPrev').onclick=()=>{location.hash='#/news/'+((ni-1+NEWS.length)%NEWS.length);};
+document.getElementById('dNext').onclick=()=>{location.hash='#/news/'+((ni+1)%NEWS.length);};
+/* 入口改走路由 */
+document.getElementById('newsOpen').onclick=()=>{savedScroll=window.scrollY;location.hash='#/news/'+ni;};
+document.getElementById('newsPhoto').onclick=()=>{savedScroll=window.scrollY;location.hash='#/news/'+ni;};
+document.querySelectorAll('[data-article]').forEach(c=>c.onclick=()=>{savedScroll=window.scrollY;location.hash='#/weekly/'+c.dataset.article;});
+route();
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
