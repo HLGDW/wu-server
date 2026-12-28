@@ -146,6 +146,24 @@ nav a.active{background:var(--rainbow);color:#fff}
 .photo{box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .fact b{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent}
 
+
+/* ---------- 首页轮播 ---------- */
+#home{justify-content:center;align-items:center;text-align:center;padding-bottom:80px}
+.carousel{position:absolute;inset:0;z-index:-2;overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
+.slide.on{opacity:1}
+.slide img{width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
+.slide.on img{animation:kenburns 6s ease forwards}
+@keyframes kenburns{from{transform:scale(1.1)}to{transform:scale(1.02)}}
+.carousel::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.15) 42%,rgba(0,0,0,.82) 92%)}
+.hero-center{display:flex;flex-direction:column;align-items:center}
+.hero-logo{width:min(640px,84vw);margin-bottom:26px}
+.hero-tag{font-size:clamp(20px,3vw,32px);font-weight:700;letter-spacing:.08em}
+.hero-tag span{color:rgba(255,255,255,.78);font-weight:500}
+.dots{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
+.dots button{width:34px;height:5px;border-radius:99px;border:0;background:rgba(255,255,255,.35);cursor:pointer;transition:background .4s;padding:0}
+.dots button.on{background:var(--rainbow)}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -185,19 +203,23 @@ nav a.active{background:var(--rainbow);color:#fff}
 <main>
   <!-- 首页 -->
   <section class="chapter" id="home">
-    <div class="hero-bg"><img src="/track-stadium.jpg" alt="夜晚灯光下的田径场跑道"></div>
-    <div class="hero-copy">
+    <div class="carousel" id="carousel">
+      <div class="slide on"><img src="/hero-stadium.jpg" alt="奥运级体育场夜景"></div>
+      <div class="slide"><img src="/hero-sprint.jpg" alt="短跑冲线瞬间"></div>
+      <div class="slide"><img src="/hero-ai.jpg" alt="AI 科技"></div>
+      <div class="slide"><img src="/hero-city.jpg" alt="未来科技城市"></div>
+      <div class="slide"><img src="/hero-relay.jpg" alt="接力与庆祝"></div>
+    </div>
+    <div class="hero-center">
       <img class="hero-logo reveal" src="/logo.png" alt="HLGDW 五色丝带标志">
-      <h1 class="reveal d1">从<span class="grad-text">跑道</span>，<br>到<span class="grad-text">科技</span>。</h1>
-      <p class="sub reveal d2">五个人，一起向前 <span>— 喜欢田径、喜欢 AI 的人，聚到一起。</span></p>
-      <div class="cta-row reveal d3">
+      <p class="hero-tag reveal d1">从跑道，到科技。<span>五个人，一起向前。</span></p>
+      <div class="cta-row reveal d2" style="margin:36px 0 0">
         <a class="btn solid" href="#join">加入我们</a>
         <a class="btn ghost" href="#weekly">看本周发布</a>
       </div>
     </div>
-    <div class="scroll-hint">向下滚动</div>
+    <div class="dots" id="dots"></div>
   </section>
-
 
   <!-- 故事 -->
   <section class="chapter" id="story">
@@ -382,6 +404,20 @@ document.getElementById('contactForm').addEventListener('submit',async ev=>{
     else{msg.textContent=d.error||'提交没成功，稍后再试，或者直接发邮件。';}
   }catch(e){msg.textContent='网络没通，稍后再试，或者直接发邮件。';}
 });
+
+
+const slides=[...document.querySelectorAll('#carousel .slide')];
+const dotsBox=document.getElementById('dots');let cur=0,timer;
+slides.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','第'+(i+1)+'张');b.onclick=()=>go(i,true);dotsBox.appendChild(b);});
+const dots=[...dotsBox.children];
+function go(i,manual){cur=(i+slides.length)%slides.length;
+  slides.forEach((el,j)=>el.classList.toggle('on',j===cur));
+  dots.forEach((el,j)=>el.classList.toggle('on',j===cur));
+  if(manual){clearInterval(timer);timer=setInterval(()=>go(cur+1),4500);}}
+go(0);timer=setInterval(()=>go(cur+1),4500);
+let tx=null;
+document.getElementById('home').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+document.getElementById('home').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1),true);tx=null;},{passive:true});
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
