@@ -4,7 +4,7 @@
 Routes:
   GET  /                index.html
   GET  /site-data.json  editable site data (links, projects, workflow, changelog)
-  GET  /favicon.svg, /og.jpg, /studio-hero.jpg, /circuit.jpg, /signal.jpg,
+  GET  /favicon.svg, /og.jpg, /studio-hero.jpg, /studio-corner.jpg, /signal.jpg,
   GET  /llms.txt, /robots.txt, /sitemap.xml
   GET  /api/status      live uptime, runtime, memory, message count
   GET  /api/ping        latency probe
@@ -34,13 +34,13 @@ MAX_BODY = 16384
 MAX_STORED = 500
 RATE_LIMIT = 5          # submissions per IP ...
 RATE_WINDOW = 600       # ... per 10 minutes
-CATEGORIES = ("技术交流", "项目合作", "其他")
+CATEGORIES = ("意见反馈", "加入我们", "技术交流", "项目合作", "其他")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 STATIC_FILES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/og.jpg": ("og.jpg", "image/jpeg"),
     "/studio-hero.jpg": ("studio-hero.jpg", "image/jpeg"),
-    "/circuit.jpg": ("circuit.jpg", "image/jpeg"),
+    "/studio-corner.jpg": ("studio-corner.jpg", "image/jpeg"),
     "/signal.jpg": ("signal.jpg", "image/jpeg"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),

@@ -15,6 +15,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"HLGDW","url":"https://wu-server.onrender.com/","email":"2899265225@qq.com","description":"电子信息科学与技术。信号与系统教人拆解世界，AI Agent 放大人的行动。","sameAs":["https://github.com/HLGDW"]}
+document.querySelectorAll("[data-join]").forEach(function(a){
+  a.addEventListener("click",function(){
+    var sel=document.getElementById("fCategory"); if(sel) sel.value="加入我们";
+    var msg=document.getElementById("fMessage");
+    if(msg && !msg.value) msg.value="我想以「"+a.getAttribute("data-join")+"」方向加入。";
+  });
+});
 </script>
 <style>
 :root{
@@ -116,6 +123,24 @@ canvas.hero-wave{width:100%;height:180px;display:block;background:var(--bg)}
 .principle .no{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .principle h3{margin-top:12px;font-size:18px;font-weight:600;color:var(--ink)}
 .principle p{margin-top:8px;font-size:14.5px;color:var(--secondary)}
+
+/* Philosophy & join */
+.manifesto{margin-top:8px;max-width:760px}
+.manifesto p{font-size:18px;line-height:1.85;color:var(--secondary);margin-top:20px}
+.manifesto p strong{color:var(--ink);font-weight:600}
+.stages{margin-top:56px;border-top:1px solid var(--border)}
+.stage{display:grid;grid-template-columns:180px 1fr;gap:32px;padding:26px 0;border-bottom:1px solid var(--border)}
+.stage .when{font-family:var(--mono);font-size:13px;color:var(--muted);padding-top:4px}
+.stage h3{font-size:19px;font-weight:600;color:var(--ink)}
+.stage p{margin-top:6px;font-size:15px;color:var(--secondary);max-width:640px}
+.join-grid{margin-top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.join-card{border:1px solid var(--border);border-radius:8px;padding:30px 28px;display:flex;flex-direction:column;background:var(--surface)}
+.join-card .no{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.join-card h3{margin-top:14px;font-size:20px;font-weight:600;color:var(--ink)}
+.join-card p{margin-top:10px;font-size:14.5px;line-height:1.75;color:var(--secondary);flex:1}
+.join-card a{margin-top:22px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+.join-card a:hover{text-decoration:underline}
+.join-note{margin-top:28px;font-size:14.5px;color:var(--muted)}
 
 /* Sections */
 section{padding:120px 0 0}
@@ -265,6 +290,8 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   .studio-grid{grid-template-columns:1fr}
   .studio-grid figure img{min-height:240px}
   .principles{grid-template-columns:1fr}
+  .stage{grid-template-columns:1fr;gap:8px}
+  .join-grid{grid-template-columns:1fr}
   .principle{padding:22px 0 6px}
   .principle + .principle{border-left:none;padding-left:0;border-top:1px solid var(--border)}
 }
@@ -280,28 +307,30 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   <div class="header-in">
     <a class="wordmark" href="#top"><span class="dot" aria-hidden="true"></span>HLGDW</a>
     <nav class="main" aria-label="主导航">
-      <a href="#studio">工作室</a>
+      <a href="#studio">工作室环境</a>
+      <a href="#philosophy">发展理念</a>
       <a href="#projects">项目</a>
       <a href="#lab">实验室</a>
-      <a href="#about">关于</a>
-      <a href="#contact">联系</a>
+      <a href="#join">加入我们</a>
+      <a href="#contact">意见反馈</a>
     </nav>
     <div class="header-actions">
       <button class="icon-btn" id="themeBtn" type="button" aria-label="切换深色 / 浅色主题">
         <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg>
       </button>
-      <a class="btn primary small" href="#contact">联系我</a>
+      <a class="btn primary small" href="#join">加入我们</a>
       <button class="icon-btn" id="menuBtn" type="button" aria-label="打开菜单" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
     </div>
   </div>
   <nav class="mobile-nav" id="mobileNav" aria-label="移动端导航">
-    <a href="#studio">工作室</a>
+    <a href="#studio">工作室环境</a>
+    <a href="#philosophy">发展理念</a>
     <a href="#projects">项目</a>
     <a href="#lab">实验室</a>
-    <a href="#about">关于</a>
-    <a href="#contact">联系</a>
+    <a href="#join">加入我们</a>
+    <a href="#contact">意见反馈</a>
   </nav>
 </header>
 
@@ -312,8 +341,8 @@ html[data-theme="dark"] .term-input-row{background:#000000}
     <h1>当智能变得便宜，理解世界的人会走得更远。</h1>
     <p class="sub">我是 HLGDW，主修电子信息科学与技术。信号与系统教我拆解世界，AI Agent 给我放大行动。这个站记录一个普通学生，如何用这两件工具，一步步把想法做成真实运行的东西——下面这块面板不是截图，是它此刻的状态。</p>
     <div class="hero-actions">
-      <a class="btn primary" href="#projects">读这个故事</a>
-      <a class="btn secondary" href="#lab">在线系统状态 →</a>
+      <a class="btn primary" href="#studio">读这个故事</a>
+      <a class="btn secondary" href="#join">加入我们 →</a>
     </div>
     <div class="meta-bar">
       <div class="meta-cell"><div class="k">主修方向</div><div class="v">电子信息科学与技术</div></div>
@@ -322,8 +351,8 @@ html[data-theme="dark"] .term-input-row{background:#000000}
       <div class="meta-cell"><div class="k">当前状态 · 随时待命</div><div class="v"><span class="status-dot off" id="metaDot"></span><span id="metaStatus">读取中</span></div></div>
     </div>
     <figure class="hero-photo">
-      <img src="/studio-hero.jpg" alt="工作室桌面：显示器上的波形与频谱、示波器与台灯" loading="eager">
-      <figcaption class="photo-cap"><span>工作室 — 信号、频谱，与深夜的城市</span><span class="mono">FIG. 01</span></figcaption>
+      <img src="/studio-hero.jpg" alt="工作室桌面：显示器上的波形、台灯与城市黄昏" loading="eager">
+      <figcaption class="photo-cap"><span>工作室 — 信号，与深夜的城市</span><span class="mono">FIG. 01</span></figcaption>
     </figure>
     <div class="hero-panel" aria-label="实时运行面板">
       <div class="hero-panel-head"><span>HLGDW / LIVE PANEL</span><span class="live"><span class="status-dot off" id="hpDot"></span><span id="hpStatus">连接中</span></span></div>
@@ -338,21 +367,35 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   </div>
 
   <section id="studio">
-    <div class="sec-head"><span class="sec-index">01</span><h2>工作室</h2><span class="sec-note">一个人，全部角色</span></div>
-    <p class="sec-intro">这是一间个人工作室。没有庞大的团队，没有喧闹的排场——只有一张桌子、一台示波器，和几个不知疲倦的 Agent。所有项目都从这里出发，在真实世界里验证。</p>
+    <div class="sec-head"><span class="sec-index">01</span><h2>工作室环境</h2><span class="sec-note">一个人，全部角色</span></div>
+    <p class="sec-intro">这是一间个人工作室。没有庞大的团队，没有喧闹的排场——只有一张桌子、一面窗，和几个不知疲倦的 Agent。所有项目都从这里出发，在真实世界里验证。</p>
     <div class="studio-grid">
-      <figure><img src="/circuit.jpg" alt="电路板特写与探针测量" loading="lazy"><figcaption><span>测量与验证 — 每一个结论都要落到信号上</span><span class="mono">FIG. 02</span></figcaption></figure>
+      <figure><img src="/studio-corner.jpg" alt="工作室一角：单椅、书与窗边的光" loading="lazy"><figcaption><span>空间与秩序 — 安静，是思考的前提</span><span class="mono">FIG. 02</span></figcaption></figure>
       <figure><img src="/signal.jpg" alt="暗色空间中的正弦波光轨" loading="lazy"><figcaption><span>信号的形状 — 复杂世界最简洁的表达</span><span class="mono">FIG. 03</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="philosophy">
+    <div class="sec-head"><span class="sec-index">02</span><h2>发展理念</h2><span class="sec-note">我们相信什么</span></div>
+    <div class="manifesto">
+      <p>每一个时代都有它的分水岭。蒸汽机放大了肌肉，电力放大了城市，互联网放大了信息。<strong>而这一代 AI，放大的是行动本身。</strong></p>
+      <p>当智能变得便宜，稀缺的不再是执行，而是理解——理解信号如何流动，系统如何运转，问题真正的结构在哪里。HLGDW 存在的理由，就是把这两件事练到极致：<strong>用信号与系统理解世界，用 AI Agent 放大行动。</strong></p>
+      <p>我们不追逐热点，不堆砌概念。每一个想法都要做成真实运行的东西，被访问、被测量、被复盘。慢，但每一步都算数。</p>
     </div>
     <div class="principles">
       <div class="principle"><div class="no">I</div><h3>理解优先</h3><p>先拆解，再行动。信号与系统的方法，用在一切复杂问题上。</p></div>
       <div class="principle"><div class="no">II</div><h3>真实运行</h3><p>不做演示品。每个想法都要上线、被访问、被测量。</p></div>
       <div class="principle"><div class="no">III</div><h3>长期主义</h3><p>不追逐热点。把能力一点点长在自己身上，时间会给出复利。</p></div>
     </div>
+    <div class="stages">
+      <div class="stage"><div class="when">阶段一 · 现在</div><div><h3>把想法做成运行的系统</h3><p>个人站、在线实验室、信号演示——先让东西真实存在，在真实世界里接受检验。</p></div></div>
+      <div class="stage"><div class="when">阶段二</div><div><h3>沉淀方法与工具</h3><p>把一次次实践变成可复用的流程：多 Agent 协作、学习笔记、实用工具集，让能力可以累积。</p></div></div>
+      <div class="stage"><div class="when">阶段三</div><div><h3>与同行者一起放大</h3><p>一个人可以走得快，一群理解世界的人可以走得远。找到同行者，把故事写得更大。</p></div></div>
+    </div>
   </section>
 
   <section id="projects">
-    <div class="sec-head"><span class="sec-index">02</span><h2>项目与分类</h2><span class="sec-note">状态按实际进度标注</span></div>
+    <div class="sec-head"><span class="sec-index">03</span><h2>项目与分类</h2><span class="sec-note">状态按实际进度标注</span></div>
     <p class="sec-intro">每一个项目都是一个问题：人如何理解信号，智能如何替人行动，想法如何落到真实世界。运行中的可以直接打开，开发中与规划中的，是故事还没写到的部分。</p>
     <div class="tabs" role="tablist" aria-label="项目分类">
       <button class="tab" role="tab" aria-selected="true" data-filter="all" type="button">全部</button>
@@ -364,7 +407,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   </section>
 
   <section id="lab" class="lab">
-    <div class="sec-head"><span class="sec-index">03</span><h2>在线实验室</h2><span class="sec-note">数据来自本站后端接口</span></div>
+    <div class="sec-head"><span class="sec-index">04</span><h2>在线实验室</h2><span class="sec-note">数据来自本站后端接口</span></div>
     <div class="lab-grid">
       <div>
         <h3>系统状态</h3>
@@ -421,7 +464,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   </section>
 
   <section id="about">
-    <div class="sec-head"><span class="sec-index">04</span><h2>关于与工作流</h2></div>
+    <div class="sec-head"><span class="sec-index">05</span><h2>关于与工作流</h2></div>
     <div class="about-grid">
       <div class="about-sticky">
         <h3>为什么做这个站</h3>
@@ -444,12 +487,23 @@ html[data-theme="dark"] .term-input-row{background:#000000}
   </section>
 
   <section id="changelog">
-    <div class="sec-head"><span class="sec-index">05</span><h2>更新日志</h2><span class="sec-note">故事还在继续</span></div>
+    <div class="sec-head"><span class="sec-index">06</span><h2>更新日志</h2><span class="sec-note">故事还在继续</span></div>
     <div class="changelog" id="changelogRows"><p class="empty-note">正在读取。</p></div>
   </section>
 
+  <section id="join">
+    <div class="sec-head"><span class="sec-index">07</span><h2>加入我们</h2><span class="sec-note">寻找同行者</span></div>
+    <p class="sec-intro">这间工作室目前只有一个人，和几个不知疲倦的 Agent。如果你也相信「理解世界的人会走得更远」，欢迎同行——不设门槛，只看方向是否一致、是否愿意把想法做成真实的东西。</p>
+    <div class="join-grid">
+      <div class="join-card"><div class="no">方向 A</div><h3>信号与系统</h3><p>一起拆解信号、频谱与系统。适合正在学电子信息、通信、自动化，想把理论做成可交互演示的人。</p><a href="#contact" data-join="信号与系统">以此方向加入 →</a></div>
+      <div class="join-card"><div class="no">方向 B</div><h3>AI 与 Agent</h3><p>一起探索大模型与 Agent 的真实用法：多 Agent 协作、自动化流程、小工具。适合爱折腾 AI 的人。</p><a href="#contact" data-join="AI 与 Agent">以此方向加入 →</a></div>
+      <div class="join-card"><div class="no">方向 C</div><h3>设计与文字</h3><p>一起打磨这个站的视觉与叙事：排版、摄影、故事。适合相信克制与留白就是高级感的人。</p><a href="#contact" data-join="设计与文字">以此方向加入 →</a></div>
+    </div>
+    <p class="join-note">同行的方式很简单：一起做真实项目，公开记录，互相复盘。点击任意方向，在下方表单里留一句话即可。</p>
+  </section>
+
   <section id="contact">
-    <div class="sec-head"><span class="sec-index">06</span><h2>联系</h2></div>
+    <div class="sec-head"><span class="sec-index">08</span><h2>意见反馈</h2><span class="sec-note">每一条都会看</span></div>
     <div class="contact-grid">
       <div>
         <div class="contact-row">
@@ -464,18 +518,18 @@ html[data-theme="dark"] .term-input-row{background:#000000}
           <div><div class="k">Bilibili</div><div class="v" id="bilibiliText">读取中</div></div>
           <span id="bilibiliLink"></span>
         </div>
-        <p class="contact-note">右侧表单会提交到本站后端并保存。免费节点重启后记录会清空，重要事项请同时发邮箱。</p>
+        <p class="contact-note">意见反馈、加入我们、技术交流，都可以从这里开始。表单提交到本站后端并保存；免费节点重启后记录会清空，重要事项请同时发邮箱。</p>
       </div>
       <form id="contactForm" novalidate>
         <div class="field"><label for="fName">称呼</label><input id="fName" name="name" maxlength="40" autocomplete="name" required></div>
         <div class="field"><label for="fEmail">邮箱</label><input id="fEmail" name="email" type="email" maxlength="80" autocomplete="email" required></div>
         <div class="field"><label for="fCategory">类型</label>
           <select id="fCategory" name="category">
-            <option>技术交流</option><option>项目合作</option><option>其他</option>
+            <option>意见反馈</option><option>加入我们</option><option>技术交流</option><option>项目合作</option><option>其他</option>
           </select>
         </div>
         <div class="field"><label for="fMessage">留言内容</label><textarea id="fMessage" name="message" maxlength="2000" required></textarea></div>
-        <button class="btn primary" id="contactSubmit" type="submit">提交留言</button>
+        <button class="btn primary" id="contactSubmit" type="submit">提交反馈</button>
         <p class="form-msg" id="formMsg" role="status"></p>
       </form>
     </div>
@@ -490,7 +544,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
         <p class="footer-bio">电子信息科学与技术。当智能变得便宜，理解世界的人会走得更远——这个站记录我走的每一步。</p>
       </div>
       <div class="footer-col"><h4>导航</h4>
-        <a href="#studio">工作室</a><a href="#projects">项目</a><a href="#lab">实验室</a><a href="#about">关于</a><a href="#contact">联系</a>
+        <a href="#studio">工作室环境</a><a href="#philosophy">发展理念</a><a href="#projects">项目</a><a href="#join">加入我们</a><a href="#contact">意见反馈</a>
       </div>
       <div class="footer-col"><h4>实验室</h4>
         <a href="#lab">系统状态</a><a href="#lab">信号与波形</a><a href="#changelog">更新日志</a>
