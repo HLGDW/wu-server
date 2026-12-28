@@ -278,6 +278,18 @@ blockquote{border-left:4px solid var(--c2);padding:6px 0 6px 22px;margin:30px 0;
  .stat-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat b{font-size:22px}
 }
 
+
+/* 修复轮 */
+#backBtn{display:none!important}
+#track .split{display:none}
+.reveal{transition:opacity .8s var(--ease),transform .8s var(--ease)}
+@media(max-width:768px){
+ #home{padding-top:110px}
+ .hero-logo{width:82vw;margin-top:10px}
+ .reveal{opacity:1!important;transform:none!important}
+}
+section.chapter{padding-top:76px;padding-bottom:76px}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -752,6 +764,10 @@ openDetail=function(a,pager,idx,total){
 $('dBack').onclick=()=>history.back();
 $('copyLink').onclick=e=>{navigator.clipboard.writeText(location.href);e.target.textContent='已复制';setTimeout(()=>e.target.textContent='复制链接',1600);};
 $('detailPage').addEventListener('scroll',e=>{const el=e.target;const h=el.scrollHeight-el.clientHeight;$('progress').style.width=(h>0?el.scrollTop/h*100:0)+'%';});
+
+
+/* reveal 兜底：2.5秒后全部显示，防移动端黑空白 */
+setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in')),2500);
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
