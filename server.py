@@ -26,6 +26,7 @@ from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
+import urllib.request
 
 START = time.monotonic()
 ROOT = Path(__file__).parent
@@ -105,6 +106,33 @@ def store_contact(entry):
                        encoding="utf-8")
         tmp.replace(CONTACTS_FILE)
         return entry["id"], len(items)
+
+
+OWNER_EMAIL = "2899265225@qq.com"
+
+
+def forward_to_email(entry):
+    """把留言转发到站长邮箱（FormSubmit 免费转发，无需注册/绑卡）。
+    首次提交会触发一封激活邮件，站长点确认后后续留言自动送达。"""
+    try:
+        payload = json.dumps({
+            "name": entry["name"],
+            "email": entry["email"],
+            "_subject": f"HLGDW 网站新留言 · {entry['category']} · {entry['name']}",
+            "类型": entry["category"],
+            "留言": entry["message"],
+            "时间": entry["at"],
+            "_template": "table",
+        }, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://formsubmit.co/ajax/{OWNER_EMAIL}",
+            data=payload,
+            headers={"Content-Type": "application/json",
+                     "Accept": "application/json",
+                     "User-Agent": "HLGDW-site/1.0"})
+        urllib.request.urlopen(req, timeout=15).read()
+    except Exception:
+        pass
 
 
 def rate_limited(ip):
@@ -247,6 +275,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"ok": False,
                              "error": "保存失败，请改用邮箱联系。"})
             return
+        threading.Thread(target=forward_to_email, args=(entry,),
+                         daemon=True).start()
         self._json(201, {"ok": True, "id": entry_id, "total": total})
 
     def log_message(self, fmt, *args):

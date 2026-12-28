@@ -39,7 +39,7 @@ nav a.active{background:var(--text);color:#000;font-weight:600}
 
 /* ---------- 章节 ---------- */
 html{scroll-snap-type:y mandatory}main{scroll-snap-type:y mandatory}
-section.chapter{height:100svh;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;scrollbar-width:none}position:relative;display:flex;flex-direction:column;justify-content:center;padding:120px clamp(20px,6vw,88px) 80px;overflow:hidden}
+section.chapter{height:100svh;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;scrollbar-width:none;position:relative;display:flex;flex-direction:column;justify-content:center;padding:128px clamp(20px,6vw,88px) 72px}
 .kicker{font-size:15px;font-weight:600;color:var(--accent);letter-spacing:.06em;margin-bottom:18px}
 h1{font-size:clamp(52px,9vw,118px);line-height:1.04;font-weight:800;letter-spacing:-.01em}
 h2{font-size:clamp(40px,6.4vw,84px);line-height:1.08;font-weight:800;letter-spacing:-.01em}
@@ -199,6 +199,8 @@ nav a.active{background:#f5f5f7;color:#000}
   .reveal{opacity:1;transform:none}
   html{scroll-behavior:auto}
 }
+section.chapter::-webkit-scrollbar{display:none}
+footer{scroll-snap-align:end}
 </style>
 </head>
 <body>
@@ -384,6 +386,10 @@ nav a.active{background:#f5f5f7;color:#000}
         <p class="form-note">留言保存在服务器后台，服务器重启后会清空；重要的事请同时发邮件。</p>
       </form>
     </div>
+    <footer>
+  <div style="font-weight:800;letter-spacing:.18em;color:var(--text)">HLGDW</div>
+  <div>从跑道，到科技。</div>
+</footer>
   </section>
 </main>
 
@@ -403,10 +409,7 @@ nav a.active{background:#f5f5f7;color:#000}
   </div>
 </div>
 
-<footer>
-  <div style="font-weight:800;letter-spacing:.18em;color:var(--text)">HLGDW</div>
-  <div>从跑道，到科技。</div>
-</footer>
+
 
 <script>
 const sections=[...document.querySelectorAll('section.chapter')];
