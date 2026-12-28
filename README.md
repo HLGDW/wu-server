@@ -9,7 +9,7 @@ Live: https://wu-server.onrender.com (Singapore, Render free tier)
 - `index.html` — the whole page (light editorial theme by default, carbon dark toggle,
   system font stack, hero live panel, project diagrams, changelog)
 - `favicon.svg`, `og.jpg` — icon and social share image
-- `studio-hero.jpg`, `studio-corner.jpg`, `signal.jpg` — studio photography
+- `studio-desk.jpg`, `studio-corner.jpg`, `signal.jpg` — studio photography
 - `llms.txt`, `robots.txt`, `sitemap.xml` — machine-readable site index
 - `site-data.json` — **edit this file** to change the contact email, GitHub / Bilibili
   links, the project list, the workflow table, and the changelog. Leave a link as `""` to show it

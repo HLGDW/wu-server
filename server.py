@@ -4,7 +4,7 @@
 Routes:
   GET  /                index.html
   GET  /site-data.json  editable site data (links, projects, workflow, changelog)
-  GET  /favicon.svg, /og.jpg, /studio-hero.jpg, /studio-corner.jpg, /signal.jpg,
+  GET  /favicon.svg, /og.jpg, /studio-desk.jpg, /studio-corner.jpg, /signal.jpg,
   GET  /llms.txt, /robots.txt, /sitemap.xml
   GET  /api/status      live uptime, runtime, memory, message count
   GET  /api/ping        latency probe
@@ -39,7 +39,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 STATIC_FILES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/og.jpg": ("og.jpg", "image/jpeg"),
-    "/studio-hero.jpg": ("studio-hero.jpg", "image/jpeg"),
+    "/studio-desk.jpg": ("studio-desk.jpg", "image/jpeg"),
     "/studio-corner.jpg": ("studio-corner.jpg", "image/jpeg"),
     "/signal.jpg": ("signal.jpg", "image/jpeg"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),

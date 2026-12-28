@@ -15,13 +15,6 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"HLGDW","url":"https://wu-server.onrender.com/","email":"2899265225@qq.com","description":"电子信息科学与技术。信号与系统教人拆解世界，AI Agent 放大人的行动。","sameAs":["https://github.com/HLGDW"]}
-document.querySelectorAll("[data-join]").forEach(function(a){
-  a.addEventListener("click",function(){
-    var sel=document.getElementById("fCategory"); if(sel) sel.value="加入我们";
-    var msg=document.getElementById("fMessage");
-    if(msg && !msg.value) msg.value="我想以「"+a.getAttribute("data-join")+"」方向加入。";
-  });
-});
 </script>
 <style>
 :root{
@@ -351,7 +344,7 @@ html[data-theme="dark"] .term-input-row{background:#000000}
       <div class="meta-cell"><div class="k">当前状态 · 随时待命</div><div class="v"><span class="status-dot off" id="metaDot"></span><span id="metaStatus">读取中</span></div></div>
     </div>
     <figure class="hero-photo">
-      <img src="/studio-hero.jpg" alt="工作室桌面：显示器上的波形、台灯与城市黄昏" loading="eager">
+      <img src="/studio-desk.jpg" alt="工作室桌面：显示器上的波形、台灯与城市黄昏" loading="eager">
       <figcaption class="photo-cap"><span>工作室 — 信号，与深夜的城市</span><span class="mono">FIG. 01</span></figcaption>
     </figure>
     <div class="hero-panel" aria-label="实时运行面板">
@@ -973,6 +966,13 @@ loadSite();
 loadStatus();
 setInterval(loadStatus, 30000);
 requestAnimationFrame(drawWave);
+document.querySelectorAll("[data-join]").forEach(function(a){
+  a.addEventListener("click",function(){
+    var sel=document.getElementById("fCategory"); if(sel) sel.value="加入我们";
+    var msg=document.getElementById("fMessage");
+    if(msg && !msg.value) msg.value="我想以「"+a.getAttribute("data-join")+"」方向加入。";
+  });
+});
 </script>
 </body>
 </html>
