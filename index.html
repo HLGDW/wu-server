@@ -290,6 +290,8 @@ blockquote{border-left:4px solid var(--c2);padding:6px 0 6px 22px;margin:30px 0;
 }
 section.chapter{padding-top:76px;padding-bottom:76px}
 
+.person small{display:block;margin-top:14px;font-size:12px;opacity:.85}
+.stat b{font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -313,7 +315,7 @@ footer{scroll-snap-align:end}
 <body>
 <header>
   <a class="brand" href="#home" aria-label="HLGDW 首页">
-<img src="/logo.png" alt="HLGDW"><small>HLGDW 工作室</small>
+<img src="/logo.png" alt="HLGDW"><small>个人工作室</small>
   </a>
   <nav id="nav">
     <a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>
@@ -345,7 +347,7 @@ footer{scroll-snap-align:end}
     </div>
     <div class="hero-center">
       <img class="hero-logo reveal" src="/logo.png" alt="HLGDW 五色丝带标志">
-      <p class="hero-tag reveal d1">从跑道，到科技。<span>五个人，一起向前。</span></p>
+      <p class="hero-tag reveal d1">从跑道，到科技。<span>保持视野，持续向前。</span></p>
       <div class="cta-row reveal d2" style="margin:36px 0 0">
         <a class="btn solid" href="#weekly">看本周发布</a>
         <a class="btn ghost" href="#join">加入我们</a>
@@ -357,14 +359,15 @@ footer{scroll-snap-align:end}
   <!-- 故事 -->
   <section class="chapter" id="story">
     <p class="kicker reveal">我们的故事</p>
-    <h2 class="reveal d1">五个姓，五个人。<br><span class="grad-text">一条丝带，一起向前。</span></h2>
-    <p class="lede reveal d2">HLGDW 不是五个字母，是五个人：<b>何、刘、郭、戴、吴</b>。标志里每人一条丝带、一种颜色。红色起于跑道，是热血；蓝色落向科技，是未来；中间的橙、金、青，是我们一起走过的每一年。五条丝带谁也不离开谁，交织着向前——这就是我们的理念：<b>伙伴，伴随前行，携手进步。</b></p>
+    <h2 class="reveal d1">五个字母，两层含义。<br><span class="grad-text">从视野出发，走向更远的世界。</span></h2>
+    <p class="lede reveal d2">对外，HLGDW 是这间个人工作室的五个锚点：Horizon（视野）、Logic（逻辑）、Growth（生长）、Drive（驱动）、World（世界）。从跑道上的炽红到科技里的深蓝，我们记录两件同样迷人的事：人类在跑道上逼近身体极限的瞬间，以及在 AI 浪潮里重塑工具与认知的方法。</p>
+    <p class="lede reveal d2">对内，这五个字母其实比工作室来得更早——它源自伴随我多年的网名，也是我五个最好朋友的姓氏首字母：何、刘、郭、戴、吴。如今这间工作室由我主理，但这条五色丝带一直都在，提醒着我带着并肩向前的劲头，把每一件喜欢的事做深、做远。</p>
     <div class="five reveal d3">
-      <div class="person"><b>何</b><span>H · 红 · 热血</span></div>
-      <div class="person"><b>刘</b><span>L · 橙 · 活力</span></div>
-      <div class="person"><b>郭</b><span>G · 金 · 阳光</span></div>
-      <div class="person"><b>戴</b><span>D · 青 · 生长</span></div>
-      <div class="person"><b>吴</b><span>W · 蓝 · 未来</span></div>
+      <div class="person"><b>H</b><span>Horizon · 视野</span><small>点击查看背后的故事</small></div>
+      <div class="person"><b>L</b><span>Logic · 逻辑</span><small>点击查看背后的故事</small></div>
+      <div class="person"><b>G</b><span>Growth · 生长</span><small>点击查看背后的故事</small></div>
+      <div class="person"><b>D</b><span>Drive · 驱动</span><small>点击查看背后的故事</small></div>
+      <div class="person"><b>W</b><span>World · 世界</span><small>点击查看背后的故事</small></div>
     </div>
   </section>
 
@@ -686,15 +689,15 @@ document.querySelectorAll('#drawer a').forEach(a=>a.onclick=()=>$('drawer').clas
 
 /* 成员介绍 */
 const MEMBERS=[
- {n:'何',c:'#ff2e4d',role:'田径 · 赛事观察',q:'每一场大赛都值得认真看完。'},
- {n:'刘',c:'#ff7a1a',role:'AI · 工具实测',q:'好用的工具，先亲手试过再分享。'},
- {n:'郭',c:'#ffb300',role:'工程 · 产品打磨',q:'把想法做成能用的东西。'},
- {n:'戴',c:'#00b8a9',role:'内容 · 编辑',q:'把复杂的事讲得简单好懂。'},
- {n:'吴',c:'#1e90ff',role:'发起人 · 田径 × AI',q:'从跑道到科技，五个人一起向前。'}];
+ {n:'H · Horizon 视野',c:'#ff2e4d',role:'源自「何」· 红色丝带',q:'抬头看更远的地平线，不局限在眼前的方寸之间。'},
+ {n:'L · Logic 逻辑',c:'#ff7a1a',role:'源自「刘」· 橙色丝带',q:'用清晰的方法论拆解复杂问题，把零散灵感沉淀为可复用方法。'},
+ {n:'G · Growth 生长',c:'#ffb300',role:'源自「郭」· 金色丝带',q:'日拱一卒，保持每周输出、持续迭代的长期主义。'},
+ {n:'D · Drive 驱动',c:'#00b8a9',role:'源自「戴」· 青色丝带',q:'行动力至上，不止停留在看热闹，而是动手把想法跑通。'},
+ {n:'W · World 世界',c:'#1e90ff',role:'源自「吴」· 蓝色丝带',q:'用体育感受人类的身体极限，用 AI 理解技术与世界的运转。'}];
 const bio=document.createElement('div');bio.className='bio-panel';bio.id='bioPanel';
 document.querySelector('.five').after(bio);
 document.querySelectorAll('.person').forEach((el,i)=>{el.style.cursor='pointer';el.onclick=()=>{
- const m=MEMBERS[i];bio.innerHTML='<h3 style="color:'+m.c+'">'+m.n+' · '+m.role+'</h3><p>「'+m.q+'」</p>';bio.classList.add('open');};});
+ const m=MEMBERS[i];bio.innerHTML='<h3 style="color:'+m.c+'">'+m.n+'</h3><p><b>'+m.role+'</b></p><p>'+m.q+'</p>';bio.classList.add('open');};});
 
 /* 田径编辑布局 */
 const trackSec=$('track');
