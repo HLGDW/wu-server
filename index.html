@@ -38,8 +38,8 @@ nav a.active{background:var(--text);color:#000;font-weight:600}
 .status i{width:8px;height:8px;border-radius:50%;background:#30d158;box-shadow:0 0 10px #30d158}
 
 /* ---------- 章节 ---------- */
-main{scroll-snap-type:y proximity}
-section.chapter{min-height:100svh;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;justify-content:center;padding:120px clamp(20px,6vw,88px) 80px;overflow:hidden}
+html{scroll-snap-type:y mandatory}main{scroll-snap-type:y mandatory}
+section.chapter{height:100svh;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;scrollbar-width:none}position:relative;display:flex;flex-direction:column;justify-content:center;padding:120px clamp(20px,6vw,88px) 80px;overflow:hidden}
 .kicker{font-size:15px;font-weight:600;color:var(--accent);letter-spacing:.06em;margin-bottom:18px}
 h1{font-size:clamp(52px,9vw,118px);line-height:1.04;font-weight:800;letter-spacing:-.01em}
 h2{font-size:clamp(40px,6.4vw,84px);line-height:1.08;font-weight:800;letter-spacing:-.01em}
@@ -124,8 +124,8 @@ footer{padding:44px clamp(20px,6vw,88px) 56px;border-top:1px solid var(--line);d
 stroke-dasharray:1400;animation:flow 26s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-2800}}
 .grad-text{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent}
-.btn.solid{background:var(--rainbow);color:#fff;box-shadow:0 10px 34px rgba(255,90,40,.35)}
-nav a.active{background:var(--rainbow);color:#fff}
+.btn.solid{background:#f5f5f7;color:#000;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+nav a.active{background:#f5f5f7;color:#000}
 .hero-logo{width:min(520px,78vw);margin-bottom:34px;filter:drop-shadow(0 18px 44px rgba(0,0,0,.55));animation:floaty 6s ease-in-out infinite}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 #track .kicker{color:var(--c1)} #ai .kicker{color:var(--c5)}
@@ -162,7 +162,26 @@ nav a.active{background:var(--rainbow);color:#fff}
 .hero-tag span{color:rgba(255,255,255,.78);font-weight:500}
 .dots{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
 .dots button{width:34px;height:5px;border-radius:99px;border:0;background:rgba(255,255,255,.35);cursor:pointer;transition:background .4s;padding:0}
-.dots button.on{background:var(--rainbow)}
+.dots button.on{background:#fff}
+
+
+/* ---------- 详情页 / 新闻翻页 ---------- */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;padding:22px}
+.modal.open{display:flex}
+.modal-box{background:#101012;border:1px solid var(--line);border-radius:28px;max-width:820px;width:100%;max-height:88svh;overflow-y:auto;padding:38px clamp(22px,5vw,52px);position:relative;animation:pop .45s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+.modal-box .tag{color:var(--c3);font-weight:700;font-size:14px}
+.modal-box h3{font-size:clamp(26px,4vw,40px);line-height:1.25;margin:14px 0 20px}
+.modal-box p{color:#d6d6da;line-height:1.9;font-size:17px;margin-bottom:16px}
+.modal-box img{border-radius:18px;margin-bottom:22px;width:100%}
+.modal-close{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer}
+.pager{display:flex;align-items:center;gap:14px;margin-top:30px}
+.pager button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:20px;cursor:pointer;transition:background .3s}
+.pager button:hover{background:rgba(255,255,255,.16)}
+.pager .idx{color:var(--muted);font-size:14px}
+.news-card{cursor:pointer}
+.card{cursor:pointer}
+.read-more{margin-top:16px;font-size:14px;font-weight:600;color:#fff}
 
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
@@ -205,10 +224,13 @@ nav a.active{background:var(--rainbow);color:#fff}
   <section class="chapter" id="home">
     <div class="carousel" id="carousel">
       <div class="slide on"><img src="/hero-stadium.jpg" alt="奥运级体育场夜景"></div>
-      <div class="slide"><img src="/hero-sprint.jpg" alt="短跑冲线瞬间"></div>
-      <div class="slide"><img src="/hero-ai.jpg" alt="AI 科技"></div>
-      <div class="slide"><img src="/hero-city.jpg" alt="未来科技城市"></div>
-      <div class="slide"><img src="/hero-relay.jpg" alt="接力与庆祝"></div>
+      <div class="slide"><img src="/hero-start.jpg" alt="奥运会百米起跑瞬间"></div>
+      <div class="slide"><img src="/hero-finish.jpg" alt="奥运会百米冲线瞬间"></div>
+      <div class="slide"><img src="/hero-ai2.jpg" alt="AI 科技"></div>
+      <div class="slide"><img src="/hero-city.jpg" alt="上海夜景"></div>
+      <div class="slide"><img src="/city-nanjing.jpg" alt="南京夜景"></div>
+      <div class="slide"><img src="/city-hangzhou.jpg" alt="杭州夜景"></div>
+      
     </div>
     <div class="hero-center">
       <img class="hero-logo reveal" src="/logo.png" alt="HLGDW 五色丝带标志">
@@ -225,7 +247,7 @@ nav a.active{background:var(--rainbow);color:#fff}
   <section class="chapter" id="story">
     <p class="kicker reveal">我们的故事</p>
     <h2 class="reveal d1">五个姓，五个人。<br><span class="grad-text">一条丝带，一起向前。</span></h2>
-    <p class="lede reveal d2">HLGDW 不是五个字母，是五个人：<b>何、刘、郭、戴、吴</b>。标志里每人一条丝带、一种颜色——红色是跑道的热血，蓝色是科技的未来，中间的橙、金、青，是我们一起走过的路。丝带交织着向前，就是我们的理念：<b>伙伴，伴随前行，携手进步。</b></p>
+    <p class="lede reveal d2">HLGDW 不是五个字母，是五个人：<b>何、刘、郭、戴、吴</b>。标志里每人一条丝带、一种颜色。红色起于跑道，是热血；蓝色落向科技，是未来；中间的橙、金、青，是我们一起走过的每一年。五条丝带谁也不离开谁，交织着向前——这就是我们的理念：<b>伙伴，伴随前行，携手进步。</b></p>
     <div class="five reveal d3">
       <div class="person"><b>何</b><span>H · 红 · 热血</span></div>
       <div class="person"><b>刘</b><span>L · 橙 · 活力</span></div>
@@ -237,21 +259,22 @@ nav a.active{background:var(--rainbow);color:#fff}
 
   <!-- 田径 -->
   <section class="chapter" id="track">
+    <p class="kicker reveal">田径新闻</p>
     <div class="split">
+      <figure class="photo reveal news-card" id="newsPhoto">
+        <img id="newsImg" src="/su-bingtian.jpg" alt="田径新闻配图">
+        <figcaption id="newsCap">苏炳添 · 东京奥运会 · 2021.08.01（图片：SCMP）</figcaption>
+      </figure>
       <div>
-        <p class="kicker reveal">田径</p>
-        <h2 class="reveal d1">人类跑得最快<br>的那一秒，<br>值得反复看。</h2>
-        <p class="lede reveal d2">2021 年 8 月 1 日，东京。苏炳添在男子 100 米半决赛跑出 <b>9 秒 83</b>，打破亚洲纪录，成为首位站上奥运百米决赛跑道的中国人。我们追的不只是国内选手：泰国的布森、牙买加的汤普森与塞维尔、美国的百米名将，还有奥运会、世锦赛、亚运会、全运会每一场大赛。</p>
-        <div class="facts reveal d3">
-          <div class="fact"><b>9.83<small> 秒</small></b><span>亚洲纪录，东京奥运会半决赛</span></div>
-          <div class="fact"><b>71.74<small> 米</small></b><span>严子怡女子标枪，亚洲纪录</span></div>
-          <div class="fact"><b>2027</b><span>北京田径世锦赛，下一个主场</span></div>
+        <h2 class="reveal d1" id="newsTitle" style="font-size:clamp(32px,4.6vw,58px)">亚洲人跑得最快的那一秒</h2>
+        <p class="lede reveal d2" id="newsIntro">2021 年 8 月 1 日，东京。苏炳添 100 米半决赛 9 秒 83，打破亚洲纪录，成为首位站上奥运百米决赛跑道的中国人。点图看详情，左右键翻新闻。</p>
+        <div class="pager reveal d3">
+          <button id="newsPrev" aria-label="上一条新闻">‹</button>
+          <span class="idx" id="newsIdx">1 / 5</span>
+          <button id="newsNext" aria-label="下一条新闻">›</button>
+          <button class="btn solid" id="newsOpen" style="width:auto;height:auto;border-radius:999px;padding:13px 26px;font-size:15px">看详情</button>
         </div>
       </div>
-      <figure class="photo reveal d2">
-        <img src="/su-bingtian.jpg" alt="苏炳添在东京奥运会赛后振臂庆祝" loading="lazy">
-        <figcaption>苏炳添 · 东京奥运会 · 2021.08.01（图片：SCMP）</figcaption>
-      </figure>
     </div>
   </section>
 
@@ -259,13 +282,13 @@ nav a.active{background:var(--rainbow);color:#fff}
   <section class="chapter" id="ai">
     <div class="split">
       <figure class="photo reveal">
-        <img src="/ai-chip.jpg" alt="AI 芯片特写" loading="lazy">
-        <figcaption>算力，是这个时代的跑道</figcaption>
+        <img src="/ai-time.jpg" alt="时代杂志 AI 年度人物封面" loading="lazy">
+        <figcaption>《时代》2025 年度人物「AI 的建筑师们」封面</figcaption>
       </figure>
       <div>
         <p class="kicker reveal">AI</p>
         <h2 class="reveal d1">当智能变得便宜，<br>理解世界的人<br>会走得更远。</h2>
-        <p class="lede reveal d2">大模型、Agent、各种新工具——我们不追热点词，只试真东西：<b>什么能用、怎么用、值不值得花时间</b>。信号与系统教人拆解世界，AI 负责把行动放大。</p>
+        <p class="lede reveal d2">《时代》把年度人物给了「AI 的建筑师们」——做大模型的人，站上了时代封面。我们追的就是这种大事情，也试真东西：<b>什么能用、怎么用、值不值得花时间</b>。</p>
         <div class="facts reveal d3">
           <div class="fact"><b>技巧</b><span>AI 使用小技巧、小方法，亲手试过再发</span></div>
           <div class="fact"><b>动态</b><span>AI 圈最近发生了什么，挑真正重要的讲</span></div>
@@ -285,20 +308,20 @@ nav a.active{background:var(--rainbow);color:#fff}
       <p class="date reveal d2">2026 年 12 月 28 日 · 田径新闻 / AI 技巧 / AI 圈动态</p>
     </div>
     <div class="cards">
-      <article class="card reveal">
+      <article class="card reveal" data-article="w1">
         <span class="tag">田径新闻 · 世界短跑</span>
         <h3>塞维尔登顶世界第一，布森改写亚洲格局</h3>
         <p>牙买加的塞维尔以 2026 赛季世界第一收官：牙买加锦标赛 9 秒 82 的世界领先成绩、钻石联赛总决赛夺冠。他的同胞汤普森个人最好 9 秒 75 仍是现役最快，两人的对决是明年世锦赛最大的看点。</p>
         <p>亚洲这边，泰国 20 岁的布森在名古屋亚运会 100 米跑出 9 秒 90，打破苏炳添保持的亚运会纪录，200 米 19 秒 88 追平亚洲纪录。他的下一个目标，就是苏炳添的亚洲纪录 9 秒 83。中国小将陈妤颉 11 秒 06 拿下女子 100 米亚运金牌。</p>
         <p class="src">来源：<a href="https://yardhype.com/oblique-seville-ends-2026-track-season-ranked-world-no-1-in-mens-100m/" target="_blank" rel="noopener">YARDHYPE</a> · <a href="https://english.news.cn/20260926/de1ce8b0d798450585bd4adaafd1b17a/c.html" target="_blank" rel="noopener">新华社</a></p>
-      </article>
-      <article class="card reveal d1">
+      <p class="read-more">点开看详情 →</p></article>
+      <article class="card reveal d1" data-article="w2">
         <span class="tag">AI 使用技巧</span>
         <h3>把大任务拆成三句话再交给 AI</h3>
         <p>一句话说清目标，一句话说清限制（时间、预算、不能做什么），一句话说清交付样子（表格、清单还是草稿）。三句齐了，AI 的返工率能降一半。</p>
         <p>再加一句「先列计划再动手」，长任务基本不会跑偏。这也是我们工作室每天在用的方法。</p>
-      </article>
-      <article class="card reveal d2">
+      <p class="read-more">点开看详情 →</p></article>
+      <article class="card reveal d2" data-article="w3">
         <span class="tag">AI 圈动态</span>
         <h3>十二月，模型发布快过新闻稿</h3>
         <p>这个月 Claude、GPT、Gemini 轮流登顶榜单，王座十天一换；国产开源权重冲进万亿参数，8GB 显卡能跑的本地小模型也同时开花。</p>
@@ -315,19 +338,19 @@ nav a.active{background:var(--rainbow);color:#fff}
     <p class="lede reveal d2">不用很专业。喜欢，就够了。选一个方向，留句话，我们一起讨论、一起分享。</p>
     <div class="join-grid">
       <article class="join-card reveal">
-        <img src="/track-start.jpg" alt="短跑运动员蹲踞式起跑" loading="lazy">
+        <img src="/join-track.jpg" alt="奥运级田径赛场" loading="lazy">
         <h3>田径</h3>
         <p>赛事、技术、训练、装备。每一场大赛，我们一起看、一起聊。</p>
         <button class="btn solid" data-join="田径">以田径方向加入</button>
       </article>
       <article class="join-card reveal d1">
-        <img src="/ai-desk.jpg" alt="深夜桌面与多块屏幕" loading="lazy">
+        <img src="/join-ai.jpg" alt="顶级科技发布现场" loading="lazy">
         <h3>AI 与 Agent</h3>
         <p>大模型实测、工具玩法、自动化流程。试过好用的，第一时间分享。</p>
         <button class="btn solid" data-join="AI 与 Agent">以 AI 方向加入</button>
       </article>
       <article class="join-card reveal d2">
-        <img src="/track-relay.jpg" alt="接力比赛交接棒瞬间" loading="lazy">
+        <img src="/join-both.jpg" alt="体育场灯光与科技" loading="lazy">
         <h3>两个都喜欢</h3>
         <p>跑道和智能，本来就是同一件事：把人推向更远的地方。</p>
         <button class="btn solid" data-join="田径与 AI">两个方向都加入</button>
@@ -364,9 +387,25 @@ nav a.active{background:var(--rainbow);color:#fff}
   </section>
 </main>
 
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
+    <span class="tag" id="mTag"></span>
+    <h3 id="mTitle"></h3>
+    <img id="mImg" alt="" style="display:none">
+    <div id="mBody"></div>
+    <div class="pager" id="mPager" style="display:none">
+      <button id="mPrev" aria-label="上一篇">‹</button>
+      <span class="idx" id="mIdx"></span>
+      <button id="mNext" aria-label="下一篇">›</button>
+    </div>
+  </div>
+</div>
+
 <footer>
-  <div>HLGDW 个人工作室 · 田径 × AI</div>
-  <div id="footStatus">电子信息科学与技术 · 每周发布</div>
+  <div style="font-weight:800;letter-spacing:.18em;color:var(--text)">HLGDW</div>
+  <div>从跑道，到科技。</div>
 </footer>
 
 <script>
@@ -419,10 +458,65 @@ let tx=null;
 document.getElementById('home').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
 document.getElementById('home').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1),true);tx=null;},{passive:true});
 
+
+const NEWS=[
+ {tag:'田径新闻 · 亚洲纪录',title:'亚洲人跑得最快的那一秒',img:'/su-bingtian.jpg',cap:'苏炳添 · 东京奥运会 · 2021.08.01（图片：SCMP）',
+  intro:'2021 年 8 月 1 日，东京。苏炳添 100 米半决赛 9 秒 83，打破亚洲纪录，成为首位站上奥运百米决赛跑道的中国人。点图看详情，左右键翻新闻。',
+  body:['那一枪，他前 60 米跑出了历史级的速度，冲线时回头看计时器，9 秒 83。亚洲纪录就此定格，也是中国短跑的高光时刻。','这条纪录至今无人打破。泰国布森已经放话，下一个目标就是它——亚洲百米的新老交替，正在发生。']},
+ {tag:'田径新闻 · 世界短跑',title:'塞维尔登顶世界第一，汤普森等他',img:'/hero-finish.jpg',cap:'世锦赛百米决赛冲线',
+  intro:'牙买加塞维尔 2026 赛季世界排名第一收官；同胞汤普森个人最好 9 秒 75，仍是现役最快。',
+  body:['塞维尔在牙买加锦标赛跑出 9 秒 82 的世界领先成绩，又拿下钻石联赛总决赛，赛季末稳坐世界第一。','汤普森的 9 秒 75 是近十年最快成绩。两个人同队、同项目，2027 北京世锦赛的百米决赛，很可能就是他们的对决。']},
+ {tag:'田径新闻 · 亚洲新星',title:'布森 9 秒 90，改写亚运纪录',img:'/hero-start.jpg',cap:'百米起跑瞬间',
+  intro:'泰国 20 岁的布森名古屋亚运会 100 米 9 秒 90，打破苏炳添的亚运会纪录，200 米 19 秒 88 追平亚洲纪录。',
+  body:['半决赛 9 秒 91 先破苏炳添 2018 年的亚运纪录 9 秒 92，决赛再进 0.01 秒，9 秒 90 夺冠。','他是东南亚第一个合法跑进 10 秒的人。下一个目标，他自己说：苏炳添的亚洲纪录 9 秒 83。']},
+ {tag:'田径新闻 · 中国小将',title:'陈妤颉 11 秒 06，亚运夺金',img:'/join-track.jpg',cap:'奥运级田径赛场',
+  intro:'17 岁的陈妤颉多次刷新亚洲 U20 女子 100 米纪录，名古屋亚运会身兼四项，收获 3 金 1 银。',
+  body:['女子短跑的新老迭代已经完成，陈妤颉就是新一代的旗帜。11 秒 06 的个人最好，放在亚洲已经是顶尖。','2027 北京世锦赛主场，她和严子怡这批小将，是中国田径最大的看点。']},
+ {tag:'田径新闻 · 投掷突破',title:'严子怡 71 米 74，亚洲纪录',img:'/hero-stadium.jpg',cap:'北京鸟巢夜景',
+  intro:'未满 18 岁的严子怡女子标枪投出 71 米 74，刷新亚洲纪录和 U20 世界纪录，拿下钻石联赛年度总冠军。',
+  body:['这个成绩位列世界历史第二。她还当选世界田联年度女子希望之星，正式跻身世界顶尖。','中国田径的投掷一直是王牌，严子怡把上限又抬高了一截。']}
+];
+const ARTICLES={
+ w1:{tag:'每周发布 · 第一期 · 田径新闻',title:'塞维尔登顶世界第一，布森改写亚洲格局',body:['牙买加的塞维尔以 2026 赛季世界第一收官：牙买加锦标赛 9 秒 82 的世界领先成绩、钻石联赛总决赛夺冠。他的同胞汤普森个人最好 9 秒 75 仍是现役最快，两人的对决是明年世锦赛最大的看点。','亚洲这边，泰国 20 岁的布森在名古屋亚运会 100 米跑出 9 秒 90，打破苏炳添保持的亚运会纪录，200 米 19 秒 88 追平亚洲纪录。中国小将陈妤颉 11 秒 06 拿下女子 100 米亚运金牌。','下一期我们继续追：冬训期的名将们都在练什么。']},
+ w2:{tag:'每周发布 · 第一期 · AI 使用技巧',title:'把大任务拆成三句话再交给 AI',body:['一句话说清目标，一句话说清限制（时间、预算、不能做什么），一句话说清交付样子（表格、清单还是草稿）。三句齐了，AI 的返工率能降一半。','再加一句「先列计划再动手」，长任务基本不会跑偏。这也是我们工作室每天在用的方法。','举个例子：不要说「帮我做个 PPT」，要说「做 10 页田径主题 PPT，今晚交，只要大图大字，最后一页留联系方式」。']},
+ w3:{tag:'每周发布 · 第一期 · AI 圈动态',title:'十二月，模型发布快过新闻稿',body:['这个月 Claude、GPT、Gemini 轮流登顶榜单，王座十天一换；国产开源权重冲进万亿参数，8GB 显卡能跑的本地小模型也同时开花。','对普通人真正的变化是：便宜又能打的模型正在变成日常工具，Agent 能连跑一整天干活。','下一期我们实测一个能落地的用法，亲手试过再发。']}
+};
+const modal=document.getElementById('modal');
+function openArticle(a,pager){
+  document.getElementById('mTag').textContent=a.tag;
+  document.getElementById('mTitle').textContent=a.title;
+  const img=document.getElementById('mImg');
+  if(a.img){img.src=a.img;img.style.display='block';}else img.style.display='none';
+  document.getElementById('mBody').innerHTML=a.body.map(t=>'<p>'+t+'</p>').join('');
+  document.getElementById('mPager').style.display=pager?'flex':'none';
+  modal.classList.add('open');document.body.style.overflow='hidden';
+}
+function closeModal(){modal.classList.remove('open');document.body.style.overflow='';}
+document.getElementById('modalClose').onclick=closeModal;
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+document.querySelectorAll('[data-article]').forEach(c=>c.onclick=()=>openArticle(ARTICLES[c.dataset.article],false));
+
+let ni=0;
+function showNews(i){ni=(i+NEWS.length)%NEWS.length;const n=NEWS[ni];
+  document.getElementById('newsImg').src=n.img;
+  document.getElementById('newsCap').textContent=n.cap;
+  document.getElementById('newsTitle').textContent=n.title;
+  document.getElementById('newsIntro').textContent=n.intro;
+  document.getElementById('newsIdx').textContent=(ni+1)+' / '+NEWS.length;
+  document.getElementById('mIdx').textContent=(ni+1)+' / '+NEWS.length;}
+document.getElementById('newsPrev').onclick=()=>showNews(ni-1);
+document.getElementById('newsNext').onclick=()=>showNews(ni+1);
+document.getElementById('newsOpen').onclick=()=>openArticle(NEWS[ni],true);
+document.getElementById('newsPhoto').onclick=()=>openArticle(NEWS[ni],true);
+document.getElementById('mPrev').onclick=()=>{showNews(ni-1);openArticle(NEWS[ni],true);};
+document.getElementById('mNext').onclick=()=>{showNews(ni+1);openArticle(NEWS[ni],true);};
+showNews(0);
+
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
     document.getElementById('statusText').textContent='运行中 · Singapore';
-    document.getElementById('footStatus').textContent='电子信息科学与技术 · 每周发布 · 服务器运行中';
+    
   }
 }).catch(()=>{});
 </script>
