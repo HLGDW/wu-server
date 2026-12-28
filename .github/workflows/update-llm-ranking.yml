@@ -1,0 +1,24 @@
+name: Update LLM Top 20 Ranking
+on:
+  schedule:
+    - cron: '0 2 * * 1'   # 每周一 10:00 北京时间
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch latest LMArena Top 20
+        run: python3 scripts/update-llm-ranking.py
+      - name: Commit if changed
+        run: |
+          git config user.name "HLGDW Bot"
+          git config user.email "bot@hlgdw.pages.dev"
+          git add data/llm-top20.json
+          git diff --cached --quiet || git commit -m "chore: weekly LLM Top 20 update"
+          git push
