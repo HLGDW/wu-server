@@ -114,6 +114,38 @@ form textarea{min-height:130px;resize:vertical}
 .form-msg{font-size:15px;min-height:22px}
 footer{padding:44px clamp(20px,6vw,88px) 56px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 
+
+/* ---------- 品牌语言：五色丝带，从跑道到科技 ---------- */
+:root{--c1:#ff2e4d;--c2:#ff7a1a;--c3:#ffb300;--c4:#00b8a9;--c5:#1e90ff;
+--rainbow:linear-gradient(92deg,var(--c1),var(--c2) 26%,var(--c3) 48%,var(--c4) 72%,var(--c5));}
+.ribbon{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55}
+.ribbon svg{width:100%;height:100%}
+.ribbon path{fill:none;stroke-width:26;stroke-linecap:round;opacity:.16;filter:blur(2px);
+stroke-dasharray:1400;animation:flow 26s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-2800}}
+.grad-text{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn.solid{background:var(--rainbow);color:#fff;box-shadow:0 10px 34px rgba(255,90,40,.35)}
+nav a.active{background:var(--rainbow);color:#fff}
+.hero-logo{width:min(520px,78vw);margin-bottom:34px;filter:drop-shadow(0 18px 44px rgba(0,0,0,.55));animation:floaty 6s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#track .kicker{color:var(--c1)} #ai .kicker{color:var(--c5)}
+#weekly .kicker{color:var(--c3)} #join .kicker{color:var(--c4)} #contact .kicker{color:var(--c2)}
+#story .kicker{color:var(--c2)}
+.card{position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--rainbow)}
+.five{display:flex;gap:16px;flex-wrap:wrap;margin-top:52px}
+.person{flex:1 1 150px;border-radius:24px;padding:28px 22px;color:#fff;transition:transform .5s var(--ease)}
+.person:hover{transform:translateY(-8px) rotate(-1deg)}
+.person b{font-size:44px;display:block;line-height:1}
+.person span{font-size:14px;opacity:.92;display:block;margin-top:10px;letter-spacing:.14em}
+.person:nth-child(1){background:linear-gradient(150deg,#ff2e4d,#c40f31)}
+.person:nth-child(2){background:linear-gradient(150deg,#ff7a1a,#e05200)}
+.person:nth-child(3){background:linear-gradient(150deg,#ffb300,#e08a00)}
+.person:nth-child(4){background:linear-gradient(150deg,#00b8a9,#007f76)}
+.person:nth-child(5){background:linear-gradient(150deg,#1e90ff,#0b5ed7)}
+.photo{box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.fact b{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;color:transparent}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -138,25 +170,47 @@ footer{padding:44px clamp(20px,6vw,88px) 56px;border-top:1px solid var(--line);d
 <img src="/logo.png" alt="HLGDW"><small>个人工作室</small>
   </a>
   <nav id="nav">
-    <a href="#home">首页</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>
+    <a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>
   </nav>
   <div class="status"><i></i><span id="statusText">运行中</span></div>
 </header>
 
+<div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 900" preserveAspectRatio="none">
+<path d="M-80 720 C 300 560, 520 820, 820 620 S 1300 300, 1540 380" stroke="#ff2e4d"/>
+<path d="M-80 770 C 320 610, 560 870, 860 670 S 1320 350, 1540 430" stroke="#ff7a1a" style="animation-delay:-5s"/>
+<path d="M-80 820 C 340 660, 600 920, 900 720 S 1340 400, 1540 480" stroke="#ffb300" style="animation-delay:-10s"/>
+<path d="M-80 870 C 360 710, 640 970, 940 770 S 1360 450, 1540 530" stroke="#00b8a9" style="animation-delay:-15s"/>
+<path d="M-80 920 C 380 760, 680 1020, 980 820 S 1380 500, 1540 580" stroke="#1e90ff" style="animation-delay:-20s"/>
+</svg></div>
 <main>
   <!-- 首页 -->
   <section class="chapter" id="home">
     <div class="hero-bg"><img src="/track-stadium.jpg" alt="夜晚灯光下的田径场跑道"></div>
     <div class="hero-copy">
-      <p class="kicker reveal">HLGDW 个人工作室</p>
-      <h1 class="reveal d1">跑道上理解极限。<br>智能里放大行动。</h1>
-      <p class="sub reveal d2">田径 × AI <span>— 喜欢这两件事的人，聚到一起。</span></p>
+      <img class="hero-logo reveal" src="/logo.png" alt="HLGDW 五色丝带标志">
+      <h1 class="reveal d1">从<span class="grad-text">跑道</span>，<br>到<span class="grad-text">科技</span>。</h1>
+      <p class="sub reveal d2">五个人，一起向前 <span>— 喜欢田径、喜欢 AI 的人，聚到一起。</span></p>
       <div class="cta-row reveal d3">
         <a class="btn solid" href="#join">加入我们</a>
         <a class="btn ghost" href="#weekly">看本周发布</a>
       </div>
     </div>
     <div class="scroll-hint">向下滚动</div>
+  </section>
+
+
+  <!-- 故事 -->
+  <section class="chapter" id="story">
+    <p class="kicker reveal">我们的故事</p>
+    <h2 class="reveal d1">五个姓，五个人。<br><span class="grad-text">一条丝带，一起向前。</span></h2>
+    <p class="lede reveal d2">HLGDW 不是五个字母，是五个人：<b>何、刘、郭、戴、吴</b>。标志里每人一条丝带、一种颜色——红色是跑道的热血，蓝色是科技的未来，中间的橙、金、青，是我们一起走过的路。丝带交织着向前，就是我们的理念：<b>伙伴，伴随前行，携手进步。</b></p>
+    <div class="five reveal d3">
+      <div class="person"><b>何</b><span>H · 红 · 热血</span></div>
+      <div class="person"><b>刘</b><span>L · 橙 · 活力</span></div>
+      <div class="person"><b>郭</b><span>G · 金 · 阳光</span></div>
+      <div class="person"><b>戴</b><span>D · 青 · 生长</span></div>
+      <div class="person"><b>吴</b><span>W · 蓝 · 未来</span></div>
+    </div>
   </section>
 
   <!-- 田径 -->
