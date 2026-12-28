@@ -4,7 +4,8 @@
 Routes:
   GET  /                index.html
   GET  /site-data.json  editable site data (links, projects, workflow, changelog)
-  GET  /favicon.svg, /og.png, /llms.txt, /robots.txt, /sitemap.xml
+  GET  /favicon.svg, /og.jpg, /studio-hero.jpg, /circuit.jpg, /signal.jpg,
+  GET  /llms.txt, /robots.txt, /sitemap.xml
   GET  /api/status      live uptime, runtime, memory, message count
   GET  /api/ping        latency probe
   POST /api/contact     contact form (validated, rate limited, stored to JSON)
@@ -37,7 +38,10 @@ CATEGORIES = ("技术交流", "项目合作", "其他")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 STATIC_FILES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
-    "/og.png": ("og.png", "image/png"),
+    "/og.jpg": ("og.jpg", "image/jpeg"),
+    "/studio-hero.jpg": ("studio-hero.jpg", "image/jpeg"),
+    "/circuit.jpg": ("circuit.jpg", "image/jpeg"),
+    "/signal.jpg": ("signal.jpg", "image/jpeg"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
     "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
@@ -93,11 +97,11 @@ def rate_limited(ip):
 class Handler(BaseHTTPRequestHandler):
     server_version = "HLGDW/2.0"
 
-    def _send(self, code, body, ctype, head=False):
+    def _send(self, code, body, ctype, head=False, cache="no-store"):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
@@ -121,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             self._json(404, {"ok": False, "error": "not found"}, head=head)
             return
-        self._send(200, body, ctype, head=head)
+        cache = ("public, max-age=86400" if ctype.startswith("image/")
+                 else "no-store")
+        self._send(200, body, ctype, head=head, cache=cache)
 
     def _route_get(self, head=False):
         path = urlparse(self.path).path
