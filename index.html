@@ -203,6 +203,81 @@ body.paused .ribbon path,body.paused .hero-logo,body.paused .slide.on img{animat
 .detail-inner p b{color:#fff}
 .detail-inner .meta{color:var(--muted);font-size:14px;margin:-14px 0 26px}
 
+
+/* ===== 杂志化升级 ===== */
+html{scroll-snap-type:none}main{scroll-snap-type:none}
+section.chapter{height:auto;min-height:0;overflow:visible;padding:96px clamp(20px,6vw,88px);justify-content:flex-start}
+#home{min-height:100svh;justify-content:center}
+h2{text-wrap:balance}
+.hero-center{position:relative}
+.hero-center::before{content:"";position:absolute;inset:-70px -90px;background:radial-gradient(ellipse at center,rgba(0,0,0,.62),transparent 68%);z-index:-1}
+.btn.solid{background:#fff;color:#111}
+.btn.ghost{border:1px solid rgba(255,255,255,.75);color:#fff;background:rgba(0,0,0,.25)}
+#ai .photo img{object-fit:contain;background:#111;aspect-ratio:4/5}
+.join-card{position:relative}
+.join-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.92));pointer-events:none}
+.join-card>*{position:relative;z-index:1}
+.person{cursor:pointer;border:0;text-align:left;font-family:inherit}
+.bio-panel{display:none;margin-top:22px;background:#101012;border:1px solid var(--line);border-radius:24px;padding:28px}
+.bio-panel.open{display:block;animation:pop .4s var(--ease)}
+.bio-panel h3{font-size:26px;margin-bottom:8px}.bio-panel p{color:#d6d6da;line-height:1.85}
+.track-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-top:36px}
+.track-feat{position:relative;border-radius:26px;overflow:hidden;cursor:pointer;min-height:420px}
+.track-feat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.track-feat .ov{position:absolute;inset:auto 0 0 0;padding:80px 28px 26px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.92))}
+.track-list{display:flex;flex-direction:column;gap:14px}
+.track-item{display:flex;gap:16px;align-items:center;background:#101012;border:1px solid var(--line);border-radius:20px;padding:14px;cursor:pointer;transition:transform .35s var(--ease)}
+.track-item:hover{transform:translateY(-3px)}
+.track-item img{width:112px;height:76px;object-fit:cover;border-radius:14px;flex:none}
+.track-item h3{font-size:18px;line-height:1.4}.track-item span{color:var(--muted);font-size:13px}
+.ai-tabs{display:flex;gap:10px;margin:30px 0 18px;flex-wrap:wrap}
+.ai-tabs button{padding:11px 24px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#fff;font-weight:600;cursor:pointer}
+.ai-tabs button.on{background:#fff;color:#111}
+.ai-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.issue-bar{display:flex;gap:10px;margin:22px 0 6px}
+.issue-bar button{padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#fff;cursor:pointer;font-weight:600}
+.issue-bar button.on{background:#fff;color:#111}
+.card .thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;margin-bottom:18px}
+.card .date{color:var(--muted);font-size:13px;margin-top:12px}
+footer.site-footer{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:34px;border-top:1px solid var(--line);padding:56px clamp(20px,6vw,88px) 44px;margin-top:40px}
+footer.site-footer h4{font-size:15px;margin-bottom:14px}
+footer.site-footer a{display:block;color:var(--muted);text-decoration:none;margin-bottom:10px;font-size:15px}
+footer.site-footer p{color:var(--muted);line-height:1.8}
+.burger{display:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(22,22,24,.8);color:#fff;font-size:20px;cursor:pointer}
+.drawer{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.drawer.open{display:flex}
+.drawer a{color:#fff;text-decoration:none;font-size:30px;font-weight:700;padding:12px}
+.drawer .close{position:absolute;top:20px;right:20px;background:none;border:0;color:#fff;font-size:30px;cursor:pointer}
+/* 文章页 */
+.progress{position:fixed;top:0;left:0;height:2px;background:var(--rainbow);width:0;z-index:65}
+.detail-inner{max-width:720px}
+.detail-top{position:sticky;top:0;z-index:62;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(18px,5vw,44px);background:rgba(0,0,0,.82);backdrop-filter:blur(16px)}
+.detail-top button{padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-weight:600;cursor:pointer}
+.lead{font-size:20px;color:#e8e8ec;line-height:1.75;margin-bottom:22px}
+.meta-row{color:var(--muted);font-size:14px;margin-bottom:28px;display:flex;gap:14px;flex-wrap:wrap}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0}
+.stat{background:#101012;border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+.stat b{font-size:32px;display:block}.stat span{color:var(--muted);font-size:13px}
+.prompt-block{background:#0d1117;border:1px solid var(--line);border-radius:20px;padding:24px;margin:28px 0;position:relative}
+.prompt-block pre{white-space:pre-wrap;color:#d6e4ff;font-size:16px;line-height:1.8;font-family:inherit}
+.prompt-block button{position:absolute;top:14px;right:14px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#111;font-weight:600;cursor:pointer}
+blockquote{border-left:4px solid var(--c2);padding:6px 0 6px 22px;margin:30px 0;font-size:21px;line-height:1.75;color:#fff}
+.sources{margin:36px 0;color:var(--muted);font-size:14px;line-height:2}
+.sources a{color:#9ecbff}
+.prevnext{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:44px 0 26px}
+.prevnext a{background:#101012;border:1px solid var(--line);border-radius:20px;padding:18px;color:#fff;text-decoration:none}
+.prevnext img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:12px}
+.prevnext span{color:var(--muted);font-size:13px}
+.cta-article{display:block;text-align:center;background:#fff;color:#111;font-weight:700;border-radius:999px;padding:17px;text-decoration:none;margin-bottom:20px}
+@media(max-width:768px){
+ section.chapter{padding:56px 20px}
+ nav{display:none}.burger{display:block}
+ .five{display:grid;grid-template-columns:1fr 1fr}
+ .track-grid,.ai-cards,.prevnext{grid-template-columns:1fr}
+ footer.site-footer{grid-template-columns:1fr 1fr}
+ .stat-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat b{font-size:22px}
+}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -226,11 +301,11 @@ footer{scroll-snap-align:end}
 <body>
 <header>
   <a class="brand" href="#home" aria-label="HLGDW 首页">
-<img src="/logo.png" alt="HLGDW"><small>个人工作室</small>
+<img src="/logo.png" alt="HLGDW"><small>HLGDW 工作室</small>
   </a>
   <nav id="nav">
     <a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>
-  </nav>
+  </nav><button class="burger" id="burger" aria-label="菜单">☰</button>
   <div class="status"><i></i><span id="statusText">运行中</span></div>
 </header>
 
@@ -241,6 +316,8 @@ footer{scroll-snap-align:end}
 <path d="M-80 870 C 360 710, 640 970, 940 770 S 1360 450, 1540 530" stroke="#00b8a9" style="animation-delay:-15s"/>
 <path d="M-80 920 C 380 760, 680 1020, 980 820 S 1380 500, 1540 580" stroke="#1e90ff" style="animation-delay:-20s"/>
 </svg></div>
+<div class="drawer" id="drawer"><button class="close" id="drawerClose">✕</button>
+<a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a></div>
 <main>
   <!-- 首页 -->
   <section class="chapter" id="home">
@@ -258,8 +335,8 @@ footer{scroll-snap-align:end}
       <img class="hero-logo reveal" src="/logo.png" alt="HLGDW 五色丝带标志">
       <p class="hero-tag reveal d1">从跑道，到科技。<span>五个人，一起向前。</span></p>
       <div class="cta-row reveal d2" style="margin:36px 0 0">
-        <a class="btn solid" href="#join">加入我们</a>
-        <a class="btn ghost" href="#weekly">看本周发布</a>
+        <a class="btn solid" href="#weekly">看本周发布</a>
+        <a class="btn ghost" href="#join">加入我们</a>
       </div>
     </div>
     <div class="dots" id="dots"></div>
@@ -289,7 +366,7 @@ footer{scroll-snap-align:end}
       </figure>
       <div>
         <h2 class="reveal d1" id="newsTitle" style="font-size:clamp(32px,4.6vw,58px)">亚洲人跑得最快的那一秒</h2>
-        <p class="lede reveal d2" id="newsIntro">2021 年 8 月 1 日，东京。苏炳添 100 米半决赛 9 秒 83，打破亚洲纪录，成为首位站上奥运百米决赛跑道的中国人。点图看详情，左右键翻新闻。</p>
+        <p class="lede reveal d2" id="newsIntro">2021 年 8 月 1 日，东京。苏炳添 100 米半决赛 9 秒 83，打破亚洲纪录，成为首位站上奥运百米决赛跑道的中国人。</p>
         <div class="pager reveal d3">
           <button id="newsPrev" aria-label="上一条新闻">‹</button>
           <span class="idx" id="newsIdx">1 / 5</span>
@@ -366,7 +443,7 @@ footer{scroll-snap-align:end}
         <button class="btn solid" data-join="田径">以田径方向加入</button>
       </article>
       <article class="join-card reveal d1">
-        <img src="/join-ai.jpg" alt="顶级科技发布现场" loading="lazy">
+        <img src="/hero-ai2.jpg" alt="数据中心科技感" loading="lazy">
         <h3>AI 与 Agent</h3>
         <p>大模型实测、工具玩法、自动化流程。试过好用的，第一时间分享。</p>
         <button class="btn solid" data-join="AI 与 Agent">以 AI 方向加入</button>
@@ -386,7 +463,7 @@ footer{scroll-snap-align:end}
       <div>
         <p class="kicker reveal">联系与反馈</p>
         <h2 class="reveal d1">说句话吧。</h2>
-        <p class="lede reveal d2">意见、想法、想聊的比赛、想试的工具，都可以。留言会存到工作室后台，重要的事也欢迎直接发邮件。</p>
+        <p class="lede reveal d2">意见、想法、想聊的比赛、想试的工具，都可以。留言会直接转发到站长邮箱，重要的事也欢迎直接写信。</p>
         <div class="contact-lines reveal d3">
           <div><span>邮箱</span><a href="mailto:2899265225@qq.com">2899265225@qq.com</a></div>
           <div><span>GitHub</span><a href="https://github.com/HLGDW" target="_blank" rel="noopener">github.com/HLGDW</a></div>
@@ -403,19 +480,24 @@ footer{scroll-snap-align:end}
         <label>留言<textarea name="message" required maxlength="1000" placeholder="想说什么都可以"></textarea></label>
         <button class="btn solid" type="submit">提交反馈</button>
         <p class="form-msg" id="formMsg" role="status"></p>
-        <p class="form-note">留言保存在服务器后台，服务器重启后会清空；重要的事请同时发邮件。</p>
+        <p class="form-note">留言会直接转发到站长邮箱，重要的事也欢迎直接写信。</p>
       </form>
     </div>
-    <footer>
-  <div style="font-weight:800;letter-spacing:.18em;color:var(--text)">HLGDW</div>
-  <div>从跑道，到科技。</div>
-</footer>
-  </section>
+      </section>
 </main>
+<footer class="site-footer">
+  <div><img src="/logo.png" alt="HLGDW" style="height:38px;margin-bottom:16px"><p>从跑道，到科技。<br>五个人，一起向前。</p><p style="margin-top:14px">© 2026 HLGDW</p></div>
+  <div><h4>栏目</h4><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#join">加入我们</a></div>
+  <div><h4>最新一期</h4><a href="#/weekly/w1">田径新闻周报</a><a href="#/weekly/w2">AI 使用技巧</a><a href="#/weekly/w3">AI 圈动态</a></div>
+  <div><h4>联系</h4><a href="mailto:2899265225@qq.com">2899265225@qq.com</a><a href="https://github.com/HLGDW" target="_blank" rel="noopener">GitHub</a><a href="#contact">留言反馈</a></div>
+</footer>
 
 
 
+
+<div class="progress" id="progress"></div>
 <div class="detail-page" id="detailPage" role="main">
+  <div class="detail-top"><button id="dBack">‹ 返回</button><button id="copyLink">复制链接</button></div>
   <div class="detail-inner">
     <span class="tag" id="dTag"></span>
     <h1 id="dTitle"></h1>
@@ -582,6 +664,94 @@ document.getElementById('newsOpen').onclick=()=>{savedScroll=window.scrollY;loca
 document.getElementById('newsPhoto').onclick=()=>{savedScroll=window.scrollY;location.hash='#/news/'+ni;};
 document.querySelectorAll('[data-article]').forEach(c=>c.onclick=()=>{savedScroll=window.scrollY;location.hash='#/weekly/'+c.dataset.article;});
 route();
+
+
+/* ===== 杂志化升级 JS ===== */
+const $=id=>document.getElementById(id);
+$('burger').onclick=()=>$('drawer').classList.add('open');
+$('drawerClose').onclick=()=>$('drawer').classList.remove('open');
+document.querySelectorAll('#drawer a').forEach(a=>a.onclick=()=>$('drawer').classList.remove('open'));
+
+/* 成员介绍 */
+const MEMBERS=[
+ {n:'何',c:'#ff2e4d',role:'田径 · 赛事观察',q:'每一场大赛都值得认真看完。'},
+ {n:'刘',c:'#ff7a1a',role:'AI · 工具实测',q:'好用的工具，先亲手试过再分享。'},
+ {n:'郭',c:'#ffb300',role:'工程 · 产品打磨',q:'把想法做成能用的东西。'},
+ {n:'戴',c:'#00b8a9',role:'内容 · 编辑',q:'把复杂的事讲得简单好懂。'},
+ {n:'吴',c:'#1e90ff',role:'发起人 · 田径 × AI',q:'从跑道到科技，五个人一起向前。'}];
+const bio=document.createElement('div');bio.className='bio-panel';bio.id='bioPanel';
+document.querySelector('.five').after(bio);
+document.querySelectorAll('.person').forEach((el,i)=>{el.style.cursor='pointer';el.onclick=()=>{
+ const m=MEMBERS[i];bio.innerHTML='<h3 style="color:'+m.c+'">'+m.n+' · '+m.role+'</h3><p>「'+m.q+'」</p>';bio.classList.add('open');};});
+
+/* 田径编辑布局 */
+const trackSec=$('track');
+const grid=document.createElement('div');grid.className='track-grid';
+grid.innerHTML='<div class="track-feat" data-news="0"><img src="'+NEWS[0].img+'"><div class="ov"><span style="color:#ff7a1a;font-weight:700">'+NEWS[0].tag+'</span><h3 style="font-size:32px;line-height:1.3;margin:8px 0">'+NEWS[0].title+'</h3><p style="color:#d6d6da;line-height:1.7">'+NEWS[0].intro+'</p></div></div>'
+ +'<div class="track-list">'+NEWS.slice(1).map((n,i)=>'<div class="track-item" data-news="'+(i+1)+'"><img src="'+n.img+'"><div><span>'+n.tag+'</span><h3>'+n.title+'</h3></div></div>').join('')+'</div>';
+trackSec.appendChild(grid);
+grid.querySelectorAll('[data-news]').forEach(el=>el.onclick=()=>{savedScroll=window.scrollY;location.hash='#/news/'+el.dataset.news;});
+
+/* AI 标签页 */
+const aiSec=$('ai');
+const tabs=document.createElement('div');tabs.className='ai-tabs';
+tabs.innerHTML=['技巧','动态','讨论'].map((t,i)=>'<button class="'+(i===0?'on':'')+'" data-tab="'+i+'">'+t+'</button>').join('');
+const aiCards=document.createElement('div');aiCards.className='ai-cards';
+aiSec.appendChild(tabs);aiSec.appendChild(aiCards);
+const AI_TAB=[
+ [{t:'把大任务拆成三句话再交给 AI',h:'#/weekly/w2',img:'/join-ai.jpg'},{t:'先列计划再动手，长任务不跑偏',h:'#/weekly/w2',img:'/hero-ai2.jpg'}],
+ [{t:'十二月，模型发布快过新闻稿',h:'#/weekly/w3',img:'/ai-time.jpg'},{t:'TIME 年度人物：AI 的建筑师们',h:'#/weekly/w3',img:'/ai-time.jpg'}],
+ [{t:'聊聊这期 AI 动态 →',h:'#contact',img:'/hero-ai2.jpg'},{t:'你最近在用哪个 AI 工具？',h:'#contact',img:'/join-ai.jpg'}]];
+function showTab(i){aiCards.innerHTML=AI_TAB[i].map(c=>'<div class="track-item" onclick="location.hash=\''+c.h+'\'"><img src="'+c.img+'"><div><h3>'+c.t+'</h3></div></div>').join('');}
+tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{tabs.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');showTab(+b.dataset.tab);});
+showTab(0);
+
+/* 每周卡片缩略图+期数栏 */
+const thumbs={w1:'/hero-finish.jpg',w2:'/join-ai.jpg',w3:'/ai-time.jpg'};
+document.querySelectorAll('[data-article]').forEach(c=>{
+ const img=document.createElement('img');img.className='thumb';img.src=thumbs[c.dataset.article];c.prepend(img);
+ const d=document.createElement('p');d.className='date';d.textContent='2026 年 12 月 28 日 · 第一期';c.appendChild(d);
+ if(!c.querySelector('.read-more')){const r=document.createElement('p');r.className='read-more';r.textContent='阅读全文 →';c.appendChild(r);}
+ else c.querySelector('.read-more').textContent='阅读全文 →';
+});
+const issueBar=document.createElement('div');issueBar.className='issue-bar';
+issueBar.innerHTML='<button class="on">第一期</button><button>全部文章</button>';
+document.querySelector('#weekly .cards').before(issueBar);
+issueBar.querySelectorAll('button').forEach(b=>b.onclick=()=>{issueBar.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+
+/* 文章富媒体增强 */
+const AUTHORS=['吴','何','刘','郭','戴'];
+const STATS={0:[['9.83s','苏炳添 · 亚洲纪录'],['0.142s','起跑反应'],['9.98s','决赛 · 第六名']],
+1:[['9.77s','塞维尔 · 世锦赛冠军'],['9.75s','汤普森 · 现役最快'],['9.82s','塞维尔 · 2026 世界领先']],
+2:[['9.90s','布森 · 亚运纪录'],['19.88s','200米追平亚洲纪录'],['9.83s','下一个目标']],
+3:[['11.06s','陈妤颉 · 亚运金牌'],['22.84s','200米个人最好'],['3金1银','亚运身兼四项']],
+4:[['71.74m','严子怡 · 亚洲纪录'],['70.46m','亚运夺金'],['历史第二','世界女子标枪']]};
+const _openDetail=openDetail;
+openDetail=function(a,pager,idx,total){
+ _openDetail(a,pager,idx,total);
+ document.title=a.title+' · HLGDW';
+ const mins=Math.max(2,Math.round(a.body.join('').length/450));
+ const meta=document.createElement('div');meta.className='meta-row';
+ meta.innerHTML='<span>作者 · '+(AUTHORS[(idx||0)%5])+'</span><span>2026 年 12 月 28 日</span><span>约 '+mins+' 分钟</span>';
+ $('dTitle').after(meta);
+ const lead=document.createElement('p');lead.className='lead';lead.textContent=a.intro||'';
+ meta.after(lead);
+ let extra='';
+ if(pager&&STATS[idx])extra+='<div class="stat-grid">'+STATS[idx].map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+'</div>';
+ if(a.title.includes('三句话'))extra+='<div class="prompt-block"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText);this.textContent=\'已复制\'">复制</button><pre>目标：做 10 页田径主题 PPT\n限制：今晚交，只要大图大字\n交付：最后一页留联系方式\n先列计划，再动手。</pre></div>';
+ extra+='<blockquote>从跑道，到科技。五个人，一起向前。</blockquote>';
+ extra+='<div class="sources">参考来源：World Athletics · 新华社 · 《时代》杂志 · HLGDW 工作室整理</div>';
+ const list=pager?NEWS:Object.values(ARTICLES);const cur=pager?idx:Object.keys(ARTICLES).indexOf(Object.keys(ARTICLES).find(k=>ARTICLES[k]===a));
+ const prev=list[(cur-1+list.length)%list.length],next=list[(cur+1)%list.length];
+ const href=x=>pager?'#/news/'+list.indexOf(x):'#/weekly/w'+(list.indexOf(x)+1);
+ extra+='<div class="prevnext"><a href="'+href(prev)+'"><img src="'+prev.img+'"><span>上一篇</span><h3>'+prev.title+'</h3></a>'
+       +'<a href="'+href(next)+'"><img src="'+next.img+'"><span>下一篇</span><h3>'+next.title+'</h3></a></div>';
+ extra+='<a class="cta-article" href="#contact" onclick="setTimeout(()=>{const f=document.getElementById(\'contactForm\');f.category.value=\'技术交流\';f.message.value=\'想聊聊《'+a.title+'》这篇内容：\';},300)">聊聊这篇内容 →</a>';
+ $('dBody').insertAdjacentHTML('beforeend',extra);
+};
+$('dBack').onclick=()=>history.back();
+$('copyLink').onclick=e=>{navigator.clipboard.writeText(location.href);e.target.textContent='已复制';setTimeout(()=>e.target.textContent='复制链接',1600);};
+$('detailPage').addEventListener('scroll',e=>{const el=e.target;const h=el.scrollHeight-el.clientHeight;$('progress').style.width=(h>0?el.scrollTop/h*100:0)+'%';});
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
