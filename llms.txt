@@ -11,7 +11,7 @@ Email: 2899265225@qq.com
 
 ## Pages and endpoints
 
-- Home: https://wu-server.onrender.com/ — studio environment, philosophy, projects, live lab, about, changelog, join us, feedback
+- Home: https://wu-server.onrender.com/ — philosophy, direction, studio environment, join us, contact and feedback
 - Live status (JSON): https://wu-server.onrender.com/api/status — real uptime, Python version, memory usage
 - Latency probe: https://wu-server.onrender.com/api/ping
 - Site data (JSON): https://wu-server.onrender.com/site-data.json — projects, links, workflow, changelog
