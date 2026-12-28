@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HLGDW 个人工作室 — 田径 × AI</title>
 <meta name="description" content="HLGDW 个人工作室。喜欢田径，喜欢 AI。每周发布田径新闻、AI 使用技巧和 AI 圈动态。">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png">
 <meta property="og:title" content="HLGDW 个人工作室 — 田径 × AI">
 <meta property="og:description" content="跑道上理解极限，智能里放大行动。">
 <meta property="og:image" content="/og.jpg">
@@ -27,7 +27,8 @@ img{display:block;max-width:100%}
 header{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px clamp(18px,4vw,44px);pointer-events:none}
 header>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.14em;font-size:15px}
-.brand svg{width:30px;height:30px}
+.brand img{height:40px;width:auto}
+.brand small{font-size:13px;color:var(--muted);letter-spacing:.3em;font-weight:600}
 nav{display:flex;gap:4px;background:rgba(22,22,24,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:999px;padding:5px;overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 nav a{white-space:nowrap;font-size:14px;color:var(--muted);padding:8px 16px;border-radius:999px;transition:color .35s,background .35s}
@@ -121,7 +122,7 @@ footer{padding:44px clamp(20px,6vw,88px) 56px;border-top:1px solid var(--line);d
   .status{display:none}
   .scroll-hint{display:none}
   header{padding:14px 16px}
-  .brand span{display:none}
+  .brand small{display:none}.brand img{height:34px}
   section.chapter{padding:104px 20px 64px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -134,8 +135,7 @@ footer{padding:44px clamp(20px,6vw,88px) 56px;border-top:1px solid var(--line);d
 <body>
 <header>
   <a class="brand" href="#home" aria-label="HLGDW 首页">
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M4 30c6-14 12-14 18 0s12 14 22-6" stroke="#ff4b2e" stroke-width="4" stroke-linecap="round"/></svg>
-    <span>HLGDW</span>
+<img src="/logo.png" alt="HLGDW"><small>个人工作室</small>
   </a>
   <nav id="nav">
     <a href="#home">首页</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>

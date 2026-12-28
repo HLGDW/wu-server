@@ -51,6 +51,8 @@ STATIC_FILES = {
     "/ai-chip.jpg": ("ai-chip.jpg", "image/jpeg"),
     "/ai-desk.jpg": ("ai-desk.jpg", "image/jpeg"),
     "/su-bingtian.jpg": ("su-bingtian.jpg", "image/jpeg"),
+    "/logo.png": ("logo.png", "image/png"),
+    "/favicon.png": ("favicon.png", "image/png"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
     "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
