@@ -31,6 +31,7 @@ import urllib.request
 START = time.monotonic()
 ROOT = Path(__file__).parent
 CONTACTS_FILE = ROOT / "contacts.json"
+POLL_FILE = ROOT / "poll.json"
 MAX_BODY = 16384
 MAX_STORED = 500
 RATE_LIMIT = 5          # submissions per IP ...
@@ -135,6 +136,20 @@ def forward_to_email(entry):
         pass
 
 
+def load_poll():
+    try:
+        d = json.loads(POLL_FILE.read_text(encoding="utf-8"))
+        return d if isinstance(d, list) and len(d) == 4 else [0, 0, 0, 0]
+    except Exception:
+        return [0, 0, 0, 0]
+
+
+def save_poll(counts):
+    tmp = POLL_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(counts), encoding="utf-8")
+    tmp.replace(POLL_FILE)
+
+
 def rate_limited(ip):
     now = time.monotonic()
     with _lock:
@@ -183,6 +198,9 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, body, ctype, head=head, cache=cache)
 
     def _route_get(self, head=False):
+        if urlparse(self.path).path == "/api/poll":
+            self._json(200, {"ok": True, "counts": load_poll()}, head)
+            return
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             self._file("index.html", "text/html; charset=utf-8", head)
@@ -220,6 +238,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/api/poll":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                choice = int(data.get("choice", -1))
+            except Exception:
+                choice = -1
+            with _lock:
+                counts = load_poll()
+                if 0 <= choice < 3:
+                    counts[choice] += 1
+                    save_poll(counts)
+            self._json(200, {"ok": True, "counts": counts})
+            return
         if path not in ("/api/contact", "/api/message"):
             self._json(404, {"ok": False, "error": "not found"})
             return

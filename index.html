@@ -292,6 +292,38 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 
 .person small{display:block;margin-top:14px;font-size:12px;opacity:.85}
 .stat b{font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+
+/* ===== Cmd+K / 赛历 / 投票 ===== */
+.search-btn{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(22,22,24,.72);color:#fff;cursor:pointer;font-size:14px}
+.search-btn kbd{border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;color:var(--muted)}
+.palette{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.66);backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;padding:12vh 18px 18px}
+.palette.open{display:flex}
+.palette-box{width:min(640px,100%);background:#101012;border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:pop .35s var(--ease)}
+.palette-box input{width:100%;padding:20px 22px;background:transparent;border:0;border-bottom:1px solid var(--line);color:#fff;font-size:18px;outline:none}
+.palette-list{max-height:52vh;overflow-y:auto;padding:10px}
+.palette-list h5{color:var(--muted);font-size:12px;letter-spacing:.14em;margin:14px 12px 8px}
+.p-item{padding:13px 14px;border-radius:14px;cursor:pointer;color:#e8e8ec;display:flex;justify-content:space-between;gap:14px}
+.p-item span{color:var(--muted);font-size:13px}
+.p-item.sel{background:rgba(255,255,255,.09)}
+.egg{margin:10px;padding:18px;border-radius:16px;background:linear-gradient(92deg,rgba(255,46,77,.22),rgba(255,122,26,.22),rgba(255,179,0,.22),rgba(0,184,169,.22),rgba(30,144,255,.22));background-size:200% 100%;animation:shimmer 3s linear infinite;line-height:1.8}
+@keyframes shimmer{to{background-position:200% 0}}
+.cal{margin:34px 0 8px}
+.count-card{border:1px solid var(--line);border-top:2px solid #ff2e4d;border-radius:24px;padding:28px;background:#0d0d0f;display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center}
+.count-num{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:clamp(28px,4.4vw,46px);font-weight:700}
+.cal-list{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.cal-item{border:1px solid var(--line);border-radius:20px;padding:20px;background:#101012}
+.cal-item .badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.cal-item h3{margin:12px 0 6px;font-size:20px}.cal-item p{color:var(--muted);line-height:1.7;font-size:14px}
+.ics-btn{margin-top:14px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#111;font-weight:600;cursor:pointer}
+.poll{margin-top:44px;border:1px solid var(--line);border-radius:26px;padding:32px;background:#0d0d0f}
+.poll h3{font-size:28px;margin:10px 0 24px}
+.poll-opt{display:block;width:100%;text-align:left;margin-bottom:12px;padding:18px 20px;border-radius:18px;border:1px solid var(--line);background:#101012;color:#fff;cursor:pointer;position:relative;overflow:hidden;font-size:16px}
+.poll-opt .bar{position:absolute;inset:0 auto 0 0;width:0;opacity:.28;transition:width .9s var(--ease)}
+.poll-opt .row{position:relative;display:flex;justify-content:space-between;gap:14px}
+.poll-opt .pct{font-variant-numeric:tabular-nums;color:var(--muted)}
+.poll-done{color:var(--muted);margin-top:14px}
+@media(max-width:768px){.count-card,.cal-list{grid-template-columns:1fr}.search-btn .lbl,.search-btn kbd{display:none}}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -319,7 +351,7 @@ footer{scroll-snap-align:end}
   </a>
   <nav id="nav">
     <a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>
-  </nav><button class="burger" id="burger" aria-label="菜单">☰</button>
+  </nav><button class="search-btn" id="searchBtn">⌕<span class="lbl">搜索</span><kbd>⌘K</kbd></button><button class="burger" id="burger" aria-label="菜单">☰</button>
   <div class="status"><i></i><span id="statusText">运行中</span></div>
 </header>
 
@@ -332,6 +364,9 @@ footer{scroll-snap-align:end}
 </svg></div>
 <div class="drawer" id="drawer"><button class="close" id="drawerClose">✕</button>
 <a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a></div>
+<div class="palette" id="palette"><div class="palette-box">
+<input id="paletteInput" placeholder="搜索文章、栏目、操作…" autocomplete="off">
+<div class="palette-list" id="paletteList"></div></div></div>
 <main>
   <!-- 首页 -->
   <section class="chapter" id="home">
@@ -771,6 +806,133 @@ $('detailPage').addEventListener('scroll',e=>{const el=e.target;const h=el.scrol
 
 /* reveal 兜底：2.5秒后全部显示，防移动端黑空白 */
 setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in')),2500);
+
+
+/* ===== Feature 1: Cmd+K 命令面板 ===== */
+const PALETTE_ITEMS=[
+ ...NEWS.map((n,i)=>({g:'文章检索',t:n.title,s:n.tag,go:()=>location.hash='#/news/'+i})),
+ ...Object.entries(ARTICLES).map(([k,a])=>({g:'文章检索',t:a.title,s:a.tag,go:()=>location.hash='#/weekly/'+k})),
+ ...[['首页','#home'],['故事','#story'],['田径','#track'],['2027 赛历','#track'],['AI','#ai'],['每周发布','#weekly'],['下期投票','#weekly'],['加入我们','#join'],['联系反馈','#contact']]
+   .map(([t,h])=>({g:'快速跳转',t,s:'栏目',go:()=>{location.hash=h;document.querySelector(h)?.scrollIntoView({behavior:'smooth'});}})),
+ {g:'快捷操作',t:'复制当前页面链接',s:'操作',go:()=>navigator.clipboard.writeText(location.href)},
+ {g:'快捷操作',t:'跳到最新一期每周发布',s:'操作',go:()=>location.hash='#/weekly/w1'},
+ {g:'快捷操作',t:'前往 GitHub 仓库',s:'操作',go:()=>window.open('https://github.com/HLGDW/wu-server','_blank')},
+];
+let pSel=0,pFiltered=PALETTE_ITEMS;
+function renderPalette(q=''){
+  const list=$('paletteList');
+  pFiltered=PALETTE_ITEMS.filter(i=>(i.t+i.s).toLowerCase().includes(q.toLowerCase()));
+  pSel=Math.min(pSel,Math.max(0,pFiltered.length-1));
+  let html='';
+  if(q.trim().toLowerCase()==='hlgdw')html+='<div class="egg"><b>HLGDW</b><br>Horizon · Logic · Growth · Drive · World<br>何 · 刘 · 郭 · 戴 · 吴 — 五个人，一起向前。</div>';
+  let lastG='';
+  pFiltered.forEach((i,idx)=>{if(i.g!==lastG){html+='<h5>'+i.g+'</h5>';lastG=i.g;}
+    html+='<div class="p-item'+(idx===pSel?' sel':'')+'" data-i="'+idx+'"><b>'+i.t+'</b><span>'+i.s+'</span></div>';});
+  list.innerHTML=html||'<div class="p-item">没有找到</div>';
+  list.querySelectorAll('.p-item[data-i]').forEach(el=>el.onclick=()=>{closePalette();pFiltered[+el.dataset.i].go();});
+}
+function openPalette(){$('palette').classList.add('open');$('paletteInput').value='';pSel=0;renderPalette();setTimeout(()=>$('paletteInput').focus(),30);}
+function closePalette(){$('palette').classList.remove('open');}
+$('searchBtn').onclick=openPalette;
+$('palette').addEventListener('click',e=>{if(e.target.id==='palette')closePalette();});
+$('paletteInput').addEventListener('input',e=>{pSel=0;renderPalette(e.target.value);});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('palette').classList.contains('open')?closePalette():openPalette();}
+  if(!$('palette').classList.contains('open'))return;
+  if(e.key==='Escape')closePalette();
+  if(e.key==='ArrowDown'){e.preventDefault();pSel=Math.min(pSel+1,pFiltered.length-1);renderPalette($('paletteInput').value);}
+  if(e.key==='ArrowUp'){e.preventDefault();pSel=Math.max(pSel-1,0);renderPalette($('paletteInput').value);}
+  if(e.key==='Enter'&&pFiltered[pSel]){closePalette();pFiltered[pSel].go();}
+});
+
+/* ===== Feature 2: 2027 赛历（日期经 World Athletics / Diamond League 官网核实） ===== */
+const CALENDAR_2027=[
+ {name:'钻石联赛多哈站',englishName:'Doha Diamond League',startDate:'2027-05-07',endDate:'2027-05-07',location:'多哈，卡塔尔',category:'钻石联赛',highlightNote:'2027 赛季揭幕战，冬训成果第一次亮相。'},
+ {name:'钻石联赛上海/柯桥站',englishName:'Shanghai/Keqiao Diamond League',startDate:'2027-05-15',endDate:'2027-05-15',location:'上海/柯桥，中国',category:'亚洲焦点',highlightNote:'中国主场第一站，亚洲短跑正面交锋。'},
+ {name:'钻石联赛厦门站',englishName:'Xiamen Diamond League',startDate:'2027-05-22',endDate:'2027-05-22',location:'厦门，中国',category:'亚洲焦点',highlightNote:'背靠背中国站，布森与中国小将的主场舞台。'},
+ {name:'钻石联赛伦敦站',englishName:'London Diamond League',startDate:'2027-07-17',endDate:'2027-07-17',location:'伦敦，英国',category:'钻石联赛',highlightNote:'世锦赛前最后一场重量级热身。'},
+ {name:'钻石联赛总决赛',englishName:'Diamond League Final Zurich',startDate:'2027-08-25',endDate:'2027-08-26',location:'苏黎世，瑞士',category:'钻石联赛',highlightNote:'32 个项目钻石奖杯归属，世锦赛前两周。'},
+ {name:'世界田径锦标赛',englishName:'World Athletics Championships Beijing 27',startDate:'2027-09-10',endDate:'2027-09-19',location:'北京鸟巢，中国',category:'世界大赛',highlightNote:'12 年后重返鸟巢，男子百米决赛 9 月 11 日晚。'},
+];
+function downloadICS(ev){
+  const d=x=>x.replaceAll('-','');
+  const end=new Date(ev.endDate);end.setDate(end.getDate()+1);
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HLGDW//Calendar//CN','BEGIN:VEVENT',
+   'UID:'+ev.englishName.replace(/\W/g,'')+'@hlgdw','DTSTART;VALUE=DATE:'+d(ev.startDate),
+   'DTEND;VALUE=DATE:'+end.toISOString().slice(0,10).replaceAll('-',''),
+   'SUMMARY:'+ev.name+'（'+ev.englishName+'）','LOCATION:'+ev.location,'DESCRIPTION:'+ev.highlightNote,
+   'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download=ev.englishName.replace(/\W+/g,'-')+'.ics';a.click();URL.revokeObjectURL(a.href);
+}
+(function buildCalendar(){
+  const now=new Date();
+  const next=CALENDAR_2027.find(e=>new Date(e.endDate+'T23:59:59')>=now)||CALENDAR_2027[CALENDAR_2027.length-1];
+  const cal=document.createElement('div');cal.className='cal';cal.id='calendar2027';
+  cal.innerHTML='<p class="kicker" style="color:#ff2e4d">2027 田径焦点赛历</p>'
+   +'<div class="count-card"><div><span class="badge" style="color:#ff7a1a;font-weight:700">下一场大赛 · '+next.category+'</span>'
+   +'<h3 style="font-size:32px;margin:12px 0 8px">'+next.name+'</h3><p style="color:var(--muted)">'+next.location+' · '+next.startDate+' 至 '+next.endDate+'</p>'
+   +'<p style="color:#d6d6da;margin-top:10px;line-height:1.7">'+next.highlightNote+'</p></div>'
+   +'<div><div class="count-num" id="countNum">-- 天 --:--:--</div><p style="color:var(--muted);margin-top:8px">距开赛</p></div></div>'
+   +'<div class="cal-list">'+CALENDAR_2027.map((e,i)=>'<div class="cal-item"><span class="badge">'+e.category+'</span><h3>'+e.name+'</h3>'
+   +'<p>'+e.location+' · '+e.startDate+(e.endDate!==e.startDate?' 至 '+e.endDate:'')+'</p><p>'+e.highlightNote+'</p>'
+   +'<button class="ics-btn" data-ics="'+i+'">+ 加入日历 (.ics)</button></div>').join('')+'</div>';
+  const track=$('track');track.insertBefore(cal,track.querySelector('.track-grid'));
+  cal.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>downloadICS(CALENDAR_2027[+b.dataset.ics]));
+  const target=new Date(next.startDate+'T19:00:00+08:00');
+  setInterval(()=>{let diff=Math.max(0,target-new Date());
+    const dd=Math.floor(diff/864e5),hh=Math.floor(diff/36e5)%24,mm=Math.floor(diff/6e4)%60,ss=Math.floor(diff/1e3)%60;
+    $('countNum').textContent=dd+' 天 '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');},1000);
+})();
+
+/* ===== Feature 3: 下期投票 ===== */
+const POLL={id:'issue2',options:[
+ {t:'田径冬训观察：塞维尔、汤普森与布森备战 2027',tag:'田径',color:'#ff2e4d'},
+ {t:'AI Agent 实测：一个能直接落地的自动化用法',tag:'AI 技巧',color:'#1e90ff'},
+ {t:'学生党与独立开发者：真正值回票价的免费云与 AI 工具',tag:'效率工具',color:'#ffb300'},
+ {t:'我有其他想看的选题 →',tag:'建议',color:'#00b8a9'}]};
+function pollHTML(){return '<div class="poll"><p class="kicker" style="color:#ffb300">每周发布 · 下期选题投票</p>'
+ +'<h3>第二期，你最想先看哪一篇？</h3><div class="poll-opts">'
+ +POLL.options.map((o,i)=>'<button class="poll-opt" data-poll="'+i+'"><span class="bar" style="background:'+o.color+'"></span>'
+ +'<span class="row"><span>'+o.t+' <span style="color:var(--muted);font-size:13px">'+o.tag+'</span></span><span class="pct"></span></span></button>').join('')
+ +'</div><p class="poll-done"></p></div>';}
+async function pollSync(choice){
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+    const r=await fetch('/api/poll',{method:choice==null?'GET':'POST',signal:ctl.signal,
+      headers:{'Content-Type':'application/json'},body:choice==null?undefined:JSON.stringify({poll:POLL.id,choice})});
+    if(r.ok)return await r.json();}catch(e){}
+  return null;
+}
+function renderPoll(root,counts,mine){
+  const total=counts.reduce((a,b)=>a+b,0)||1;
+  root.querySelectorAll('.poll-opt').forEach((el,i)=>{
+    const pct=Math.round(counts[i]/total*100);
+    el.querySelector('.bar').style.width=(mine==null?0:pct)+'%';
+    el.querySelector('.pct').textContent=mine==null?'':counts[i]+' 票 · '+pct+'%';
+    el.style.borderColor=i===mine?POLL.options[i].color:'';
+  });
+  root.querySelector('.poll-done').textContent=mine==null?'':'已投票 · 感谢参与';
+}
+function mountPoll(root){
+  root.innerHTML=pollHTML();
+  let counts=JSON.parse(localStorage.getItem('hlgdw-poll-counts')||'[0,0,0,0]');
+  let mine=localStorage.getItem('hlgdw-poll-mine');mine=mine==null?null:+mine;
+  renderPoll(root,counts,mine);
+  pollSync(null).then(d=>{if(d&&d.counts){counts=d.counts;localStorage.setItem('hlgdw-poll-counts',JSON.stringify(counts));renderPoll(root,counts,mine);}});
+  root.querySelectorAll('.poll-opt').forEach(el=>el.onclick=async()=>{
+    const i=+el.dataset.poll;
+    if(i===3){location.hash='#contact';setTimeout(()=>{const f=$('contactForm');f.category.value='意见反馈';f.message.value='【下期选题建议】';f.scrollIntoView({behavior:'smooth'});},300);return;}
+    if(mine!=null)return;
+    mine=i;counts[i]++;localStorage.setItem('hlgdw-poll-mine',i);
+    localStorage.setItem('hlgdw-poll-counts',JSON.stringify(counts));renderPoll(root,counts,mine);
+    const d=await pollSync(i);
+    if(d&&d.counts){counts=d.counts;localStorage.setItem('hlgdw-poll-counts',JSON.stringify(counts));renderPoll(root,counts,mine);}
+  });
+}
+const pollHome=document.createElement('div');$('weekly').appendChild(pollHome);mountPoll(pollHome);
+const _od2=openDetail;
+openDetail=function(a,pager,idx,total){_od2(a,pager,idx,total);
+  if(!pager){const ph=document.createElement('div');$('dBody').appendChild(ph);mountPoll(ph);}};
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
