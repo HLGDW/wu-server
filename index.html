@@ -2010,8 +2010,7 @@ function enhance(){
   wrap.querySelectorAll('[data-q]').forEach(x=>{x.style.background=x===b?'rgba(255,255,255,.1)':'transparent';x.style.color=x===b?'#fff':'#8e8e98';});
  });
 }
-addEventListener('hashchange',()=>setTimeout(enhance,150));
-setTimeout(enhance,150);
+setInterval(enhance,700);
 })();
 </script><script>(function(){setInterval(()=>{if(location.hash!=="#/sponsor")return;document.querySelectorAll("#page img[src*=qr-]").forEach(im=>{if(im.id!=="qrImg")im.closest("div").style.display="none";});},500);})();</script><script>(function(){const css=document.createElement('style');css.textContent='#page h2{font-size:22px!important;line-height:1.3;font-weight:600;white-space:nowrap}';document.head.appendChild(css);
 setInterval(()=>{if(location.hash!=="#/sponsor")return;
