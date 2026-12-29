@@ -1117,7 +1117,10 @@ openDetail=function(a,pager,idx,total){_od2(a,pager,idx,total);
 let LB=null,lbFilter='全部',lbQuery='',lbExpanded=false,lbBoard='aa';
 async function loadLB(){
   if(LB)return LB;
-  const r=await fetch('/data/llm-top20.json');LB=await r.json();return LB;
+  const r=await fetch('/data/llm-top20.json');
+  const data=await r.json();
+  if(!r.ok||!data.boards?.aa?.models||!data.boards?.arena?.models)throw new Error('榜单暂不可用');
+  LB=data;return LB;
 }
 function deltaHTML(m){
   if(m.previousRank==null)return '<span class="delta-new">NEW</span>';
@@ -1188,11 +1191,15 @@ async function renderChangelog(root){
    +r.changes.map(c=>'<li>'+c+'</li>').join('')+'</ul></div></div>').join('');
 }
 function wrapText(ctx,text,x,y,maxW,lh,maxLines){
-  let line='',lines=0;
+  let line='',rows=1;
   for(const ch of text){
-    if(ctx.measureText(line+ch).width>maxW){ctx.fillText(line,x,y);y+=lh;line=ch;lines++;
-      if(lines>=maxLines-1){line=line.slice(0,-1)+'…';break;}}
-    else line+=ch;
+    if(ctx.measureText(line+ch).width<=maxW){line+=ch;continue;}
+    if(rows===maxLines){
+      const chars=[...line];
+      while(chars.length&&ctx.measureText(chars.join('')+'…').width>maxW)chars.pop();
+      line=chars.join('')+'…';break;
+    }
+    ctx.fillText(line,x,y);y+=lh;rows++;line=ch;
   }
   if(line)ctx.fillText(line,x,y);
   return y+lh;
@@ -1215,7 +1222,7 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
   x.globalAlpha=.08;x.lineWidth=26;
   cols.forEach((c,i)=>{x.strokeStyle=c;x.beginPath();
     x.moveTo(-50,1150+i*46);x.bezierCurveTo(320,980+i*46,720,1300+i*46,1130,1080+i*46);x.stroke();});
-  x.globalAlpha=1;
+  x.globalAlpha=1;x.lineWidth=1;
   /* Logo */
   try{const img=new Image();img.src='/assets/hlgdw-logo-transparent.png';await img.decode();
     x.drawImage(img,84,104,300,105);}catch(e){}
@@ -1223,8 +1230,8 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
   x.fillText('个人工作室',410,168);
   x.fillStyle='#fff';x.font='700 34px sans-serif';
   x.fillText(tag+'  ·  '+date,84,272);
-  x.font='800 66px sans-serif';
-  let y=wrapText(x,title,84,372,912,88,3);
+  x.fillStyle='#fff';x.font=top5?'800 52px sans-serif':'800 66px sans-serif';
+  let y=wrapText(x,title,84,372,912,88,top5?1:3);
   const card=(yy,h)=>{x.fillStyle='#111111';x.strokeStyle='#242424';
     x.beginPath();x.roundRect(84,yy,912,h,22);x.fill();x.stroke();};
   if(top5){
@@ -1232,15 +1239,15 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
     top5.forEach((m,i)=>{card(y,104);
       x.fillStyle=cols[i];x.beginPath();x.arc(140,y+44,13,0,7);x.fill();
       x.fillStyle='#fff';x.font='700 40px sans-serif';
-      x.fillText(String(m.rank).padStart(2,'0')+'  '+m.name,176,y+58);
+      x.fillText(String(m.rank).padStart(2,'0')+'  '+m.name,176,y+58,625);
       x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
       x.fillText(m.provider+' · '+m.license,176,y+92);
       x.fillStyle='#ffb300';x.font='700 44px ui-monospace,monospace';
-      x.fillText(String(m.score),830,y+62);
+      x.fillText(String(m.score),830,y+62,145);
       x.fillStyle=cols[i];x.fillRect(176,y+98,Math.round(640*m.score/top5[0].score),4);
       y+=120;});
-    y+=4;card(y,84);x.fillStyle='#fff';x.font='600 34px sans-serif';
-    x.fillText('#1 领跑：'+top5[0].name,116,y+54);
+    y+=4;card(y,64);x.fillStyle='#fff';x.font='600 32px sans-serif';
+    x.fillText('#1 领跑：'+top5[0].name,116,y+44,655);
   }else if(fieldNotes){
     const rec=fieldNotes.filter(n=>n.verdict==='强烈推荐').slice(0,3);
     const bad=fieldNotes.filter(n=>n.verdict==='直接劝退').slice(0,2);
@@ -1283,7 +1290,7 @@ const _od3=openDetail;
 openDetail=function(a,pager,idx,total){_od3(a,pager,idx,total);
   const btn=document.createElement('button');btn.className='btn ghost';btn.textContent='生成分享图';
   btn.style.margin='10px 0 24px';
-  btn.onclick=()=>makePoster({tag:a.tag||'HLGDW',date:'2026-12-28',title:a.title,lead:a.lead||a.intro||'',url:location.href});
+  btn.onclick=()=>makePoster({tag:a.tag||'HLGDW',date:'2026-12-28',title:a.title,lead:a.lead||a.intro||'',url:'https://hlgdw.pages.dev/'+location.hash});
   $('dBody').prepend(btn);};
 PALETTE_ITEMS.push({g:'快速跳转',t:'更新日志',s:'Changelog',go:()=>location.hash='#/changelog'});
 PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.open('/rss.html','_blank','noopener')});
@@ -1308,13 +1315,15 @@ async function renderFieldNotes(root){
   const list=FN.filter(n=>(fnCat==='全部'||n.category===fnCat)&&(fnVerdict==='全部'||n.verdict===fnVerdict));
   const cnt=v=>FN.filter(n=>n.verdict===v).length;
   root.innerHTML='<p style="color:var(--muted);margin-bottom:16px">共收录 '+FN.length+' 项 · 推荐 '+cnt('强烈推荐')+' · 慎用 '+cnt('按需慎用')+' · 劝退 '+cnt('直接劝退')
-   +'　<button class="like-btn" id="fnPoster">生成红黑榜分享图</button> <a href="#contact" style="color:#9ecbff">提交你想让我测的工具 →</a></p><div class="lb-controls">'
+   +'　<button class="like-btn" id="fnPoster">生成红黑榜分享图</button> <a href="#/contact" id="submitTool" style="color:#9ecbff">提交你想让我测的工具 →</a></p><div class="lb-controls">'
    +['全部','AI 对话与模型','AI 编程与 Agent','免费云与托管','效率与自动化'].map(c=>'<button data-fc="'+c+'" class="'+(c===fnCat?'on':'')+'">'+c+'</button>').join('')
    +['全部','强烈推荐','按需慎用','直接劝退'].map(v=>'<button data-fv="'+v+'" class="'+(v===fnVerdict?'on':'')+'">'+v+'</button>').join('')+'</div>'
-   +'<div class="fn-grid">'+list.map(n=>'<div class="fn-card"><h3>'+n.name+' <span class="verdict v-'+n.verdict+'">'+n.verdict+'</span></h3>'
+   +'<div class="fn-grid">'+list.map(n=>'<div class="fn-card"><h3>'+n.name+' <span class="verdict v-'+n.verdict.slice(-2)+'">'+n.verdict+'</span></h3>'
    +'<dl class="fn-spec"><dt>免费额度</dt><dd>'+n.free+'</dd><dt>国内直连</dt><dd>'+n.access+'</dd>'
-   +'<dt>真实可用度</dt><dd><span class="dots">'+'●'.repeat(n.rating)+'</span><span style="color:#3a3a3e;letter-spacing:3px">'+'●'.repeat(5-n.rating)+'</span> '+n.rating+'/5</dd>'
+   +'<dt>真实可用度</dt><dd><span style="letter-spacing:3px;color:#ffb300">'+'●'.repeat(n.rating)+'</span><span style="color:#3a3a3e;letter-spacing:3px">'+'●'.repeat(5-n.rating)+'</span> '+n.rating+'/5</dd>'
    +'<dt>适合谁</dt><dd>'+(n.forWho||'—')+'</dd><dt>一句话</dt><dd>'+n.verdictText+'</dd></dl></div>').join('')+'</div>';
+  root.querySelector('#submitTool').onclick=e=>{e.preventDefault();openContact('工具投稿','希望实测的工具：');};
+  if(!list.length)root.querySelector('.fn-grid').textContent='当前组合暂无匹配记录，请切换筛选条件。';
   const fp=root.querySelector('#fnPoster');
   if(fp)fp.onclick=()=>makePoster({tag:'踩坑档案 · 红黑榜',date:new Date().toISOString().slice(0,10),
     title:'工具红黑榜精选',url:'https://hlgdw.pages.dev/#/field-notes',fieldNotes:FN});
@@ -1793,7 +1802,7 @@ async function render(){
  }
  const returning=$('detailPage').classList.contains('open');
  if(returning)closeDetail();
- const target={'#/story':'#/home','#/join':'#/contact','#/discuss':'#/weekly','#/poll':'#/weekly','#/labs':'#/store'}[h]||h;
+ const target={'#/story':'#/home','#/join':'#/contact','#/discuss':'#/weekly','#/poll':'#/weekly','#/labs':'#/store','#/ai/arena':'#/ai'}[h]||h;
  const active=target==='#/field-notes'?'#/ai':target;
  document.querySelectorAll('#gnav nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===active));
  const on=document.querySelector('#gnav nav a.on'),bar=$('gbar');
@@ -1906,41 +1915,42 @@ const ghost='background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,
 async function aiPage(page){
  const d=await loadLB();
  if(!page.isConnected)return;
- let board='aa',filter='全部',expanded=false;
- function rows(){let m=d.boards[board].models;
-  if(filter==='国产模型')m=m.filter(x=>x.region==='国产');
-  if(filter==='开源权重')m=m.filter(x=>x.license==='开源');
-  if(filter==='闭源旗舰')m=m.filter(x=>x.license!=='开源');
-  const show=expanded?m:m.slice(0,10);
-  return show.map(x=>`<div class="row2" style="display:flex;justify-content:space-between"><span>${String(x.rank).padStart(2,'0')} <b>${x.name}</b> <span style="color:#71717a">${x.provider}${x.region==='国产'?' · 国产':''}${x.license==='开源'?' · 开源':''}</span> ${x.delta||''}</span><span style="font-variant-numeric:tabular-nums">${x.score}</span></div>`).join('');}
- function draw(){page.innerHTML=`<p class="eyebrow2" style="color:#3b82f6">AI Lab & Benchmarks</p><h1>AI 实验室</h1>
- <p style="color:#a1a1aa">当智能变得便宜，理解世界的人会走得更远。每周追踪模型硬实力与真实工作流。</p>
- <div style="margin:20px 0;display:flex;gap:10px;flex-wrap:wrap">
- <button style="${ghost};${board==='aa'?'background:#222228;color:#fff':''}" id="bAA">综合能力榜 · Artificial Analysis</button>
- <button style="${ghost};${board==='arena'?'background:#222228;color:#fff':''}" id="bArena">人类盲测榜 · Arena Text</button>
- ${['全部','闭源旗舰','开源权重','国产模型'].map(f=>`<button style="${ghost}" data-f="${f}">${f}</button>`).join('')}
- <a href="#/field-notes" style="${ghost};text-decoration:none">真实踩坑档案 (15) →</a></div>
- <p style="color:#71717a;font-size:12px">更新时间：2026-12-28 · 数据源：Artificial Analysis Intelligence Index v5.1.1 / Arena Text · 每周一自动同步</p>
- <div class="card2" style="padding:8px 24px">${rows()}
- ${expanded?'':`<button id="expand" style="width:100%;height:46px;background:#141418;color:#a1a1aa;border:0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer">展开查看 11–20 名 ↓</button>`}</div>
- <div class="card2" style="margin-top:40px;display:flex;justify-content:space-between;align-items:center"><span>真实踩坑档案 · 15 款 AI 工具与免费云实测红黑榜</span><a href="#/field-notes" style="${ghost};text-decoration:none">进入踩坑档案 →</a></div>`;
- page.classList.add('show');
- page.querySelector('#bAA').onclick=()=>{board='aa';draw();};
- page.querySelector('#bArena').onclick=()=>{board='arena';draw();};
- page.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;draw();});
- const ex=page.querySelector('#expand');if(ex)ex.onclick=()=>{expanded=true;draw();};}
+ let board=location.hash==='#/ai/arena'?'arena':'aa',filter='全部',expanded=false;
+ const filters={'全部':()=>true,'闭源旗舰':m=>m.license==='闭源','开源权重':m=>m.license==='开源','国产模型':m=>m.region==='国产'};
+ function draw(){
+  const current=d.boards[board];
+  const models=current.models.filter(filters[filter]);
+  const shown=expanded?models:models.slice(0,10);
+  const row=m=>`<div class="row2" style="display:flex;gap:12px;justify-content:space-between">
+    <span>${String(m.rank).padStart(2,'0')} <b>${esc(m.name)}</b> <span style="color:#a1a1aa">${esc(m.provider)}${m.region==='国产'?' · 国产':''}${m.license==='开源'?' · 开源':''}</span> ${deltaHTML(m)}</span>
+    <span style="font-variant-numeric:tabular-nums">${m.score}</span></div>`;
+  page.innerHTML=`<p class="eyebrow2" style="color:#3b82f6">AI Lab & Benchmarks</p><h1>AI 实验室</h1>
+  <p style="color:#a1a1aa">当智能变得便宜，理解世界的人会走得更远。每周追踪模型硬实力与真实工作流。</p>
+  <div class="lb-controls">
+  <button id="bAA" aria-pressed="${board==='aa'}" class="${board==='aa'?'on':''}">综合能力榜 · Artificial Analysis</button>
+  <button id="bArena" aria-pressed="${board==='arena'}" class="${board==='arena'?'on':''}">人类盲测榜 · Arena Text</button>
+  ${Object.keys(filters).map(f=>`<button class="${f===filter?'on':''}" aria-pressed="${f===filter}" data-f="${f}">${f}</button>`).join('')}
+  <a href="#/field-notes" style="${ghost};text-decoration:none">真实踩坑档案 →</a></div>
+  <p style="color:#a1a1aa;font-size:12px;margin-bottom:12px">数据文件更新于 ${esc(d.updatedAt)} · ${esc(current.sourceName)}</p>
+  <div class="card2" style="padding:8px 24px">${shown.map(row).join('')||'<p style="padding:20px 0">本榜暂无符合该条件的模型。</p>'}
+  ${models.length>10?`<button id="expand" style="width:100%;height:46px;background:#141418;color:#a1a1aa;border:0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer">${expanded?'收起 ↑':'展开其余 '+(models.length-10)+' 项 ↓'}</button>`:''}</div>
+  <button class="like-btn" id="rankPoster" style="margin-top:18px">生成本榜 Top 5 分享图</button>
+  <div class="card2" style="margin-top:40px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>真实踩坑档案 · AI 工具与免费云实测红黑榜</span><a href="#/field-notes" style="${ghost};text-decoration:none">进入踩坑档案 →</a></div>`;
+  page.querySelector('#bAA').onclick=()=>navigateTo('#/ai');
+  page.querySelector('#bArena').onclick=()=>navigateTo('#/ai/arena');
+  page.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;expanded=false;draw();});
+  const ex=page.querySelector('#expand');
+  if(ex)ex.onclick=()=>{expanded=!expanded;draw();};
+  page.querySelector('#rankPoster').onclick=()=>makePoster({
+    tag:'AI 大模型 Top 20',date:d.updatedAt,title:(board==='aa'?'综合能力榜':'人类盲测榜')+' · Top 5',
+    url:'https://hlgdw.pages.dev/'+location.hash,top5:current.models.slice(0,5)
+  });
+ }
  draw();
 }
 async function notesPage(page){
- const d=await(await fetch('/data/field-notes.json')).json();
- const items=d.notes||d.items||d;
- page.innerHTML=`<p class="eyebrow2">Field Notes</p><h1>AI 工具与免费云 · 真实踩坑档案</h1>
- <p style="color:#a1a1aa;margin-bottom:24px">共收录 ${items.length} 项</p>
- <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px">
- ${items.map(i=>`<div class="card2" style="padding:22px"><b>${i.name}</b> <span style="color:#a1a1aa;font-size:12px">${i.verdict||''}</span>
- <p style="color:#a1a1aa;font-size:13px;line-height:1.7;margin-top:10px">${i.note||i.desc||i.conclusion||''}</p></div>`).join('')}</div>
- <p style="margin-top:32px"><a href="#/contact" style="color:#a1a1aa">有想让我实测的工具？前往联系反馈投稿 →</a></p>`;
- page.classList.add('show');
+ page.innerHTML='<p class="eyebrow2">Field Notes</p><h1>AI 工具与免费云 · 真实踩坑档案</h1><div id="notesList"></div>';
+ await renderFieldNotes(page.querySelector('#notesList'));
 }
 function trackPage(page){
  const schedule=CALENDAR_2027;
