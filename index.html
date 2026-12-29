@@ -1011,36 +1011,34 @@ const CALENDAR_2027=[
  {name:'钻石联赛总决赛',englishName:'Diamond League Final Zurich',startDate:'2027-08-25',endDate:'2027-08-26',location:'苏黎世，瑞士',category:'钻石联赛',highlightNote:'32 个项目钻石奖杯归属，世锦赛前两周。'},
  {name:'世界田径锦标赛',englishName:'World Athletics Championships Beijing 27',startDate:'2027-09-10',endDate:'2027-09-19',location:'北京鸟巢，中国',category:'世界大赛',highlightNote:'12 年后重返鸟巢，男子百米决赛 9 月 11 日晚。'},
 ];
+// 按赛历日期导出全天事件，DTEND 为结束日的次日（RFC 5545）。
 function downloadICS(ev){
-  const d=x=>x.replaceAll('-','');
-  const end=new Date(ev.endDate);end.setDate(end.getDate()+1);
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HLGDW//Calendar//CN','BEGIN:VEVENT',
-   'UID:'+ev.englishName.replace(/\W/g,'')+'@hlgdw','DTSTART;VALUE=DATE:'+d(ev.startDate),
-   'DTEND;VALUE=DATE:'+end.toISOString().slice(0,10).replaceAll('-',''),
-   'SUMMARY:'+ev.name+'（'+ev.englishName+'）','LOCATION:'+ev.location,'DESCRIPTION:'+ev.highlightNote,
-   'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
-  a.download=ev.englishName.replace(/\W+/g,'-')+'.ics';a.click();URL.revokeObjectURL(a.href);
+  const date=s=>s.replaceAll('-','');
+  const end=new Date(ev.endDate+'T00:00:00Z');
+  end.setUTCDate(end.getUTCDate()+1);
+  const escapeValue=s=>s.replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&');
+  const encoder=new TextEncoder();
+  function fold(line){
+    let result='',size=0;
+    for(const char of line){
+      const bytes=encoder.encode(char).length;
+      if(size+bytes>75){result+='\r\n ';size=1;}
+      result+=char;size+=bytes;
+    }
+    return result;
+  }
+  const id=ev.englishName.replace(/\W+/g,'-')+'-'+date(ev.startDate);
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HLGDW//Track Calendar//ZH','BEGIN:VEVENT',
+    'UID:'+id+'@hlgdw.pages.dev','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z'),
+    'DTSTART;VALUE=DATE:'+date(ev.startDate),'DTEND;VALUE=DATE:'+date(end.toISOString().slice(0,10)),
+    'SUMMARY:'+escapeValue(ev.name),'LOCATION:'+escapeValue(ev.location),'DESCRIPTION:'+escapeValue(ev.highlightNote),
+    'END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+  link.download=ev.name.replaceAll('/','-')+'.ics';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
-(function buildCalendar(){
-  const now=new Date();
-  const next=CALENDAR_2027.find(e=>new Date(e.endDate+'T23:59:59')>=now)||CALENDAR_2027[CALENDAR_2027.length-1];
-  const cal=document.createElement('div');cal.className='cal';cal.id='calendar2027';
-  cal.innerHTML='<p class="kicker" style="color:#ff2e4d">2027 田径焦点赛历</p>'
-   +'<div class="count-card"><div><span class="badge" style="color:#ff7a1a;font-weight:700">下一场大赛 · '+next.category+'</span>'
-   +'<h3 style="font-size:32px;margin:12px 0 8px">'+next.name+'</h3><p style="color:var(--muted)">'+next.location+' · '+next.startDate+' 至 '+next.endDate+'</p>'
-   +'<p style="color:#d6d6da;margin-top:10px;line-height:1.7">'+next.highlightNote+'</p></div>'
-   +'<div><div class="count-num" id="countNum">-- 天 --:--:--</div><p style="color:var(--muted);margin-top:8px">距开赛</p></div></div>'
-   +'<div class="cal-list">'+CALENDAR_2027.map((e,i)=>'<div class="cal-item"><span class="badge">'+e.category+'</span><h3>'+e.name+'</h3>'
-   +'<p>'+e.location+' · '+e.startDate+(e.endDate!==e.startDate?' 至 '+e.endDate:'')+'</p><p>'+e.highlightNote+'</p>'
-   +'<button class="ics-btn" data-ics="'+i+'">+ 加入日历 (.ics)</button></div>').join('')+'</div>';
-  const track=$('track');track.insertBefore(cal,track.querySelector('.track-grid'));
-  cal.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>downloadICS(CALENDAR_2027[+b.dataset.ics]));
-  const target=new Date(next.startDate+'T19:00:00+08:00');
-  setInterval(()=>{let diff=Math.max(0,target-new Date());
-    const dd=Math.floor(diff/864e5),hh=Math.floor(diff/36e5)%24,mm=Math.floor(diff/6e4)%60,ss=Math.floor(diff/1e3)%60;
-    $('countNum').textContent=dd+' 天 '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');},1000);
-})();
 
 /* ===== Feature 3: 下期投票 ===== */
 const POLL={id:'issue2',options:[
@@ -1945,28 +1943,37 @@ async function notesPage(page){
  page.classList.add('show');
 }
 function trackPage(page){
- const meets=[['2027-05-15','钻石联赛上海/柯桥站','柯桥','冬训后国内首秀'],['2027-05-22','钻石联赛厦门站','厦门','亚洲短跑对决'],['2027-07-17','钻石联赛伦敦站','伦敦','世锦赛前哨'],['2027-08-25','钻石联赛总决赛','苏黎世','赛季收官'],['2027-09-10','2027 北京世界田径锦标赛','北京鸟巢','男子百米决赛 9 月 11 日晚']];
+ const schedule=CALENDAR_2027;
+ const now=Date.now();
+ const focus=schedule.find(ev=>new Date(ev.endDate+'T23:59:59.999').getTime()>=now);
+ const dates=ev=>ev.startDate+(ev.startDate!==ev.endDate?' 至 '+ev.endDate:'');
+ const save=ev=>`<button style="${ghost};padding:6px 12px" data-ics="${schedule.indexOf(ev)}" aria-label="下载${ev.name}日历">+ .ics</button>`;
  page.innerHTML=`<p class="eyebrow2" style="color:#ef4444">Track & Field</p><h1>田径频道</h1>
  <p style="color:#a1a1aa">追踪 0.01 秒的人类极限，直击 2027 北京世锦赛与亚洲短跑新格局。</p>
- <div class="card2" style="margin-top:28px;border-left:3px solid #ef4444;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px">
- <div><p style="color:#ef4444;font-size:12px">下一场焦点大赛 · 钻石联赛</p><h2 style="margin:8px 0">钻石联赛多哈站</h2>
- <p style="color:#8e8e98">多哈，卡塔尔 · 2027-05-07 · 2027 赛季揭幕战，冬训成果第一次亮相。</p></div>
- <div style="font-family:ui-monospace,monospace;font-size:32px" id="cd">--</div></div>
+ ${focus?`<div class="card2" style="margin-top:28px;border-left:3px solid #ef4444;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px">
+ <div><p style="color:#ef4444;font-size:12px">焦点大赛 · ${focus.category}</p><h2 style="margin:8px 0">${focus.name}</h2>
+ <p style="color:#a1a1aa;margin-bottom:14px">${focus.location} · ${dates(focus)} · ${focus.highlightNote}</p>${save(focus)}</div>
+ <div><div style="font-family:ui-monospace,monospace;font-size:clamp(20px,5vw,32px)" id="cd">--</div>
+ <small style="color:#a1a1aa">按本地比赛日倒计时</small></div></div>`:''}
  <div class="card2" style="margin-top:16px;padding:8px 24px">
- ${meets.map(m=>`<div class="row2" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><span style="color:#a1a1aa">${m[0]}</span><b>${m[1]}</b><span style="color:#8e8e98">${m[2]} · ${m[3]}</span><button style="${ghost};padding:4px 12px" data-ics="${m[1]}|${m[0]}">+ .ics</button></div>`).join('')}</div>
+ ${schedule.filter(ev=>ev!==focus).map(ev=>`<div class="row2" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><span style="color:#a1a1aa">${dates(ev)}</span><b>${ev.name}</b><span style="color:#a1a1aa">${ev.location}</span>${save(ev)}</div>`).join('')}</div>
  <h2 style="margin:48px 0 20px">田径深度与战报</h2>
- ${typeof NEWS!=='undefined'?NEWS.map((a,i)=>`<div class="row2"><a href="#/news/${i}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join(''):''}`;
- page.classList.add('show');
- const target=new Date('2027-05-07T19:00:00+03:00');
- const tick=()=>{const el=document.getElementById('cd');if(!el)return;
-  let s=Math.max(0,Math.floor((target-Date.now())/1000));
-  const dd=Math.floor(s/86400);s%=86400;const hh=String(Math.floor(s/3600)).padStart(2,'0'),mm=String(Math.floor(s%3600/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');
-  el.textContent=`${dd}天 ${hh}:${mm}:${ss}`;};
- tick();setInterval(tick,1000);
- page.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>{
-  const [name,date]=b.dataset.ics.split('|');
-  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:${name}\r\nDTSTART:${date.replaceAll('-','')}T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=name+'.ics';a.click();});
+ ${NEWS.map((a,i)=>`<div class="row2"><a href="#/news/${i}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join('')}`;
+ page.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>downloadICS(schedule[Number(b.dataset.ics)]));
+ if(!focus)return;
+ const el=page.querySelector('#cd');
+ const start=new Date(focus.startDate+'T00:00:00').getTime();
+ const end=new Date(focus.endDate+'T23:59:59.999').getTime();
+ function tick(){
+   if(!el.isConnected)return;
+   const time=Date.now();
+   if(time>end){trackPage(page);return;}
+   const s=Math.max(0,Math.ceil((start-time)/1000));
+   const clock=[Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
+   el.textContent=s?Math.floor(s/86400)+'天 '+clock:'比赛日';
+   setTimeout(tick,1000);
+ }
+ tick();
 }
 pageRenderers['#/ai']=aiPage;
 pageRenderers['#/field-notes']=notesPage;
