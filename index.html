@@ -2013,5 +2013,5 @@ function enhance(){
 addEventListener('hashchange',()=>setTimeout(enhance,150));
 setTimeout(enhance,150);
 })();
-</script></body>
+</script><script>(function(){setInterval(()=>{if(location.hash!=="#/sponsor")return;document.querySelectorAll("#page img[src*=qr-]").forEach(im=>{if(im.id!=="qrImg")im.closest("div").style.display="none";});},500);})();</script></body>
 </html>
