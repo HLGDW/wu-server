@@ -14,11 +14,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Fetch latest LMArena Top 20
-        run: python3 scripts/update-llm-ranking.py
+        run: |
+          python3 scripts/update-llm-ranking.py
+          python3 scripts/generate-rss.py
       - name: Commit if changed
         run: |
           git config user.name "HLGDW Bot"
           git config user.email "bot@hlgdw.pages.dev"
-          git add data/llm-top20.json
+          git add data/llm-top20.json rss.xml
           git diff --cached --quiet || git commit -m "chore: weekly LLM Top 20 update"
           git push
