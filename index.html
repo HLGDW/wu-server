@@ -1796,5 +1796,31 @@ document.querySelectorAll('.gal').forEach(g=>{
   let i=0;cards.forEach(c=>{if(i<5&&c.querySelector('h3,h4,b')){const h=c.querySelector('h3,h4,b');h.textContent=titles[i];if(c.tagName==='A')c.href=links[i];i++;}});
  }});
 })();
+</script><script>(function(){
+const imgs=['/hero-stadium.jpg','/hero-start.jpg','/hero-city.jpg','/hero-ai.jpg'];
+const hero=document.querySelector('.hero,.gal-hero,section');
+if(hero){
+ const layer=document.createElement('div');
+ layer.style.cssText='position:absolute;inset:0;z-index:0;overflow:hidden';
+ imgs.forEach((src,i)=>{const im=document.createElement('img');im.src=src;
+  im.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:${i?0:.85};transition:opacity 1.2s ease-in-out`;
+  layer.appendChild(im);});
+ const fade=document.createElement('div');
+ fade.style.cssText='position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.35),transparent 40%,#0a0a0a)';
+ layer.appendChild(fade);
+ hero.style.position='relative';hero.prepend(layer);
+ [...hero.children].forEach((c,i)=>{if(i>0){c.style.position='relative';c.style.zIndex=2;}});
+ let cur=0;setInterval(()=>{const els=layer.querySelectorAll('img');
+  els[cur].style.opacity=0;cur=(cur+1)%imgs.length;els[cur].style.opacity=.85;},5500);
+}
+// 本周精选：按旧标题文本替换
+const map={'苏炳添':'田径周报第一期：亚洲短跑改朝换代','塞维尔':'把大任务拆成三句话再交给 AI','布森':'十二月大模型格局：Claude Opus 5.6 领跑','陈妤颉':'20 岁布森 9 秒 90：泰国少年改写亚洲短跑格局','严子怡':'AI 工具与免费云真实踩坑档案'};
+document.querySelectorAll('.gal').forEach(g=>{
+ if(!g.textContent.includes('本周精选'))return;
+ g.querySelectorAll('h3,h4,b').forEach(h=>{
+  for(const k in map)if(h.textContent.includes(k)){h.textContent=map[k];break;}
+ });
+});
+})();
 </script></body>
 </html>
