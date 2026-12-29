@@ -1704,12 +1704,12 @@ wrap.innerHTML=`
 <div class="car"><button class="car-btn" id="carPrev" style="left:12%">‹</button><button class="car-btn" id="carNext" style="right:12%">›</button>
 <div class="car-track" id="carTrack">${items.map((a,i)=>`<div class="car-card" data-news="${i}"><img src="${a.img}" alt=""><p class="car-cap">${a.title}</p></div>`).join('')}</div></div></section>
 <section class="gal"><p class="eyebrow">Store & Labs</p><h2>灵感好物与未来实验室</h2>
-<div class="tiles"><a class="tile tall" href="#/store"><b>HLGDW AI Agent 实战手册</b><span>提示词与自动化工作流合集</span><em>限时免费</em></a>
+<div class="tiles"><a class="tile tall" href="#/store/handbook"><b>HLGDW AI Agent 实战手册</b><span>提示词与自动化工作流合集</span><em>限时免费</em></a>
 <div class="tile-grid">
-<a class="tile" href="#/store"><b>Run & Build 概念速干 Tee</b><span>五色丝带小标</span><em>概念打样中</em></a>
-<a class="tile" href="#/store"><b>五色丝带 4K 壁纸套装</b><span>手机与桌面多尺寸</span><em>随心赞赏</em></a>
+<a class="tile" href="#/store/tee"><b>Run & Build 概念速干 Tee</b><span>五色丝带小标</span><em>概念打样中</em></a>
+<a class="tile" href="#/store/wallpaper"><b>五色丝带 4K 壁纸套装</b><span>手机与桌面多尺寸</span><em>随心赞赏</em></a>
 <a class="tile" href="#/labs"><b>Track Lab 百米赛道模拟器</b><span>与名将同场对比身位</span><em>开发中</em></a>
-<a class="tile" href="#/store"><b>HLGDW 金属徽章</b><span>限量编号</span><em>登记意向</em></a>
+<a class="tile" href="#/store/badge"><b>HLGDW 金属徽章</b><span>限量编号</span><em>登记意向</em></a>
 </div></div></section>
 <section class="gal"><p class="eyebrow">Weekly & Archive</p><h2>本周精选与档案</h2>
 <div class="wgrid"><a href="${leadPick.h}" style="cursor:pointer;text-decoration:none;display:block"><img src="${leadPick.img}" alt=""><h3>${leadPick.t}</h3><p>每周第一期 · 田径新闻周报</p></a>
@@ -1943,7 +1943,8 @@ async function render(){
  }
  const returning=$('detailPage').classList.contains('open');
  if(returning)closeDetail();
- const target={'#/story':'#/home','#/join':'#/contact','#/discuss':'#/weekly','#/poll':'#/weekly','#/labs':'#/store','#/ai/arena':'#/ai'}[h]||h;
+ const product=h.match(/^#\/store\/(handbook|tee|wallpaper|badge)$/);
+ const target=product?'#/store':{'#/story':'#/home','#/join':'#/contact','#/discuss':'#/weekly','#/poll':'#/weekly','#/labs':'#/store','#/ai/arena':'#/ai'}[h]||h;
  const active=target==='#/field-notes'?'#/ai':target;
  document.querySelectorAll('#gnav nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===active));
  positionNavBar();
@@ -1972,7 +1973,11 @@ async function render(){
    if(heading)document.title=heading.textContent+' · HLGDW';
  }
  const section={'#/discuss':'#discuss','#/poll':'#pollBox','#/story':'.matrix','#/labs':'#page [data-lab]'}[h];
- if(section)document.querySelector(section)?.scrollIntoView({block:'center',behavior:'instant'});
+ const chosen=product&&view.querySelector(`[data-intent="${product[1]}"]`)?.closest('.card2');
+ if(chosen){
+   chosen.classList.add('selected-product');
+   chosen.scrollIntoView({block:'center',behavior:'instant'});
+ }else if(section)document.querySelector(section)?.scrollIntoView({block:'center',behavior:'instant'});
  else scrollTo({top:returning&&sourceHash===h?savedScroll:0,behavior:'instant'});
 }
 addEventListener('hashchange',render);
@@ -2231,6 +2236,7 @@ const css=document.createElement('style');css.textContent=`
 `;document.head.appendChild(css);
 })();</script><style id="hlgdw-ui-fix">
 #home{overflow:hidden;isolation:isolate}
+#page .selected-product{outline:1px solid #14b8a6;outline-offset:3px;scroll-margin-top:64px}
 #home .carousel{z-index:0}
 #home .hero-center{position:relative;z-index:2;max-width:100%;padding-inline:16px}
 #home .hero-tag{color:#f5f5f7!important;text-shadow:0 2px 14px rgba(0,0,0,.78)}
