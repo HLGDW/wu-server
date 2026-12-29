@@ -1167,16 +1167,16 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
     const bad=fieldNotes.filter(n=>n.verdict==='直接劝退').slice(0,2);
     y+=12;card(y,292);x.fillStyle='#3ddc84';x.font='800 40px sans-serif';
     x.fillText('值得用 · 推荐',116,y+64);
-    rec.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 38px sans-serif';
-      x.fillText(n.name,116,y+128+i*64);
-      x.fillStyle='#a1a1a6';x.font='400 30px sans-serif';
-      wrapText(x,n.verdictText,116,y+162+i*64,840,36,1);});
+    rec.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 34px sans-serif';
+      x.fillText(n.name,116,y+118+i*68);
+      x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
+      wrapText(x,n.verdictText,116,y+156+i*68,840,34,1);});
     y+=316;card(y,228);x.fillStyle='#ff6b6b';x.font='800 40px sans-serif';
     x.fillText('避坑 · 劝退',116,y+64);
-    bad.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 38px sans-serif';
-      x.fillText(n.name,116,y+128+i*64);
-      x.fillStyle='#a1a1a6';x.font='400 30px sans-serif';
-      wrapText(x,n.verdictText,116,y+156+i*60,840,36,1);});
+    bad.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 34px sans-serif';
+      x.fillText(n.name,116,y+118+i*68);
+      x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
+      wrapText(x,n.verdictText,116,y+156+i*68,840,34,1);});
     y+=248;x.fillStyle='#a1a1a6';x.font='600 34px sans-serif';
     x.fillText('已亲测收录 '+fieldNotes.length+' 款工具',84,y+40);
   }else{
