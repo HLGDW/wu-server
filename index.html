@@ -1384,7 +1384,13 @@ async function renderFieldNotes(root){
 })();
 /* ===== 公开讨论墙 ===== */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let discussionPending=null,discussionResume=null;
 async function mountDiscussion(root){
+  // 返回时复用正在提交的讨论墙，避免并发读取旧快照或重复发布。
+  if(discussionPending){
+    if(root!==discussionPending)root.replaceWith(discussionPending);
+    return;
+  }
   root.innerHTML='<p class="kicker" style="color:#00b8a9">公开讨论墙</p>'
     +'<h2 style="margin:12px 0">每期热点，聊聊你的看法</h2>'
     +'<div class="lb-controls"></div><div class="disc-cards"></div>'
@@ -1395,9 +1401,9 @@ async function mountDiscussion(root){
     +'<p class="poll-done" role="status">正在读取讨论…</p>';
   const form=root.querySelector('form'),status=root.querySelector('[role=status]');
   const tabs=root.querySelector('.lb-controls'),cards=root.querySelector('.disc-cards');
-  const text=form.querySelector('textarea');
+  const text=form.querySelector('textarea'),nick=form.querySelector('#discNick'),badge=form.querySelector('select');
   form.style.display='none';
-  let topics,state,active,busy=false;
+  let topics,state,active;
   function draw(){
     tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.topic===active.id));
     const seeds=active.seed.map((c,i)=>{
@@ -1412,8 +1418,10 @@ async function mountDiscussion(root){
     cards.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>send({like:entries[+b.dataset.like].id}));
   }
   async function send(payload){
-    if(busy)return;
-    busy=true;status.textContent='正在提交…';
+    if(discussionPending||!form.isConnected)return;
+    const submitted=text.value;
+    discussionPending=root;
+    status.textContent='正在提交…';
     for(const b of root.querySelectorAll('button'))b.disabled=true;
     text.readOnly=true;
     try{
@@ -1421,17 +1429,22 @@ async function mountDiscussion(root){
       if(!Array.isArray(result.items))throw new Error('未能确认保存结果，请刷新后再试。');
       state=result;
       draw();
-      if(!payload.like){text.value='';text.oninput();}
+      if(!payload.like&&text.value===submitted){text.value='';text.oninput();}
       status.textContent=payload.like?'已赞同':'已发布';
     }catch(error){status.textContent=error.message;}
     finally{
-      busy=false;text.readOnly=false;
+      discussionPending=null;
+      text.readOnly=false;
       for(const b of root.querySelectorAll('button'))b.disabled=false;
+      // 离开期间收到回执，仅保留表单和提示。下次进入仍从服务器读取最新列表。
+      if(!form.isConnected)discussionResume={topic:active.id,nick:nick.value,badge:badge.value,text:text.value,message:status.textContent};
     }
   }
   try{
     const [data,wall]=await Promise.all([fetch('/data/discussions.json').then(r=>r.json()),siteAPI('discussions')]);
-    topics=data.topics;state=wall;active=topics[0];
+    if(!form.isConnected)return;
+    const resume=discussionResume;
+    topics=data.topics;state=wall;active=topics.find(t=>t.id===resume?.topic)||topics[0];
     tabs.innerHTML=topics.map(t=>'<button data-topic="'+esc(t.id)+'">'+esc(t.tag)+' · '+esc(t.title)+'</button>').join('');
     tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{active=topics[i];status.textContent='';draw();});
     text.oninput=()=>root.querySelector('#discCount').textContent=text.value.length+' / 240';
@@ -1439,11 +1452,16 @@ async function mountDiscussion(root){
       e.preventDefault();
       const body=text.value.trim();
       if([...body].length<2){status.textContent='请填写 2 到 240 字的观点。';return;}
-      send({topic:active.id,nick:form.querySelector('#discNick').value.trim(),badge:form.querySelector('select').value,text:body});
+      send({topic:active.id,nick:nick.value.trim(),badge:badge.value,text:body});
     };
     draw();
-    form.hidden=false;form.style.display='';status.textContent='';
+    form.hidden=false;form.style.display='';status.textContent=resume?.message||'';
+    if(resume){
+      nick.value=resume.nick;badge.value=resume.badge;text.value=resume.text;text.oninput();
+      discussionResume=null;
+    }
   }catch{
+    if(!form.isConnected)return;
     status.innerHTML='讨论暂时无法读取。 <button class="like-btn">重试</button>';
     status.querySelector('button').onclick=()=>mountDiscussion(root);
   }
