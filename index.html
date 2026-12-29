@@ -1751,5 +1751,28 @@ async function render(){
 }
 addEventListener('hashchange',render);render();
 })();
+</script><script>(function(){
+const css=document.createElement('style');css.textContent=`
+.gal{padding:104px clamp(20px,4vw,48px);scroll-margin-top:96px}
+.car-btn{background:rgba(18,18,22,.62)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;backdrop-filter:blur(18px)}
+.car-card{opacity:.36;transform:scale(.92);filter:brightness(.65);transition:all .52s cubic-bezier(.22,1,.36,1)}
+.tile{position:relative;border-radius:14px;overflow:hidden}
+.tile b{text-wrap:balance}
+.matrix div{background:#111114;border:1px solid rgba(255,255,255,.08);border-radius:14px;transition:transform .26s}
+.matrix div:hover{transform:translateY(-4px)}
+.reveal-gal{opacity:0;transform:translateY(24px);transition:all .55s cubic-bezier(.22,1,.36,1)}
+.reveal-gal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal-gal{opacity:1;transform:none}}
+`;
+document.head.appendChild(css);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.14});
+document.querySelectorAll('.gal').forEach(s=>{s.classList.add('reveal-gal');io.observe(s);});
+// 轮播无限循环：克隆首尾
+const track=document.getElementById('carTrack');
+if(track&&track.children.length>1){
+ const first=track.children[0].cloneNode(true),last=track.children[track.children.length-1].cloneNode(true);
+ track.appendChild(first);track.prepend(last);
+}
+})();
 </script></body>
 </html>
