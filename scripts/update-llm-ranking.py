@@ -20,7 +20,7 @@ def fetch():
 def main():
     old = {}
     if OUT.exists():
-        try: old = {m["name"]: m for m in json.loads(OUT.read_text())["models"]}
+        try: _d=json.loads(OUT.read_text()); old = {m["name"]: m for m in _d.get("boards",{}).get("arena",{}).get("models", _d.get("models",[]))}
         except Exception: pass
     try: raw = fetch()
     except Exception as e:
@@ -39,11 +39,17 @@ def main():
             "tags": old.get(m["model_name"], {}).get("tags", ["综合旗舰"]),
             "note": old.get(m["model_name"], {}).get("note", "Arena 人类偏好投票综合排名靠前，值得实测。"),
             "officialUrl": url})
+    # AA 榜无公开 API，保留人工核实数据；Arena 榜每周自动抓官方数据集
+    prev_data = {}
+    if OUT.exists():
+        try: prev_data = json.loads(OUT.read_text())
+        except Exception: pass
+    boards = prev_data.get("boards", {})
+    boards["arena"] = {"sourceName": "LMArena Leaderboard (Text, Style-Controlled)",
+                       "sourceUrl": "https://arena.ai/leaderboard/chat/text", "models": models}
     data = {"updatedAt": today.isoformat(),
             "weekLabel": f"{today.year}年第{today.isocalendar()[1]}周",
-            "sourceName": "LMArena Leaderboard (Text, Style-Controlled)",
-            "sourceUrl": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-            "updateCadence": "每周一自动更新", "models": models}
+            "updateCadence": "每周一自动更新", "boards": boards}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"wrote {OUT} top1={models[0]['name']} {models[0]['score']}")
