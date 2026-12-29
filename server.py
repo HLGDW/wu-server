@@ -268,6 +268,7 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(self.rfile.read(length).decode("utf-8"))
             except Exception:
                 data = {}
+            limited = rate_limited(self.client_address[0]) if not data.get("like") else False
             with _lock:
                 items = load_disc()
                 if data.get("like"):
@@ -276,9 +277,9 @@ class Handler(BaseHTTPRequestHandler):
                             it["likes"] = it.get("likes", 0) + 1
                 else:
                     text = _html.escape(str(data.get("text", "")).strip()[:240])
-                    if len(text) >= 2 and not rate_limited(self.client_address[0]):
+                    if len(text) >= 2 and not limited:
                         items.append({
-                            "id": str(int(_time.time() * 1000)),
+                            "id": str(data.get("id") or int(_time.time() * 1000))[:20],
                             "topic": str(data.get("topic", "track"))[:20],
                             "nick": _html.escape(str(data.get("nick") or "匿名读者")[:20]),
                             "badge": _html.escape(str(data.get("badge", "读者"))[:10]),
