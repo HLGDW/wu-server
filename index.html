@@ -1237,7 +1237,7 @@ PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.op
   if(foot){const d=document.createElement('div');
     d.style.cssText='display:flex;gap:22px;justify-content:center;padding:22px;flex-wrap:wrap';
     d.innerHTML='<a href="#/changelog" style="color:#d6d6da">更新日志</a>'
-     +'<a href="/rss.xml" target="_blank" style="color:#d6d6da">RSS 订阅</a>'
+     +'<a href="/rss.html" target="_blank" style="color:#d6d6da">RSS 订阅</a>'
      +'<a href="#/ai-ranking" style="color:#d6d6da">AI 大模型 Top 20</a>';
     foot.appendChild(d);}
   const wk=$('weekly');
@@ -1976,7 +1976,7 @@ document.head.appendChild(css);
 const f=document.createElement('div');f.id='gfoot';
 f.innerHTML=`<span>© 2026 <a href="#/home">HLGDW 个人工作室</a> · 从跑道，到科技。</span><span>|</span>
 <a href="#/changelog">更新日志</a><span>|</span>
-<a href="/rss.xml" target="_blank" rel="noopener">RSS 订阅</a><span>|</span>
+<a href="/rss.html" target="_blank" rel="noopener">RSS 订阅</a><span>|</span>
 <a href="#/sponsor">赞助与合作</a><span>|</span>
 <a href="https://github.com/HLGDW" target="_blank" rel="noopener">GitHub</a><span>|</span>
 <a href="#/contact" id="footMail">2899265225@qq.com</a>`;

@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>HLGDW 每周发布 · RSS</title>
+<style>body{background:#0a0a0a;color:#f5f5f7;font-family:-apple-system,"PingFang SC",sans-serif;margin:0}
+.bar{height:2px;background:linear-gradient(90deg,#ef4444,#f97316,#eab308,#14b8a6,#3b82f6)}
+.wrap{max-width:760px;margin:0 auto;padding:24px 18px 64px}
+.card{background:#111114;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:24px;margin:16px 0}
+p{color:#8e8e98;line-height:1.8}.copy{display:flex;gap:10px;margin-top:16px}
+input{flex:1;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;font-family:monospace}
+button{background:#f5f5f7;color:#0a0a0a;border:0;border-radius:999px;padding:0 20px;font-weight:600;cursor:pointer}
+a{color:#f5f5f7}</style></head><body><div class="bar"></div><div class="wrap">
+<p><a href="/#/home"><img src="/assets/hlgdw-logo-transparent.png" style="height:26px"></a></p>
+<div class="card"><p style="color:#71717a;font-size:12px;letter-spacing:.14em">RSS FEED</p>
+<h1>HLGDW 每周发布</h1>
+<p>这是一个标准 RSS 2.0 订阅源。复制下方地址并粘贴到 Follow、Reeder、NetNewsWire、Feedly 或 Inoreader 等阅读器中，即可第一时间收到每周更新。</p>
+<div class="copy"><input id="u" readonly value="https://hlgdw.pages.dev/rss.xml">
+<button onclick="navigator.clipboard.writeText(document.getElementById('u').value);this.textContent='已复制 ✓';setTimeout(()=>this.textContent='复制订阅链接',2000)">复制订阅链接</button></div></div>
+<div id="list"></div></div>
+<script>
+fetch('/rss.xml').then(r=>r.text()).then(t=>{
+ const d=new DOMParser().parseFromString(t,'text/xml');
+ document.getElementById('list').innerHTML=[...d.querySelectorAll('item')].map(i=>
+ `<div class="card"><p style="font-size:12px;color:#71717a">${i.querySelector('category')?.textContent||''} · ${i.querySelector('pubDate')?.textContent||''}</p>
+ <a href="${i.querySelector('link').textContent}" style="font-size:18px;font-weight:600;text-decoration:none">${i.querySelector('title').textContent}</a>
+ <p>${i.querySelector('description')?.textContent||''}</p></div>`).join('');
+});
+</script></body></html>
