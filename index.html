@@ -960,16 +960,18 @@ setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>el.classList.add
 const PALETTE_ITEMS=[
  ...NEWS.map((n,i)=>({g:'文章检索',t:n.title,s:n.tag,go:()=>location.hash='#/news/'+i})),
  ...Object.entries(ARTICLES).map(([k,a])=>({g:'文章检索',t:a.title,s:a.tag,go:()=>location.hash='#/weekly/'+k})),
- ...[['首页','#home'],['故事','#story'],['田径','#track'],['2027 赛历','#track'],['AI','#ai'],['每周发布','#weekly'],['下期投票','#weekly'],['加入我们','#join'],['联系反馈','#contact']]
-   .map(([t,h])=>({g:'快速跳转',t,s:'栏目',go:()=>{location.hash=h;document.querySelector(h)?.scrollIntoView({behavior:'smooth'});}})),
- {g:'快捷操作',t:'复制当前页面链接',s:'操作',go:()=>navigator.clipboard.writeText(location.href)},
+ ...[['首页','home'],['故事','story'],['田径','track'],['2027 赛历','track'],['AI','ai'],['每周发布','weekly'],['下期投票','poll'],['加入我们','join'],['联系反馈','contact']]
+   .map(([t,h])=>({g:'快速跳转',t,s:'栏目',go:()=>navigateTo('#/'+h)})),
+ {g:'快捷操作',t:'复制当前页面链接',s:'操作',go:()=>copyText(location.href)},
  {g:'快捷操作',t:'跳到最新一期每周发布',s:'操作',go:()=>location.hash='#/weekly/w1'},
- {g:'快捷操作',t:'前往 GitHub 仓库',s:'操作',go:()=>window.open('https://github.com/HLGDW/wu-server','_blank')},
+ {g:'快捷操作',t:'前往 GitHub 仓库',s:'操作',go:()=>window.open('https://github.com/HLGDW/wu-server','_blank','noopener')},
 ];
 let pSel=0,pFiltered=PALETTE_ITEMS;
 function renderPalette(q=''){
   const list=$('paletteList');
-  pFiltered=PALETTE_ITEMS.filter(i=>(i.t+i.s).toLowerCase().includes(q.toLowerCase()));
+  const query=q.trim().toLowerCase();
+  pFiltered=PALETTE_ITEMS.filter(i=>(i.t+i.s).toLowerCase().includes(query))
+    .sort((a,b)=>Number(b.t.toLowerCase()===query)-Number(a.t.toLowerCase()===query));
   pSel=Math.min(pSel,Math.max(0,pFiltered.length-1));
   let html='';
   if(q.trim().toLowerCase()==='hlgdw')html+='<div class="egg"><b>HLGDW</b><br>Horizon · Logic · Growth · Drive · World<br>何 · 刘 · 郭 · 戴 · 吴 — 五个人，一起向前。</div>';
@@ -977,20 +979,27 @@ function renderPalette(q=''){
   pFiltered.forEach((i,idx)=>{if(i.g!==lastG){html+='<h5>'+i.g+'</h5>';lastG=i.g;}
     html+='<div class="p-item'+(idx===pSel?' sel':'')+'" data-i="'+idx+'"><b>'+i.t+'</b><span>'+i.s+'</span></div>';});
   list.innerHTML=html||'<div class="p-item">没有找到</div>';
+  list.querySelector('.sel')?.scrollIntoView({block:'nearest'});
   list.querySelectorAll('.p-item[data-i]').forEach(el=>el.onclick=()=>{closePalette();pFiltered[+el.dataset.i].go();});
 }
-function openPalette(){$('palette').classList.add('open');$('paletteInput').value='';pSel=0;renderPalette();setTimeout(()=>$('paletteInput').focus(),30);}
+function openPalette(){
+  $('posterModal').classList.remove('open');
+  $('palette').classList.add('open');
+  $('paletteInput').value='';pSel=0;renderPalette();$('paletteInput').focus();
+}
 function closePalette(){$('palette').classList.remove('open');}
 $('searchBtn').onclick=openPalette;
 $('palette').addEventListener('click',e=>{if(e.target.id==='palette')closePalette();});
 $('paletteInput').addEventListener('input',e=>{pSel=0;renderPalette(e.target.value);});
 document.addEventListener('keydown',e=>{
+  if(e.isComposing)return;
+  if(e.key==='Escape'&&$('posterModal').classList.contains('open')){$('posterClose').click();return;}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('palette').classList.contains('open')?closePalette():openPalette();}
   if(!$('palette').classList.contains('open'))return;
   if(e.key==='Escape')closePalette();
-  if(e.key==='ArrowDown'){e.preventDefault();pSel=Math.min(pSel+1,pFiltered.length-1);renderPalette($('paletteInput').value);}
+  if(e.key==='ArrowDown'&&pFiltered.length){e.preventDefault();pSel=Math.min(pSel+1,pFiltered.length-1);renderPalette($('paletteInput').value);}
   if(e.key==='ArrowUp'){e.preventDefault();pSel=Math.max(pSel-1,0);renderPalette($('paletteInput').value);}
-  if(e.key==='Enter'&&pFiltered[pSel]){closePalette();pFiltered[pSel].go();}
+  if(e.key==='Enter'&&pFiltered[pSel]){e.preventDefault();closePalette();pFiltered[pSel].go();}
 });
 
 /* ===== Feature 2: 2027 赛历（日期经 World Athletics / Diamond League 官网核实） ===== */
@@ -1158,8 +1167,11 @@ async function renderLB(root,full){
     det.style.display=det.style.display==='none'?'table-row':'none';});
 }
 /* 命令面板入口 */
-PALETTE_ITEMS.unshift({g:'快速跳转',t:'AI 大模型 Top 20 榜单',s:'榜单',go:()=>location.hash='#/ai-ranking'});
-loadLB().then(d=>{(d.boards?d.boards.aa.models:d.models).slice(0,5).forEach(m=>PALETTE_ITEMS.push({g:'文章检索',t:m.name,s:'榜单第 '+m.rank+' 名',go:()=>location.hash='#/ai-ranking'}));});
+PALETTE_ITEMS.unshift({g:'快速跳转',t:'AI 大模型 Top 20 榜单',s:'榜单',go:()=>navigateTo('#/ai')});
+loadLB().then(d=>{
+  d.boards.aa.models.slice(0,5).forEach(m=>PALETTE_ITEMS.push({g:'文章检索',t:m.name,s:'榜单第 '+m.rank+' 名',go:()=>navigateTo('#/ai')}));
+  if($('palette').classList.contains('open'))renderPalette($('paletteInput').value);
+}).catch(()=>{ /* 榜单暂不可用时，保留站内文章和快捷操作。 */ });
 
 /**
  * Minified by jsDelivr using Terser v5.37.0.
@@ -1276,7 +1288,7 @@ openDetail=function(a,pager,idx,total){_od3(a,pager,idx,total);
   btn.onclick=()=>makePoster({tag:a.tag||'HLGDW',date:'2026-12-28',title:a.title,lead:a.lead||a.intro||'',url:location.href});
   $('dBody').prepend(btn);};
 PALETTE_ITEMS.push({g:'快速跳转',t:'更新日志',s:'Changelog',go:()=>location.hash='#/changelog'});
-PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.open('/rss.xml','_blank')});
+PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.open('/rss.html','_blank','noopener')});
 /* Footer 与每周区 RSS 入口 */
 (function(){
   const foot=document.querySelector('footer');
@@ -1386,7 +1398,7 @@ async function mountDiscussion(root){
 }
 /* 路由与命令面板 */
 PALETTE_ITEMS.push({g:'快速跳转',t:'真实踩坑档案',s:'Field Notes',go:()=>location.hash='#/field-notes'});
-PALETTE_ITEMS.push({g:'快速跳转',t:'公开讨论墙',s:'讨论',go:()=>{location.hash='#discuss';document.querySelector('#discuss')?.scrollIntoView({behavior:'smooth'});}});
+PALETTE_ITEMS.push({g:'快速跳转',t:'公开讨论墙',s:'讨论',go:()=>navigateTo('#/discuss')});
 
 
 /* ===== 智能滚动 / 章节轨道 / 统一打磨 ===== */
@@ -1511,7 +1523,7 @@ bento.innerHTML=`
 man.after(bento);
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.liquid-glass');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');});
 [['未来实验室 Labs','#/labs'],['灵感好物 Store','#/store'],['赞助与合作 Sponsor','#/sponsor']].forEach(([t,u])=>{
-  if(typeof PALETTE_ITEMS!=='undefined')PALETTE_ITEMS.push({group:'快速跳转',title:t,action:()=>{location.hash=u;}});});
+  if(typeof PALETTE_ITEMS!=='undefined')PALETTE_ITEMS.push({g:'快速跳转',t,s:'栏目',go:()=>navigateTo(u)});});
 const foot=document.querySelector('footer');
 if(foot){const d=document.createElement('div');d.style.cssText='display:flex;gap:22px;flex-wrap:wrap;padding:18px 24px;border-top:1px solid #222';
 d.innerHTML='<a href="#/labs">未来实验室</a><a href="#/store">灵感好物</a><a href="#/sponsor">赞助与合作</a><a href="#/field-notes">踩坑档案</a><a href="#/changelog">更新日志</a>';
@@ -1973,7 +1985,7 @@ async function weeklyPage(page){
  const arts=typeof ARTICLES!=='undefined'?Object.entries(ARTICLES):[];
  page.innerHTML=`<p class="eyebrow2" style="color:#eab308">Weekly Release</p><h1>每周发布</h1>
  <p style="color:#a1a1aa">每周一期：田径焦点战报、AI 实战技巧与模型动态。</p>
- <div style="margin:20px 0"><a href="/rss.xml" style="${ghost};text-decoration:none">RSS 订阅 ↗</a></div>
+ <div style="margin:20px 0"><a href="/rss.html" target="_blank" rel="noopener" style="${ghost};text-decoration:none">RSS 订阅 ↗</a></div>
  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px">
  ${arts.map(([k,a])=>`<a href="#/weekly/${k}" style="text-decoration:none;color:#f5f5f7"><div class="card2" style="padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column">
  <img src="${a.img||'/hero-stadium.jpg'}" style="width:100%;aspect-ratio:16/9;object-fit:cover">
