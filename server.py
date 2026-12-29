@@ -8,6 +8,8 @@ Routes:
   GET  /llms.txt, /robots.txt, /sitemap.xml
   GET  /api/status      live uptime, runtime, memory, message count
   GET  /api/ping        latency probe
+  GET/POST /api/poll         weekly topic votes
+  GET/POST /api/discussions  public discussion and likes
   POST /api/contact     contact form (validated, rate limited, stored to JSON)
   POST /api/message     legacy alias of /api/contact
 
@@ -16,6 +18,7 @@ are stored in contacts.json next to this file and are lost when the instance
 restarts or redeploys. Important messages should also go to the email address
 shown on the page.
 """
+import html
 import json
 import os
 import platform
@@ -37,7 +40,8 @@ MAX_BODY = 16384
 MAX_STORED = 500
 RATE_LIMIT = 5          # submissions per IP ...
 RATE_WINDOW = 600       # ... per 10 minutes
-CATEGORIES = ("意见反馈", "加入我们", "技术交流", "项目合作", "其他")
+CATEGORIES = ("意见反馈", "加入我们", "技术交流", "项目合作", "其他",
+              "选题建议", "工具投稿", "加入共创", "商业合作")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 STATIC_FILES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
@@ -170,16 +174,57 @@ def save_poll(counts):
 
 def load_disc():
     try:
-        d = json.loads(DISC_FILE.read_text(encoding="utf-8"))
-        return d if isinstance(d, list) else []
-    except Exception:
-        return []
+        state = json.loads(DISC_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"items": [], "seedLikes": {}}
+    if isinstance(state, list):
+        # 旧版把展示用的 HTML 转义也存进了文件，迁移时只还原一次。
+        for item in state:
+            for field in ("text", "nick", "badge"):
+                item[field] = html.unescape(item.get(field, ""))
+        return {"items": state, "seedLikes": {}}
+    return state
 
 
-def save_disc(items):
+def save_disc(state):
     tmp = DISC_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
     tmp.replace(DISC_FILE)
+
+
+def update_disc(data, ip):
+    like = data.get("like")
+    topics = json.loads((ROOT / "data/discussions.json").read_text(encoding="utf-8"))["topics"]
+    if not like:
+        text = str(data.get("text") or "").strip()
+        topic = data.get("topic", "track")
+        if not 2 <= len(text) <= 240:
+            return 400, {"ok": False, "error": "请填写 2 到 240 字的观点。"}
+        if not any(t["id"] == topic for t in topics):
+            return 400, {"ok": False, "error": "请选择讨论话题。"}
+        if rate_limited(("discussions", ip)):
+            return 429, {"ok": False, "error": "发布太频繁，请稍后再试。"}
+    with _lock:
+        state = load_disc()
+        items = state["items"]
+        if like:
+            target = next((item for item in items if item["id"] == like), None)
+            if target:
+                target["likes"] = target.get("likes", 0) + 1
+            elif any(like == f"seed:{t['id']}:{i}" for t in topics for i in range(len(t["seed"]))):
+                likes = state["seedLikes"]
+                likes[like] = likes.get(like, 0) + 1
+            else:
+                return 404, {"ok": False, "error": "未找到这条讨论，请刷新后重试。"}
+        else:
+            items.append({
+                "id": str(time.time_ns()), "topic": topic,
+                "nick": str(data.get("nick") or "匿名读者")[:20],
+                "badge": str(data.get("badge") or "读者")[:10],
+                "text": text, "date": time.strftime("%Y-%m-%d"), "likes": 0})
+            state["items"] = items[-200:]
+        save_disc(state)
+    return 200, {"ok": True, **state}
 
 
 def rate_limited(ip):
@@ -231,7 +276,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _route_get(self, head=False):
         if urlparse(self.path).path == "/api/discussions":
-            self._json(200, {"ok": True, "items": load_disc()}, head)
+            try:
+                self._json(200, {"ok": True, **load_disc()}, head)
+            except (OSError, ValueError):
+                self._json(500, {"ok": False, "error": "讨论暂时无法读取。"}, head)
             return
         if urlparse(self.path).path == "/api/poll":
             self._json(200, {"ok": True, "counts": load_poll()}, head)
@@ -273,69 +321,47 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path == "/api/discussions":
-            import html as _html, time as _time
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-                data = json.loads(self.rfile.read(length).decode("utf-8"))
-            except Exception:
-                data = {}
-            limited = rate_limited(self.client_address[0]) if not data.get("like") else False
-            with _lock:
-                items = load_disc()
-                if data.get("like"):
-                    for it in items:
-                        if it.get("id") == data["like"]:
-                            it["likes"] = it.get("likes", 0) + 1
-                else:
-                    text = _html.escape(str(data.get("text", "")).strip()[:240])
-                    if len(text) >= 2 and not limited:
-                        items.append({
-                            "id": str(data.get("id") or int(_time.time() * 1000))[:20],
-                            "topic": str(data.get("topic", "track"))[:20],
-                            "nick": _html.escape(str(data.get("nick") or "匿名读者")[:20]),
-                            "badge": _html.escape(str(data.get("badge", "读者"))[:10]),
-                            "text": text, "date": time.strftime("%Y-%m-%d"), "likes": 0})
-                        items = items[-200:]
-                save_disc(items)
-            self._json(200, {"ok": True, "items": items})
-            return
-        if path == "/api/poll":
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-                data = json.loads(self.rfile.read(length).decode("utf-8"))
-                choice = int(data.get("choice", -1))
-            except Exception:
-                choice = -1
-            with _lock:
-                counts = load_poll()
-                if 0 <= choice < 3:
-                    counts[choice] += 1
-                    save_poll(counts)
-            self._json(200, {"ok": True, "counts": counts})
-            return
-        if path not in ("/api/contact", "/api/message"):
+        if path not in ("/api/contact", "/api/message", "/api/poll", "/api/discussions"):
             self._json(404, {"ok": False, "error": "not found"})
             return
         ip = (self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
               or self.client_address[0])
-        if rate_limited(ip):
-            self._json(429, {"ok": False,
-                             "error": "提交太频繁，请稍后再试。"})
-            return
         try:
             length = int(self.headers.get("Content-Length", 0))
-        except ValueError:
-            length = 0
-        if length <= 0 or length > MAX_BODY:
-            self._json(400, {"ok": False, "error": "请求内容无效。"})
-            return
-        try:
+            if not 0 < length <= MAX_BODY:
+                raise ValueError
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(data, dict):
                 raise ValueError
-        except Exception:
+        except ValueError:
             self._json(400, {"ok": False, "error": "请求内容无效。"})
+            return
+
+        if path == "/api/discussions":
+            try:
+                code, response = update_disc(data, ip)
+            except (OSError, ValueError):
+                code, response = 500, {"ok": False, "error": "讨论未保存，请稍后再试。"}
+            self._json(code, response)
+            return
+        if path == "/api/poll":
+            # 兼容仍在 Pages 缓存中的 option。第四项跳转到选题建议，不计票。
+            choice = data.get("choice", data.get("option"))
+            if type(choice) is not int or not 0 <= choice < 3:
+                self._json(400, {"ok": False, "error": "请选择有效的投票选项。"})
+                return
+            try:
+                with _lock:
+                    counts = load_poll()
+                    counts[choice] += 1
+                    save_poll(counts)
+            except OSError:
+                self._json(500, {"ok": False, "error": "投票未保存，请稍后再试。"})
+                return
+            self._json(200, {"ok": True, "counts": counts})
+            return
+        if rate_limited(ip):
+            self._json(429, {"ok": False, "error": "提交太频繁，请稍后再试。"})
             return
 
         name = str(data.get("name", "")).strip()[:40]

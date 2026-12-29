@@ -1,4 +1,5 @@
 """运行 python -m unittest discover -s tests。只在本机临时目录写入，不转发邮件。"""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import tempfile
 import threading
@@ -63,3 +64,59 @@ class SiteTest(unittest.TestCase):
                 status, headers, body = self.request(path, method="HEAD")
                 self.assertEqual((status, body), (200, b""))
                 self.assertGreater(int(headers["Content-Length"]), 0)
+
+
+    def test_contact_categories_and_validation(self):
+        form = {"name": "Local", "email": "test@example.invalid", "message": "本地校验"}
+        self.api("contact", {**form, "message": " "}, 400)
+        self.api("contact", {**form, "email": "invalid"}, 400)
+        self.assertEqual(server.load_contacts(), [])
+        result = self.api("contact", {**form, "category": "选题建议"}, 201)
+        self.assertEqual(result["id"], 1)
+        self.assertEqual(server.load_contacts()[0]["category"], "选题建议")
+        self.api("message", {**form, "category": "合作"}, 201)
+        self.assertEqual(server.load_contacts()[1]["category"], "项目合作")
+
+    def test_poll_accepts_both_versions_without_counting_suggestions(self):
+        self.assertEqual(self.api("poll")["counts"], [0, 0, 0, 0])
+        for key, idx in [("option", 0), ("choice", 1), ("choice", 2)]:
+            self.assertTrue(self.api("poll", {key: idx})["ok"])
+        for choice in [3, -1, None, 0.5, True]:
+            self.assertFalse(self.api("poll", {"choice": choice}, 400)["ok"])
+        self.assertEqual(self.api("poll")["counts"], [1, 1, 1, 0])
+
+    def test_discussion_and_likes_survive_reload(self):
+        entry = {"text": "AI & 田径，很喜欢这个讨论。", "topic": "ai", "nick": "A & B"}
+        result = self.api("discussions", entry)
+        item = result["items"][0]
+        self.assertEqual((item["text"], item["nick"]), (entry["text"], entry["nick"]))
+        self.api("discussions", {"like": item["id"]})
+        self.api("discussions", {"like": "seed:track:0"})
+        wall = self.api("discussions")
+        self.assertEqual(len(wall["items"]), 1)
+        self.assertEqual(wall["items"][0]["likes"], 1)
+        self.assertEqual(wall["seedLikes"], {"seed:track:0": 1})
+
+    def test_discussion_reports_rejections(self):
+        self.api("discussions", {"text": " "}, 400)
+        self.api("discussions", {"like": "missing"}, 404)
+        for i in range(server.RATE_LIMIT):
+            self.api("discussions", {"text": f"本机回归 {i}"})
+        self.api("discussions", {"text": "频率限制校验"}, 429)
+        self.assertEqual(len(self.api("discussions")["items"]), server.RATE_LIMIT)
+
+    def test_previous_discussion_format_is_preserved(self):
+        legacy = [{"id": "old", "topic": "track", "text": "A &amp; B", "nick": "A",
+                   "likes": 1, "badge": "读者", "date": "2026-12-29"}]
+        server.DISC_FILE.write_text(json.dumps(legacy), encoding="utf-8")
+        self.assertEqual(self.api("discussions")["items"][0]["text"], "A & B")
+        self.api("discussions", {"like": "old"})
+        self.api("discussions", {"text": "保留 &amp; 原文"})
+        items = self.api("discussions")["items"]
+        self.assertEqual(items[0]["likes"], 2)
+        self.assertEqual(items[1]["text"], "保留 &amp; 原文")
+
+    def test_concurrent_votes(self):
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda i: self.api("poll", {"choice": i % 3}), range(12)))
+        self.assertEqual(self.api("poll")["counts"], [4, 4, 4, 0])
