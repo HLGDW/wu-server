@@ -1031,7 +1031,7 @@ openDetail=function(a,pager,idx,total){_od2(a,pager,idx,total);
 
 
 /* ===== AI 大模型 Top 20 榜单 ===== */
-let LB=null,lbFilter='全部',lbQuery='',lbExpanded=false;
+let LB=null,lbFilter='全部',lbQuery='',lbExpanded=false,lbBoard='aa';
 async function loadLB(){
   if(LB)return LB;
   const r=await fetch('/data/llm-top20.json');LB=await r.json();return LB;
@@ -1056,18 +1056,22 @@ function lbRows(models,limit){
 }
 async function renderLB(root,full){
   const d=await loadLB();
-  let models=d.models.filter(m=>
+  const board=d.boards?d.boards[lbBoard]:{sourceName:d.sourceName,sourceUrl:d.sourceUrl,models:d.models};
+  let models=board.models.filter(m=>
     (lbFilter==='全部'||(lbFilter==='闭源旗舰'&&m.license==='闭源')||(lbFilter==='开源权重'&&m.license==='开源')||(lbFilter==='国产模型'&&m.region==='国产'))
     &&(m.name+m.provider).toLowerCase().includes(lbQuery.toLowerCase()));
   const limit=full||lbExpanded?20:10;
   root.innerHTML='<div class="lb"><div class="lb-head"><div><h3>AI 大模型每周榜单 · TOP 20</h3>'
-   +'<p class="meta">最后更新：'+d.updatedAt+'（'+d.weekLabel+'）· 数据源：<a href="'+d.sourceUrl+'" target="_blank" rel="noopener" style="color:#9ecbff">'+d.sourceName+'</a> · '+d.updateCadence+'</p></div>'
+   +'<p class="meta">最后更新：'+d.updatedAt+'（'+d.weekLabel+'）· 数据源：<a href="'+board.sourceUrl+'" target="_blank" rel="noopener" style="color:#9ecbff">'+board.sourceName+'</a> · '+d.updateCadence+'</p></div>'
    +(full?'':'<a href="#/ai-ranking" style="color:#fff;font-weight:600">独立全屏视图 ↗</a>')+'</div>'
+   +'<div class="lb-controls"><button data-board="aa" class="'+(lbBoard==='aa'?'on':'')+'">综合能力榜 (Artificial Analysis)</button>'
+   +'<button data-board="arena" class="'+(lbBoard==='arena'?'on':'')+'">人类盲测榜 (Arena Text)</button></div>'
    +'<div class="lb-controls">'+['全部','闭源旗舰','开源权重','国产模型'].map(f=>'<button data-f="'+f+'" class="'+(f===lbFilter?'on':'')+'">'+f+'</button>').join('')
    +'<input id="lbSearch" placeholder="搜索模型或厂商..." value="'+lbQuery+'"></div>'
    +'<table><thead><tr><th>排名</th><th>周变动</th><th>模型 / 机构</th><th>综合分</th><th>特点</th></tr></thead><tbody>'
    +lbRows(models,limit)+'</tbody></table>'
    +(full?'':'<button class="lb-more" id="lbMore">'+(lbExpanded?'收起 ↑':'展开查看 11–20 名 ↓')+'</button>')+'</div>';
+  root.querySelectorAll('[data-board]').forEach(b=>b.onclick=()=>{lbBoard=b.dataset.board;renderLB(root,full);});
   root.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lbFilter=b.dataset.f;renderLB(root,full);});
   const inp=root.querySelector('#lbSearch');
   inp.oninput=()=>{lbQuery=inp.value;const pos=inp.selectionStart;renderLB(root,full).then(()=>{const n=root.querySelector('#lbSearch');n.focus();n.setSelectionRange(pos,pos);});};
@@ -1090,7 +1094,7 @@ route=function(){
 window.addEventListener('hashchange',route);
 /* 命令面板入口 */
 PALETTE_ITEMS.unshift({g:'快速跳转',t:'AI 大模型 Top 20 榜单',s:'榜单',go:()=>location.hash='#/ai-ranking'});
-loadLB().then(d=>{d.models.slice(0,5).forEach(m=>PALETTE_ITEMS.push({g:'文章检索',t:m.name,s:'榜单第 '+m.rank+' 名',go:()=>location.hash='#/ai-ranking'}));});
+loadLB().then(d=>{(d.boards?d.boards.aa.models:d.models).slice(0,5).forEach(m=>PALETTE_ITEMS.push({g:'文章检索',t:m.name,s:'榜单第 '+m.rank+' 名',go:()=>location.hash='#/ai-ranking'}));});
 
 /**
  * Minified by jsDelivr using Terser v5.37.0.
@@ -1236,7 +1240,7 @@ PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.op
 setTimeout(()=>{loadLB().then(d=>{
   const lb=document.querySelector('.lb');if(!lb)return;
   const b=document.createElement('button');b.className='btn ghost';b.textContent='生成分享图';b.style.marginTop='16px';
-  b.onclick=()=>makePoster({tag:'AI 大模型 Top 20',date:d.updatedAt,title:'本周大模型 Top 5',url:'https://hlgdw.pages.dev/#/ai-ranking',top5:d.models.slice(0,5)});
+  b.onclick=()=>makePoster({tag:'AI 大模型 Top 20',date:d.updatedAt,title:'本周大模型 Top 5 · '+(lbBoard==='aa'?'综合能力榜':'人类盲测榜'),url:'https://hlgdw.pages.dev/#/ai-ranking',top5:(d.boards?d.boards[lbBoard].models:d.models).slice(0,5)});
   lb.appendChild(b);});},1500);
 
 
