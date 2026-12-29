@@ -1829,11 +1829,11 @@ async function aiPage(){
  const d=await(await fetch('/data/llm-top20.json')).json();
  let board='aa',filter='全部',expanded=false;
  function rows(){let m=d.boards[board].models;
-  if(filter==='国产模型')m=m.filter(x=>x.domestic);
-  if(filter==='开源权重')m=m.filter(x=>x.open);
-  if(filter==='闭源旗舰')m=m.filter(x=>!x.open);
+  if(filter==='国产模型')m=m.filter(x=>x.region==='国产');
+  if(filter==='开源权重')m=m.filter(x=>x.license==='开源');
+  if(filter==='闭源旗舰')m=m.filter(x=>x.license!=='开源');
   const show=expanded?m:m.slice(0,10);
-  return show.map(x=>`<div class="row2" style="display:flex;justify-content:space-between"><span>${String(x.rank).padStart(2,'0')} <b>${x.name}</b> <span style="color:#71717a">${x.provider}${x.domestic?' · 国产':''}${x.open?' · 开源':''}</span> ${x.delta||''}</span><span style="font-variant-numeric:tabular-nums">${x.score}</span></div>`).join('');}
+  return show.map(x=>`<div class="row2" style="display:flex;justify-content:space-between"><span>${String(x.rank).padStart(2,'0')} <b>${x.name}</b> <span style="color:#71717a">${x.provider}${x.region==='国产'?' · 国产':''}${x.license==='开源'?' · 开源':''}</span> ${x.delta||''}</span><span style="font-variant-numeric:tabular-nums">${x.score}</span></div>`).join('');}
  function draw(){page.innerHTML=`<p class="eyebrow2" style="color:#3b82f6">AI Lab & Benchmarks</p><h1>AI 实验室</h1>
  <p style="color:#a1a1aa">当智能变得便宜，理解世界的人会走得更远。每周追踪模型硬实力与真实工作流。</p>
  <div style="margin:20px 0;display:flex;gap:10px;flex-wrap:wrap">
@@ -1854,7 +1854,7 @@ async function aiPage(){
 }
 async function notesPage(){
  const d=await(await fetch('/data/field-notes.json')).json();
- const items=d.items||d;
+ const items=d.notes||d.items||d;
  page.innerHTML=`<p class="eyebrow2">Field Notes</p><h1>AI 工具与免费云 · 真实踩坑档案</h1>
  <p style="color:#a1a1aa;margin-bottom:24px">共收录 ${items.length} 项</p>
  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px">
