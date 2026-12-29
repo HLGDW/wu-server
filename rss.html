@@ -5,7 +5,7 @@
 .wrap{max-width:760px;margin:0 auto;padding:24px 18px 64px}
 .card{background:#111114;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:24px;margin:16px 0}
 p{color:#8e8e98;line-height:1.8}.copy{display:flex;gap:10px;margin-top:16px}
-input{flex:1;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;font-family:monospace}
+input{flex:1;min-width:0;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;font-family:monospace}
 button{background:#f5f5f7;color:#0a0a0a;border:0;border-radius:999px;padding:0 20px;font-weight:600;cursor:pointer}
 a{color:#f5f5f7}</style></head><body><div class="bar"></div><div class="wrap">
 <p><a href="/#/home"><img src="/assets/hlgdw-logo-transparent.png" style="height:26px"></a></p>
@@ -13,14 +13,38 @@ a{color:#f5f5f7}</style></head><body><div class="bar"></div><div class="wrap">
 <h1>HLGDW 每周发布</h1>
 <p>这是一个标准 RSS 2.0 订阅源。复制下方地址并粘贴到 Follow、Reeder、NetNewsWire、Feedly 或 Inoreader 等阅读器中，即可第一时间收到每周更新。</p>
 <div class="copy"><input id="u" readonly value="https://hlgdw.pages.dev/rss.xml">
-<button onclick="navigator.clipboard.writeText(document.getElementById('u').value);this.textContent='已复制 ✓';setTimeout(()=>this.textContent='复制订阅链接',2000)">复制订阅链接</button></div></div>
-<div id="list"></div></div>
+<button onclick="const u=document.getElementById('u');Promise.resolve().then(()=>navigator.clipboard.writeText(u.value)).then(()=>this.textContent='已复制 ✓').catch(()=>{u.select();this.textContent='请手动复制'}).finally(()=>setTimeout(()=>this.textContent='复制订阅链接',2500))">复制订阅链接</button></div></div>
+<div id="list" role="status">正在读取订阅内容…</div></div>
 <script>
-fetch('/rss.xml').then(r=>r.text()).then(t=>{
- const d=new DOMParser().parseFromString(t,'text/xml');
- document.getElementById('list').innerHTML=[...d.querySelectorAll('item')].map(i=>
- `<div class="card"><p style="font-size:12px;color:#71717a">${i.querySelector('category')?.textContent||''} · ${i.querySelector('pubDate')?.textContent||''}</p>
- <a href="${i.querySelector('link').textContent}" style="font-size:18px;font-weight:600;text-decoration:none">${i.querySelector('title').textContent}</a>
- <p>${i.querySelector('description')?.textContent||''}</p></div>`).join('');
-});
+const list=document.getElementById('list');
+async function loadFeed(){
+ try{
+  const response=await fetch('/rss.xml');
+  if(!response.ok)throw new Error('RSS');
+  const feed=new DOMParser().parseFromString(await response.text(),'application/xml');
+  const items=feed.querySelectorAll('item');
+  if(!items.length)throw new Error('RSS');
+  list.replaceChildren();
+  for(const item of items){
+   const text=tag=>item.querySelector(tag)?.textContent||'';
+   const card=document.createElement('div');
+   card.className='card';
+   const meta=document.createElement('p');
+   meta.style.cssText='font-size:12px;color:#71717a';
+   meta.textContent=text('category')+' · '+text('pubDate');
+   const link=document.createElement('a');
+   link.href=text('link');
+   link.textContent=text('title');
+   link.style.cssText='font-size:18px;font-weight:600;text-decoration:none';
+   const desc=document.createElement('p');
+   desc.textContent=text('description');
+   card.append(meta,link,desc);
+   list.append(card);
+  }
+ }catch{
+  list.innerHTML='<p>暂时无法读取订阅内容。<a href="/rss.xml">打开 RSS 原文</a> · <button>重试</button></p>';
+  list.querySelector('button').onclick=loadFeed;
+ }
+}
+loadFeed();
 </script></body></html>

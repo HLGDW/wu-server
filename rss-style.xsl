@@ -16,7 +16,7 @@ body{background:#0a0a0a;color:#f5f5f7;font-family:-apple-system,"PingFang SC","M
 .eyebrow{color:#71717a;font-size:12px;letter-spacing:.14em}
 h1{font-size:30px;margin:10px 0}p{color:#8e8e98;line-height:1.8}
 .copy{display:flex;gap:10px;margin-top:16px}
-input{flex:1;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;font-family:monospace}
+input{flex:1;min-width:0;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;font-family:monospace}
 button{background:#f5f5f7;color:#0a0a0a;border:0;border-radius:999px;padding:0 20px;font-weight:600;cursor:pointer}
 .item a{color:#f5f5f7;text-decoration:none;font-size:18px;font-weight:600}
 .meta{color:#71717a;font-size:12px;margin-bottom:8px}
@@ -27,7 +27,7 @@ button{background:#f5f5f7;color:#0a0a0a;border:0;border-radius:999px;padding:0 2
 <h1><xsl:value-of select="/rss/channel/title"/></h1>
 <p>这是一个标准 RSS 2.0 订阅源。复制下方地址并粘贴到 Follow、Reeder、NetNewsWire、Feedly 或 Inoreader 等阅读器中，即可第一时间收到每周更新。</p>
 <div class="copy"><input id="u" readonly="readonly" value="https://hlgdw.pages.dev/rss.xml"/>
-<button onclick="navigator.clipboard.writeText(document.getElementById('u').value);this.textContent='已复制 ✓';setTimeout(()=>this.textContent='复制订阅链接',2000)">复制订阅链接</button></div></div>
+<button onclick="const u=document.getElementById('u');Promise.resolve().then(()=>navigator.clipboard.writeText(u.value)).then(()=>this.textContent='已复制 ✓').catch(()=>{u.select();this.textContent='请手动复制'}).finally(()=>setTimeout(()=>this.textContent='复制订阅链接',2500))">复制订阅链接</button></div></div>
 <xsl:for-each select="/rss/channel/item">
 <div class="card item"><p class="meta"><xsl:value-of select="category"/> · <xsl:value-of select="pubDate"/></p>
 <a><xsl:attribute name="href"><xsl:value-of select="link"/></xsl:attribute><xsl:value-of select="title"/></a>
