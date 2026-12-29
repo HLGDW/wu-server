@@ -492,7 +492,7 @@ footer{scroll-snap-align:end}
       <p class="hero-tag reveal d1">从跑道，到科技。<span>保持视野，持续向前。</span></p>
       <div class="cta-row reveal d2" style="margin:36px 0 0">
         <a class="btn solid" href="#/weekly">看本周发布</a>
-        <a class="btn ghost" href="#/contact">加入我们</a>
+        <a class="btn ghost" href="#/join">加入我们</a>
       </div>
     </div>
     <div class="dots" id="dots"></div>
@@ -773,7 +773,7 @@ slides.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('
 const dots=[...dotsBox.children];
 function go(i,manual){cur=(i+slides.length)%slides.length;
   slides.forEach((el,j)=>el.classList.toggle('on',j===cur));
-  dots.forEach((el,j)=>el.classList.toggle('on',j===cur));
+  dots.forEach((el,j)=>{el.classList.toggle('on',j===cur);el.setAttribute('aria-pressed',String(j===cur));});
   if(manual){clearInterval(timer);timer=setInterval(()=>go(cur+1),4500);}}
 go(0);timer=setInterval(()=>go(cur+1),4500);
 let tx=null;
@@ -1652,19 +1652,27 @@ wrap.innerHTML=`
 </div></div></section>
 <section class="gal"><p class="eyebrow">Weekly & Archive</p><h2>本周精选与档案</h2>
 <div class="wgrid"><a href="${leadPick.h}" style="cursor:pointer;text-decoration:none;display:block"><img src="${leadPick.img}" alt=""><h3>${leadPick.t}</h3><p>每周第一期 · 田径新闻周报</p></a>
-<div class="mini">${miniPicks.map(m=>`<a href="${m.h}" style="cursor:pointer;text-decoration:none;display:block"><img src="${m.img}" alt=""><h3>${m.t}</h3><p>${m.tag}</p></a>`).join('')}</div></div></div></section>
+<div class="mini">${miniPicks.map(m=>`<a href="${m.h}" style="cursor:pointer;text-decoration:none;display:block"><img src="${m.img}" alt=""><h3>${m.t}</h3><p>${m.tag}</p></a>`).join('')}</div></div></section>
 <section class="gal"><p class="eyebrow">HLGDW</p><h2>五个字母，两层含义</h2>
-<div class="matrix">${[['H','Horizon 视野','何'],['L','Logic 逻辑','刘'],['G','Growth 生长','郭'],['D','Drive 驱动','戴'],['W','World 世界','吴']].map(([l,e,s])=>`<div data-surname="${s}"><b>${l}</b><span>${e}</span></div>`).join('')}</div>
-<p id="matrixNote" style="text-align:center;color:#555;margin-top:24px">点击任意字母，看它背后的故事。</p></section>`;
+<div class="matrix">${[['H','Horizon 视野','何'],['L','Logic 逻辑','刘'],['G','Growth 生长','郭'],['D','Drive 驱动','戴'],['W','World 世界','吴']].map(([l,e,s])=>`<div data-surname="${s}" role="button" tabindex="0"><b>${l}</b><span>${e}</span></div>`).join('')}</div>
+<p id="matrixNote" role="status" style="text-align:center;color:#a1a1aa;margin-top:24px">点击任意字母，看它背后的故事。</p></section>`;
 home.after(wrap);
 let idx=0;const track=document.getElementById('carTrack');
-function placeCarousel(){const active=track.children[idx];if(!active)return;const target=active.offsetLeft+active.offsetWidth/2-track.parentElement.clientWidth/2;track.style.transform='translateX('+(-target)+'px)';}
+function placeCarousel(){const active=track.children[idx];if(!active||!track.clientWidth)return;const target=active.offsetLeft+active.offsetWidth/2-track.parentElement.clientWidth/2;track.style.transform='translateX('+(-target)+'px)';}
 function go(d){idx=(idx+d+items.length)%items.length;placeCarousel();}
-go(0);addEventListener('resize',placeCarousel);addEventListener('load',placeCarousel);setTimeout(placeCarousel,500);setTimeout(placeCarousel,1200);
+go(0);new ResizeObserver(placeCarousel).observe(track);
+document.getElementById('carPrev').setAttribute('aria-label','上一条推荐');
+document.getElementById('carNext').setAttribute('aria-label','下一条推荐');
 document.getElementById('carPrev').onclick=()=>go(-1);
 document.getElementById('carNext').onclick=()=>go(1);
-wrap.querySelectorAll('[data-news]').forEach(e=>e.onclick=()=>{location.hash='#/news/'+e.dataset.news;});
-wrap.querySelectorAll('[data-weekly]').forEach(e=>e.onclick=()=>{location.hash='#/weekly/w1';});
+wrap.querySelectorAll('[data-news]').forEach(e=>{
+ e.setAttribute('role','link');e.tabIndex=0;
+ e.onclick=()=>{location.hash='#/news/'+e.dataset.news;};
+ e.onfocus=()=>{idx=Number(e.dataset.news);placeCarousel();};
+});
+wrap.querySelectorAll('[data-surname],[data-news]').forEach(e=>e.onkeydown=event=>{
+ if(event.key==='Enter'||event.key===' '){event.preventDefault();e.click();}
+});
 wrap.querySelectorAll('[data-surname]').forEach(e=>e.onclick=()=>{
  document.getElementById('matrixNote').textContent='源自「'+e.dataset.surname+'」· 五位最好朋友的姓氏，何 · 刘 · 郭 · 戴 · 吴，伙伴伴随前行。';});
 })();
@@ -1699,7 +1707,8 @@ const wkSec=[...document.querySelectorAll('.gal')].find(s=>s.textContent.include
 if(wkSec){const bar=document.createElement('div');bar.className='issue-bar';
 bar.innerHTML='<button class="on">第一期 · 本期</button><button id="issue2">第二期 · 下期投票中</button><button id="issueAll">往期全部</button>';
 wkSec.querySelector('h2').after(bar);
-bar.querySelector('#issue2').onclick=()=>{location.hash='#/weekly';};
+bar.querySelector('.on').onclick=()=>navigateTo('#/weekly/w1');
+bar.querySelector('#issue2').onclick=()=>navigateTo('#/poll');
 bar.querySelector('#issueAll').onclick=()=>{location.hash='#/weekly';};}
 })();
 </script><script>(function(){const css=document.createElement('style');css.textContent=`
@@ -1756,7 +1765,7 @@ nav.innerHTML=`<a class="brand" href="#/home"><img src="/assets/hlgdw-logo-trans
 document.body.prepend(nav);
 document.getElementById('gK').onclick=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',metaKey:true,bubbles:true}));
 let page=document.createElement('div');page.id='page';document.body.appendChild(page);
-const topBtn=document.createElement('button');topBtn.id='topBtn';topBtn.textContent='↑';topBtn.onclick=()=>scrollTo({top:0,behavior:'smooth'});document.body.appendChild(topBtn);
+const topBtn=document.createElement('button');topBtn.id='topBtn';topBtn.textContent='↑';topBtn.onclick=()=>scrollTo({top:0,behavior:reduced?'instant':'smooth'});document.body.appendChild(topBtn);
 const legacyBackTop=document.getElementById('backTop');if(legacyBackTop)legacyBackTop.style.display='none';
 addEventListener('scroll',()=>{nav.classList.toggle('solid',scrollY>32||location.hash!=='#/home'&&location.hash!=='#home'&&location.hash!=='');
 topBtn.classList.toggle('show',scrollY>600);});
@@ -1907,24 +1916,6 @@ function mark(){const cards=[...document.querySelectorAll('.car-card')];if(!card
  cards.forEach(c=>{const r=c.getBoundingClientRect();const d=Math.abs(r.left+r.width/2-cx);if(d<bd){bd=d;best=c;}});
  cards.forEach(c=>c.classList.toggle('is-active',c===best));}
 mark();setInterval(mark,600);addEventListener('resize',mark);
-})();
-</script><script>(function(){
-const imgs=['/hero-stadium.jpg','/hero-start.jpg','/hero-city.jpg','/hero-ai.jpg'];
-const hero=document.querySelector('.hero,.gal-hero,section');
-if(hero){
- const layer=document.createElement('div');
- layer.style.cssText='position:absolute;inset:0;z-index:0;overflow:hidden';
- imgs.forEach((src,i)=>{const im=document.createElement('img');im.src=src;
-  im.style.cssText=`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:${i?0:.85};transition:opacity 1.2s ease-in-out`;
-  layer.appendChild(im);});
- const fade=document.createElement('div');
- fade.style.cssText='position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.35),transparent 40%,#0a0a0a)';
- layer.appendChild(fade);
- hero.style.position='relative';hero.prepend(layer);
- [...hero.children].forEach((c,i)=>{if(i>0){c.style.position='relative';c.style.zIndex=2;}});
- let cur=0;setInterval(()=>{const els=layer.querySelectorAll('img');
-  els[cur].style.opacity=0;cur=(cur+1)%imgs.length;els[cur].style.opacity=.85;},5500);
-}
 })();
 </script><script>(function(){
 const page=document.getElementById('page');if(!page)return;
@@ -2152,7 +2143,36 @@ const dr=document.getElementById('drawer');
 if(dr)new MutationObserver(()=>{document.body.style.overflow=dr.classList.contains('open')?'hidden':'';})
  .observe(dr,{attributes:true,attributeFilter:['class']});
 })();</script><style id="hlgdw-ui-fix">
-.hero-tag{text-shadow:0 2px 14px rgba(0,0,0,.78)}
+#home{overflow:hidden;isolation:isolate}
+#home .carousel{z-index:0}
+#home .hero-center{position:relative;z-index:2;max-width:100%;padding-inline:16px}
+#home .hero-tag{color:#f5f5f7!important;text-shadow:0 2px 14px rgba(0,0,0,.78)}
+#home .cta-row{justify-content:center}
+#home .dots{max-width:90vw}
+#home .dots button{width:clamp(22px,7vw,34px);height:25px;border-block:10px solid transparent;background-clip:content-box}
+#home .dots button.on{background-color:#fff}
+#page .card2,#page .two>*,#page .two-eq>*,.fn-card,.disc-card{min-width:0;overflow-wrap:anywhere}
+#page #cform{border:0;background:transparent;padding:0;gap:6px}
+#page #copyMail{padding:8px 12px;color:#f5f5f7;background:#202024;border:1px solid var(--line);cursor:pointer}
+@media(max-width:768px){
+ #home .hero-tag span{display:block;margin-top:6px}
+ #home .cta-row{gap:10px}
+ #home .cta-row a{padding-inline:18px}
+ .gal .matrix{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding-inline:0;gap:5px!important}
+ .gal .matrix div{min-width:0;padding:14px 0!important}
+ .gal .matrix div span{white-space:normal;display:block;font-size:clamp(10px,2.8vw,13px);line-height:1.6;color:#b6b6be}
+ .gal .matrix div b{font-size:clamp(24px,7.5vw,34px)}
+ .gal .matrix div span{word-spacing:4em}
+ .gal .wgrid{grid-template-columns:1fr;gap:18px}
+ #page .card2{padding:20px}
+ #page .fn-spec{grid-template-columns:74px 1fr;gap:6px}
+ #page .lb-controls button{max-width:100%;white-space:normal}
+ .disc-form{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ #home .slide img,#home .hero-logo{animation:none!important}
+ #home .slide,.car-track,.car-card{transition:none!important}
+}
 .issue-bar{flex-wrap:wrap}
 .issue-bar button{white-space:nowrap}
 @media(max-width:768px){.issue-bar{gap:6px}.issue-bar button{padding:8px 11px!important;font-size:12.5px!important}}
