@@ -5,7 +5,7 @@ import json, urllib.request, pathlib, datetime, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "llm-top20.json"
 URL = ("https://datasets-server.huggingface.co/rows?dataset=lmarena-ai/leaderboard-dataset"
-       "&config=text&split=latest&offset=0&length=20")
+       "&config=text_style_control&split=latest&offset=0&length=20")
 PROVIDERS = {"openai":("OpenAI","海外","https://openai.com"),"google":("Google","海外","https://deepmind.google"),
  "anthropic":("Anthropic","海外","https://www.anthropic.com"),"meta":("Meta","海外","https://www.meta.com"),
  "xiaomi":("小米 MiMo","国产","https://www.mi.com"),"alibaba":("阿里通义","国产","https://tongyi.aliyun.com"),
@@ -41,7 +41,7 @@ def main():
             "officialUrl": url})
     data = {"updatedAt": today.isoformat(),
             "weekLabel": f"{today.year}年第{today.isocalendar()[1]}周",
-            "sourceName": "LMArena Leaderboard (Text Overall)",
+            "sourceName": "LMArena Leaderboard (Text, Style-Controlled)",
             "sourceUrl": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
             "updateCadence": "每周一自动更新", "models": models}
     OUT.parent.mkdir(exist_ok=True)
