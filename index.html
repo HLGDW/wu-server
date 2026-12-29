@@ -2262,6 +2262,12 @@ const css=document.createElement('style');css.textContent=`
  #page .lb-controls button{max-width:100%;white-space:normal}
  .disc-form{padding:16px}
 }
+@media(orientation:landscape) and (max-height:560px){
+ #home{padding-block:76px 72px}
+ #home .hero-logo{width:auto;max-height:clamp(64px,100svh - 272px,224px);margin:0 0 12px}
+ #home .hero-tag span{display:inline}
+ #home .cta-row{margin-top:16px!important;transform:none;transition-property:opacity}
+}
 @media(prefers-reduced-motion:reduce){
  #home .slide img,#home .hero-logo{animation:none!important}
  #home .slide,.car-track,.car-card{transition:none!important}
