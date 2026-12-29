@@ -2044,25 +2044,46 @@ async function weeklyPage(page){
  mountDiscussion(page.querySelector('#discuss'));
 }
 async function storePage(page){
- const s=await(await fetch('/data/store.json')).json();
- const l=await(await fetch('/data/labs.json')).json();
+ const [s,l]=await Promise.all(['store','labs'].map(async name=>{
+   const response=await fetch('/data/'+name+'.json');
+   if(!response.ok)throw new Error('暂时无法读取好物与实验室');
+   return response.json();
+ }));
  page.innerHTML=`<p class="eyebrow2" style="color:#14b8a6">Store & Labs</p><h1>灵感好物与未来实验室</h1>
  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;margin-top:28px">
  ${s.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
  <p style="color:#71717a;font-size:12px">${i.price}</p>
  <button style="${ghost};margin-top:14px" data-intent="${i.id}">登记意向</button></div>`).join('')}
- ${l.items.map(i=>{const on=localStorage.getItem("lab-"+i.name);const votes=i.votes||0;return `<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
+ ${l.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
  <p style="color:#71717a;font-size:12px">${i.status}</p>
- <button style="${ghost};margin-top:14px" data-lab="${i.name}" data-lab-votes="${votes}">${on?'已催更 ✓ · '+(votes+1):'+1 催更 · '+votes}</button></div>`;}).join('')}</div>`;
+ <button style="${ghost};margin-top:14px" data-lab="${esc(i.name)}" data-lab-votes="${i.votes||0}"></button>
+ <p style="margin-top:8px;font-size:12px;color:#a1a1aa" role="status">催更记录保存在此浏览器</p></div>`).join('')}</div>`;
  page.classList.add('show');
  page.querySelectorAll('[data-intent]').forEach(b=>b.onclick=()=>{
    const item=s.items.find(i=>i.id===b.dataset.intent);
    openContact('项目合作',item.cta+'：'+item.name);
  });
- page.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{
-  const k='lab-'+b.dataset.lab;const base=+(b.dataset.labVotes||0);const on=localStorage.getItem(k);
-  if(on){localStorage.removeItem(k);b.textContent='+1 催更 · '+base;}
-  else{localStorage.setItem(k,'1');b.textContent='已催更 ✓ · '+(base+1);}
+ page.querySelectorAll('[data-lab]').forEach(b=>{
+   const key='lab-'+b.dataset.lab,base=Number(b.dataset.labVotes);
+   const status=b.nextElementSibling;
+   function paint(on){
+     b.setAttribute('aria-pressed',String(on));
+     b.textContent=on?'已催更 ✓ · '+(base+1):'+1 催更 · '+base;
+   }
+   function unavailable(){
+     b.disabled=true;
+     status.textContent='此浏览器无法保存催更记录。';
+   }
+   try{paint(localStorage.getItem(key)==='1');}
+   catch{paint(false);unavailable();}
+   b.onclick=()=>{
+     const on=b.getAttribute('aria-pressed')==='true';
+     try{
+       if(on)localStorage.removeItem(key);
+       else localStorage.setItem(key,'1');
+       paint(!on);
+     }catch{unavailable();}
+   };
  });
 }
 pageRenderers['#/weekly']=weeklyPage;
