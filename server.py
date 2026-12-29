@@ -75,6 +75,7 @@ STATIC_FILES = {
     "/rss.xml": ("rss.xml", "application/rss+xml; charset=utf-8"),
     "/data/field-notes.json": ("data/field-notes.json", "application/json; charset=utf-8"),
     "/data/discussions.json": ("data/discussions.json", "application/json; charset=utf-8"),
+    "/assets/hlgdw-logo-transparent.png": ("assets/hlgdw-logo-transparent.png", "image/png"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
     "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),

@@ -411,6 +411,15 @@ header *{flex-shrink:0}
 .rss-pill{display:inline-block;padding:10px 22px;border-radius:999px;border:1px solid var(--border);color:#fff;text-decoration:none;font-weight:600;margin:14px 0}
 .v-强烈推荐{color:#3ddc84}.v-按需慎用{color:#ffb300}.v-直接劝退{color:#ff6b6b}
 
+
+/* ===== Logo 无缝融合 ===== */
+header img,.hero-logo,footer img{background:transparent!important;border:0!important;box-shadow:none!important}
+.hero-logo{filter:drop-shadow(0 10px 28px rgba(0,0,0,.55))}
+.btn.primary{background:#fff;color:#111;font-weight:700}
+.btn.ghost{background:rgba(10,10,10,.58);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.35);color:#fff}
+#story h2{text-wrap:balance}
+@media(max-width:640px){#story h2{font-size:clamp(30px,9vw,44px)}}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -435,7 +444,7 @@ footer{scroll-snap-align:end}
 <body>
 <header>
   <a class="brand" href="#home" aria-label="HLGDW 首页">
-<img src="/logo.png" alt="HLGDW"><small>个人工作室</small>
+<img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW"><small>个人工作室</small>
   </a>
   <nav id="nav">
     <a href="#home">首页</a><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#weekly">每周发布</a><a href="#join">加入我们</a><a href="#contact">联系反馈</a>
@@ -476,7 +485,7 @@ footer{scroll-snap-align:end}
       
     </div>
     <div class="hero-center">
-      <img class="hero-logo reveal" src="/logo.png" alt="HLGDW 五色丝带标志">
+      <img class="hero-logo reveal" src="/assets/hlgdw-logo-transparent.png" alt="HLGDW 五色丝带标志">
       <p class="hero-tag reveal d1">从跑道，到科技。<span>保持视野，持续向前。</span></p>
       <div class="cta-row reveal d2" style="margin:36px 0 0">
         <a class="btn solid" href="#weekly">看本周发布</a>
@@ -631,7 +640,7 @@ footer{scroll-snap-align:end}
       </section>
 </main>
 <footer class="site-footer">
-  <div><img src="/logo.png" alt="HLGDW" style="height:38px;margin-bottom:16px"><p>从跑道，到科技。<br>五个人，一起向前。</p><p style="margin-top:14px">© 2026 HLGDW</p></div>
+  <div><img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" style="height:38px;margin-bottom:16px"><p>从跑道，到科技。<br>五个人，一起向前。</p><p style="margin-top:14px">© 2026 HLGDW</p></div>
   <div><h4>栏目</h4><a href="#story">故事</a><a href="#track">田径</a><a href="#ai">AI</a><a href="#join">加入我们</a></div>
   <div><h4>最新一期</h4><a href="#/weekly/w1">田径新闻周报</a><a href="#/weekly/w2">AI 使用技巧</a><a href="#/weekly/w3">AI 圈动态</a></div>
   <div><h4>联系</h4><a href="mailto:2899265225@qq.com">2899265225@qq.com</a><a href="https://github.com/HLGDW" target="_blank" rel="noopener">GitHub</a><a href="#contact">留言反馈</a></div>
@@ -1071,7 +1080,7 @@ async function renderLB(root,full){
    +'<table><thead><tr><th>排名</th><th>周变动</th><th>模型 / 机构</th><th>综合分</th><th>特点</th></tr></thead><tbody>'
    +lbRows(models,limit)+'</tbody></table>'
    +(full?'':'<button class="lb-more" id="lbMore">'+(lbExpanded?'收起 ↑':'展开查看 11–20 名 ↓')+'</button>')+'</div>';
-  root.querySelectorAll('[data-board]').forEach(b=>b.onclick=()=>{lbBoard=b.dataset.board;renderLB(root,full);});
+  root.querySelectorAll('[data-board]').forEach(b=>b.onclick=()=>{lbBoard=b.dataset.board;lbFilter='全部';lbQuery='';renderLB(root,full);});
   root.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{lbFilter=b.dataset.f;renderLB(root,full);});
   const inp=root.querySelector('#lbSearch');
   inp.oninput=()=>{lbQuery=inp.value;const pos=inp.selectionStart;renderLB(root,full).then(()=>{const n=root.querySelector('#lbSearch');n.focus();n.setSelectionRange(pos,pos);});};
@@ -1142,7 +1151,7 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
     x.moveTo(-50,1150+i*46);x.bezierCurveTo(320,980+i*46,720,1300+i*46,1130,1080+i*46);x.stroke();});
   x.globalAlpha=1;
   /* Logo */
-  try{const img=new Image();img.src='/logo.png';await img.decode();
+  try{const img=new Image();img.src='/assets/hlgdw-logo-transparent.png';await img.decode();
     x.drawImage(img,84,104,300,105);}catch(e){}
   x.fillStyle='#a1a1a6';x.font='600 30px sans-serif';
   x.fillText('个人工作室',410,168);
