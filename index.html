@@ -1901,5 +1901,68 @@ async function render3(){
 addEventListener('hashchange',()=>setTimeout(render3,60));
 setTimeout(render3,60);
 })();
+</script><script>(function(){
+const page=document.getElementById('page');if(!page)return;
+const ghost='background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#e4e4e7;border-radius:999px;padding:8px 16px;cursor:pointer';
+// 阅读进度条
+const bar=document.createElement('div');
+bar.style.cssText='position:fixed;top:64px;left:0;height:2px;z-index:1001;width:0;background:linear-gradient(90deg,#ef4444,#f97316,#eab308,#14b8a6,#3b82f6)';
+document.body.appendChild(bar);
+addEventListener('scroll',()=>{const h=document.documentElement;
+ bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight||1)*100)+'%';});
+async function weeklyPage(){
+ const arts=typeof ARTICLES!=='undefined'?Object.entries(ARTICLES):[];
+ page.innerHTML=`<p class="eyebrow2" style="color:#eab308">Weekly Release</p><h1>每周发布</h1>
+ <p style="color:#a1a1aa">每周一期：田径焦点战报、AI 实战技巧与模型动态。</p>
+ <div style="margin:20px 0"><a href="/rss.xml" style="${ghost};text-decoration:none">RSS 订阅 ↗</a></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px">
+ ${arts.map(([k,a])=>`<a href="#/weekly/${k}" style="text-decoration:none;color:#f5f5f7"><div class="card2" style="padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column">
+ <img src="${a.img||'/hero-stadium.jpg'}" style="width:100%;aspect-ratio:16/9;object-fit:cover">
+ <div style="padding:20px;display:flex;flex-direction:column;flex:1"><b>${a.title}</b>
+ <p style="color:#a1a1aa;font-size:13px;line-height:1.7;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${a.lead||''}</p>
+ <div style="margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between"><span style="color:#71717a;font-size:12px">2026-12-28 · 第一期</span><span>阅读全文 →</span></div>
+ </div></div></a>`).join('')}</div>
+ <div class="card2" style="margin-top:64px"><h2>第二期，你最想先看哪一篇？</h2><div id="pollBox" style="margin-top:16px"></div></div>`;
+ page.classList.add('show');
+ const opts=['田径冬训观察：塞维尔、汤普森与布森备战 2027','AI Agent 实测','学生党免费云与 AI 工具','其他选题'];
+ const box=document.getElementById('pollBox');
+ try{const d=await(await fetch('/api/poll')).json();const counts=d.counts||[0,0,0,0];
+  const total=Math.max(1,counts.reduce((a,b)=>a+b,0));
+  box.innerHTML=opts.map((o,i)=>`<button data-i="${i}" style="display:block;width:100%;text-align:left;margin:8px 0;${ghost};border-radius:10px;padding:12px 16px">${o} · ${Math.round(counts[i]/total*100)}%</button>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+   if(b.dataset.i==='3'){location.hash='#/contact';return;}
+   await fetch('/api/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({option:+b.dataset.i})});
+   weeklyPage();});
+ }catch(e){box.innerHTML=opts.map(o=>`<p style="margin:8px 0;color:#a1a1aa">${o}</p>`).join('');}
+}
+async function storePage(){
+ const s=await(await fetch('/data/store.json')).json();
+ const l=await(await fetch('/data/labs.json')).json();
+ page.innerHTML=`<p class="eyebrow2" style="color:#14b8a6">Store & Labs</p><h1>灵感好物与未来实验室</h1>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;margin-top:28px">
+ ${s.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
+ <p style="color:#71717a;font-size:12px">${i.price}</p>
+ <button style="${ghost};margin-top:14px" onclick="location.hash='#/contact'">登记意向</button></div>`).join('')}
+ ${l.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
+ <p style="color:#71717a;font-size:12px">${i.status}</p>
+ <button style="${ghost};margin-top:14px" data-lab="${i.name}">+1 催更 · ${i.votes||0}</button></div>`).join('')}</div>`;
+ page.classList.add('show');
+ page.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{
+  const k='lab-'+b.dataset.lab;const on=localStorage.getItem(k);
+  b.textContent=on?b.textContent.replace('已催更','+1 催更'):'已催更 ✓';
+  on?localStorage.removeItem(k):localStorage.setItem(k,'1');});
+}
+async function render4(){
+ const h=location.hash;
+ if(!['#/weekly','#/store','#/labs'].includes(h))return;
+ const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}
+ document.body.style.overflow='';
+ document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
+ if(h==='#/weekly')await weeklyPage();else await storePage();
+ scrollTo(0,0);
+}
+addEventListener('hashchange',()=>setTimeout(render4,60));
+setTimeout(render4,60);
+})();
 </script></body>
 </html>
