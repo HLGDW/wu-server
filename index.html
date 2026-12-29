@@ -1664,5 +1664,92 @@ body{background:var(--bg1)!important}
 .gal h2{letter-spacing:-.02em}
 *{font-variant-numeric:tabular-nums}
 `;document.head.appendChild(css);})();
-</script><script>(function(){const c=document.createElement("style");c.textContent="header a.on,header a.active{background:#fff!important;color:#111!important}";document.head.appendChild(c);})();</script></body>
+</script><script>(function(){const c=document.createElement("style");c.textContent="header a.on,header a.active{background:#fff!important;color:#111!important}";document.head.appendChild(c);})();</script><script>(function(){
+const css=document.createElement('style');css.textContent=`
+header,.chapter-rail,#rail,.dot-rail{display:none!important}
+#gnav{position:fixed;top:0;left:0;right:0;height:64px;z-index:1000;display:flex;align-items:center;gap:28px;padding:0 clamp(20px,4vw,48px);transition:background .24s}
+#gnav.solid{background:rgba(12,12,15,.78);backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.08)}
+#gnav .brand{display:flex;align-items:center;gap:10px;color:#f5f5f7;text-decoration:none}
+#gnav .brand img{height:26px;background:transparent}
+#gnav .brand small{font-size:12px;color:#71717a;white-space:nowrap}
+#gnav nav{display:flex;gap:28px;margin:0 auto;position:relative}
+#gnav nav a{font-size:14px;color:#8e8e98;text-decoration:none;white-space:nowrap;padding:6px 0}
+#gnav nav a.on{color:#fff;font-weight:500}
+#gbar{position:absolute;bottom:0;height:2px;background:#fff;border-radius:2px;transition:all .3s cubic-bezier(.22,1,.36,1)}
+#gnav .right{display:flex;align-items:center;gap:12px;color:#71717a;font-size:12px}
+#gnav .kbd{height:32px;padding:0 10px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#f5f5f7;cursor:pointer}
+.dot{width:7px;height:7px;border-radius:50%;background:#30d158;display:inline-block}
+@media(max-width:820px){#gnav nav{gap:16px;overflow-x:auto}#gnav .brand small{display:none}}
+#page{max-width:1200px;margin:0 auto;padding:104px clamp(20px,4vw,48px) 96px;min-height:calc(100vh - 80px);display:none;color:#f5f5f7}
+#page.show{display:block;animation:pin .24s cubic-bezier(.22,1,.36,1)}
+@keyframes pin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#page h1{font-size:36px;margin:10px 0 14px}
+.eyebrow2{font-size:12px;letter-spacing:.12em;color:#71717a;text-transform:uppercase}
+.card2{background:#111114;border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:32px}
+.two{display:grid;grid-template-columns:5fr 7fr;gap:48px}.two-eq{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:820px){.two,.two-eq{grid-template-columns:1fr}}
+#page input,#page select,#page textarea{width:100%;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;margin:6px 0 16px}
+.btnw{height:44px;min-width:148px;background:#f5f5f7;color:#0a0a0a;border:0;border-radius:999px;font-weight:600;cursor:pointer;padding:0 24px}
+.qrwrap{background:#fff;padding:10px;border-radius:10px}.qrwrap img{width:100%;display:block}
+.row2{padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#topBtn{position:fixed;right:20px;bottom:20px;width:40px;height:40px;border-radius:50%;background:rgba(20,20,22,.85);color:#fff;border:1px solid rgba(255,255,255,.16);cursor:pointer;opacity:0;pointer-events:none;z-index:999}
+#topBtn.show{opacity:1;pointer-events:auto}
+`;
+document.head.appendChild(css);
+const nav=document.createElement('div');nav.id='gnav';
+nav.innerHTML=`<a class="brand" href="#/home"><img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW"><small>个人工作室</small></a>
+<nav>${[['首页','#/home'],['田径','#/track'],['AI','#/ai'],['每周发布','#/weekly'],['好物','#/store'],['联系反馈','#/contact']].map(([t,u])=>`<a href="${u}" data-r="${u}">${t}</a>`).join('')}<span id="gbar"></span></nav>
+<div class="right"><button class="kbd" id="gK">⌘K</button><span class="dot"></span>Singapore</div>`;
+document.body.prepend(nav);
+document.getElementById('gK').onclick=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',metaKey:true,bubbles:true}));
+const page=document.createElement('div');page.id='page';document.body.appendChild(page);
+const topBtn=document.createElement('button');topBtn.id='topBtn';topBtn.textContent='↑';topBtn.onclick=()=>scrollTo({top:0,behavior:'smooth'});document.body.appendChild(topBtn);
+addEventListener('scroll',()=>{nav.classList.toggle('solid',scrollY>32||location.hash!=='#/home'&&location.hash!=='#home'&&location.hash!=='');
+topBtn.classList.toggle('show',scrollY>600);});
+function contactHTML(){return `<div class="two"><div><p class="eyebrow2">Contact</p><h1>联系与反馈</h1>
+<p style="color:#a1a1aa;line-height:1.8">无论是文章建议、工具推荐、田径交流，还是商务与共创洽谈，都可以直接在这里留言。</p>
+<div class="card2" style="margin-top:24px;padding:20px">邮箱：2899265225@qq.com <button class="kbd" id="copyMail" style="margin-left:10px">复制</button></div>
+<div class="card2" style="margin-top:12px;padding:20px">GitHub：<a href="https://github.com/HLGDW" target="_blank" style="color:#fff">github.com/HLGDW ↗</a></div>
+<p style="margin-top:20px"><a href="#/sponsor" style="color:#a1a1aa">想支持工作室或了解商业赞助？前往赞助与合作 →</a></p></div>
+<div class="card2"><form id="cform"><label>称呼</label><input required><label>邮箱</label><input type="email" required>
+<label>类型</label><select id="ctype"><option>意见反馈</option><option>选题建议</option><option>工具投稿</option><option>加入共创</option><option>商业合作</option></select>
+<label>留言内容</label><textarea rows="6" required></textarea><button class="btnw">提交反馈</button><p id="cmsg" style="color:#30d158;margin-top:12px"></p></form></div></div>`;}
+function sponsorHTML(){return `<p class="eyebrow2">Support & Partnership</p><h1>赞助与合作</h1>
+<p style="color:#a1a1aa;margin-bottom:32px">独立运营，保持克制。你的支持将用于域名、云节点与每周深度评测。</p>
+<div class="two-eq"><div class="card2"><h2>支持工作室</h2><p style="color:#9a9aa6;margin:8px 0 20px">随心赞赏，感谢共建。</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+<div><div class="qrwrap"><img src="/assets/qr-wechat.png" alt="微信赞赏"></div><p style="text-align:center;color:#d4d4d8;margin-top:10px">微信赞赏</p></div>
+<div><div class="qrwrap"><img src="/assets/qr-alipay.png" alt="支付宝"></div><p style="text-align:center;color:#d4d4d8;margin-top:10px">支付宝</p></div></div></div>
+<div class="card2"><h2 style="color:#f5f5f7">赞助与商业合作</h2>
+<div class="row2">每周发布专栏赞助</div><div class="row2">AI 工具深度实测合作</div><div class="row2">联名共创与定制开发</div>
+<p style="color:#a1a1aa;margin:20px 0">坚持亲测原则，仅推荐真正好用的产品。</p>
+<button class="btnw" id="partnerGo">发起合作洽谈 →</button></div></div>`;}
+async function listHTML(kind){
+ if(kind==='store'){const d=await(await fetch('/data/store.json')).json();
+  return `<p class="eyebrow2">Store</p><h1>灵感好物</h1>`+d.items.map(i=>`<div class="row2"><b>${i.name}</b><p style="color:#a1a1aa;margin-top:6px">${i.desc} · ${i.price}</p></div>`).join('');}
+ if(kind==='track'){return `<p class="eyebrow2">Track & Field</p><h1>田径</h1>`+(typeof NEWS!=='undefined'?NEWS.map((a,i)=>`<div class="row2"><a href="#/news/${i}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join(''):'');}
+ if(kind==='weekly'){return `<p class="eyebrow2">Weekly</p><h1>每周发布 · 第一期</h1>`+(typeof ARTICLES!=='undefined'?Object.entries(ARTICLES).map(([k,a])=>`<div class="row2"><a href="#/weekly/${k}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join(''):'')+`<p style="color:#a1a1aa;margin-top:20px">第二期选题投票进行中，往期内容在此归档。</p>`;}
+ if(kind==='ai'){const d=await(await fetch('/data/llm-top20.json')).json();const m=d.boards.aa.models;
+  return `<p class="eyebrow2">AI Lab</p><h1>AI 大模型 Top 20 · 综合能力榜</h1>`+m.map(x=>`<div class="row2" style="display:flex;justify-content:space-between"><span>${x.rank}. <b>${x.name}</b> <span style="color:#71717a">${x.provider}</span></span><span>${x.score}</span></div>`).join('');}
+ return '';}
+const PAGES={'#/contact':()=>contactHTML(),'#/sponsor':()=>sponsorHTML(),'#/store':()=>listHTML('store'),'#/track':()=>listHTML('track'),'#/weekly':()=>listHTML('weekly'),'#/ai':()=>listHTML('ai')};
+async function render(){
+ const h=location.hash||'#/home';
+ if(h==='#/ai-ranking'){location.hash='#/ai';return;}
+ document.querySelectorAll('#gnav nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===h||(h==='#home'&&a.dataset.r==='#/home')));
+ const on=document.querySelector('#gnav nav a.on'),bar=document.getElementById('gbar');
+ if(on){bar.style.left=on.offsetLeft+'px';bar.style.width=on.offsetWidth+'px';bar.style.opacity=1;}else bar.style.opacity=0;
+ nav.classList.toggle('solid',scrollY>32||(h!=='#/home'&&h!=='#home'));
+ if(PAGES[h]){page.innerHTML=await PAGES[h]();page.classList.add('show');
+   document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
+   scrollTo(0,0);
+   const cm=document.getElementById('copyMail');if(cm)cm.onclick=()=>{navigator.clipboard.writeText('2899265225@qq.com');cm.textContent='已复制';};
+   const pg=document.getElementById('partnerGo');if(pg)pg.onclick=()=>{location.hash='#/contact';setTimeout(()=>{const s=document.getElementById('ctype');if(s)s.value='商业合作';},80);};
+   const cf=document.getElementById('cform');if(cf)cf.onsubmit=e=>{e.preventDefault();document.getElementById('cmsg').textContent='已收到，感谢留言。';};
+ }else{page.classList.remove('show');
+   document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='');}
+}
+addEventListener('hashchange',render);render();
+})();
+</script></body>
 </html>
