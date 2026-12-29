@@ -1485,7 +1485,7 @@ async function openEco(kind){
       <div class="eco-card liquid-glass"><span class="badge">个人共建者</span><h3>支持工作室</h3><div class="qr-frame">微信支付二维码<br><small>assets/qr-wechat.png 待上传</small></div><div class="qr-frame" style="margin-top:12px">支付宝二维码<br><small>assets/qr-alipay.png 待上传</small></div><p style="margin-top:14px">共建者致谢墙：${d.backers.length?d.backers.join('、'):'虚位以待，第一位共建者就是你。'}</p></div>
       <div class="eco-card liquid-glass"><span class="badge">品牌合作</span><h3>赞助与商业合作</h3><p>每周发布专栏赞助 · AI 工具深度实测合作 · 联名共创与定制开发。</p><p style="margin-top:10px">编辑独立：只推荐亲测好用的产品。</p><button class="vote-btn" id="partner-btn">发起合作洽谈 →</button></div>
     </div>`;}
-  openDetail({tag:'HLGDW ECOSYSTEM',title,img:'',cap:'',intro:'',body:html});
+  openDetail({tag:'HLGDW ECOSYSTEM',title,img:'',cap:'',intro:'',body:[html]});
   document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{localStorage.setItem('lab-'+b.dataset.lab,'1');openEco('labs');});
   document.querySelectorAll('[data-store]').forEach(b=>b.onclick=()=>{const[n,c]=b.dataset.store.split('|');prefill('项目合作',c+'：'+n);});
   const pb=document.getElementById('partner-btn');if(pb)pb.onclick=()=>prefill('项目合作','品牌赞助与商业合作洽谈：');
