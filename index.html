@@ -1622,5 +1622,39 @@ wrap.querySelectorAll('[data-weekly]').forEach(e=>e.onclick=()=>{location.hash='
 wrap.querySelectorAll('[data-surname]').forEach(e=>e.onclick=()=>{
  document.getElementById('matrixNote').textContent='源自「'+e.dataset.surname+'」· 五位最好朋友的姓氏，何 · 刘 · 郭 · 戴 · 吴，伙伴伴随前行。';});
 })();
+</script><script>(function(){
+// 图文对应修正
+if(typeof NEWS!=='undefined'){NEWS[3].img='/chen-yujie.jpg';NEWS[4].img='/yan-ziyi.jpg';}
+const css=document.createElement('style');css.textContent=`
+body{background:#0a0a0a!important;color:#f5f5f7!important}
+.gal{background:#0a0a0a!important;color:#f5f5f7!important}
+.gal h2,.tile b,.wgrid h3{color:#f5f5f7!important}
+.tile{background:#141414!important;color:#f5f5f7!important;border:1px solid #242424!important}
+.tile span,.wgrid p{color:#a1a1a6!important}.tile em{color:#fff!important}
+.tile img{width:100%;height:150px;object-fit:cover;border-radius:6px;margin-bottom:16px}
+.tile.tall img{height:280px}
+header{background:rgba(10,10,10,.72)!important;border-bottom:1px solid rgba(255,255,255,.08)}
+header a{color:#f5f5f7!important}
+footer{background:#0a0a0a!important}
+#detailPage{background:#0a0a0a!important;color:#f5f5f7!important}#detailPage p{color:#e8e8ea!important}
+.issue-bar{display:flex;gap:10px;justify-content:center;margin-bottom:28px}
+.issue-bar button{padding:8px 20px;border-radius:999px;background:transparent;color:#a1a1a6;border:1px solid #333;cursor:pointer}
+.issue-bar button.on{background:#fff;color:#111;font-weight:600}
+`;
+document.head.appendChild(css);
+// 导航重映射到可用目的地
+const map={'#story':'#home','#track':'#/news/0','#ai':'#/ai-ranking','#weekly':'#/weekly/w1','#join':'#/sponsor','#contact':'#/sponsor'};
+document.querySelectorAll('header a').forEach(a=>{const h=a.getAttribute('href');if(map[h])a.setAttribute('href',map[h]);});
+// tiles 配图
+const imgs=['/join-ai.jpg','/join-track.jpg','/assets/hlgdw-logo-transparent.png','/hero-start.jpg','/join-both.jpg'];
+document.querySelectorAll('.tile').forEach((t,i)=>{const im=document.createElement('img');im.src=imgs[i%imgs.length];t.prepend(im);});
+// 每周发布期数切换
+const wkSec=[...document.querySelectorAll('.gal')].find(s=>s.textContent.includes('本周精选'));
+if(wkSec){const bar=document.createElement('div');bar.className='issue-bar';
+bar.innerHTML='<button class="on">第一期 · 本期</button><button id="issue2">第二期 · 下期投票中</button><button id="issueAll">往期全部</button>';
+wkSec.querySelector('h2').after(bar);
+bar.querySelector('#issue2').onclick=()=>{location.hash='#/sponsor';};
+bar.querySelector('#issueAll').onclick=()=>{location.hash='#/changelog';};}
+})();
 </script></body>
 </html>
