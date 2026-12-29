@@ -1,0 +1,5 @@
+{"items":[
+{"id":"track-lab","name":"Track Lab · 百米赛道实时模拟器","status":"开发中 In Build","desc":"输入任意百米成绩，与塞维尔、苏炳添、布森同场可视化起跑对比身位。","votes":128},
+{"id":"agent-hub","name":"Agent Hub · 开源自动化工作流库","status":"内测中 Beta","desc":"收录可一键复用的个人 AI Agent 系统指令、自动化脚本与实战案例。","votes":96},
+{"id":"open-api","name":"HLGDW Open API · 轻量数据接口","status":"规划中 Concept","desc":"基于新加坡云节点对外开放的田径赛历、榜单快照与状态接口。","votes":54},
+{"id":"residency","name":"Open Residency · 跨界共创计划","status":"长期招募 Open","desc":"面向开发者、设计师、田径摄影与文字创作者的开放式联合实验席位。","votes":73}]}
