@@ -380,6 +380,28 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 .disc-form textarea{grid-column:1/-1;min-height:84px;resize:vertical}
 @media(max-width:768px){.fn-grid,.disc-cards,.disc-form{grid-template-columns:1fr}}
 
+
+/* ===== 设计统一 + 滚动系统 ===== */
+:root{--canvas:#0A0A0A;--surface:#111111;--elevated:#171717;--border:#222222}
+body{background:var(--canvas)}
+.lb,.fn-card,.disc-card,.cal-item,.poll,.count-card{background:var(--surface);border-color:var(--border)}
+section.chapter{scroll-margin-top:84px}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#0a0a0a}
+::-webkit-scrollbar-thumb{background:#2c2c30;border-radius:8px}
+html{scrollbar-color:#2c2c30 #0a0a0a}
+img{background:#141414}
+.rail{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:60;display:none;flex-direction:column;gap:14px}
+@media(min-width:1024px){.rail{display:flex}}
+.rail button{width:8px;height:8px;border-radius:999px;border:0;background:#3a3a3e;cursor:pointer;padding:0;position:relative;transition:all .35s var(--ease)}
+.rail button.on{height:28px}
+.rail button::after{content:attr(data-label);position:absolute;right:20px;top:50%;transform:translateY(-50%);background:#171717;color:#fff;border:1px solid var(--border);padding:5px 12px;border-radius:999px;font-size:13px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s}
+.rail button:hover::after{opacity:1}
+#backTop{position:fixed;right:22px;bottom:26px;z-index:60;padding:12px 20px;border-radius:999px;border:1px solid var(--border);background:#171717;color:#fff;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+#backTop.show{opacity:1;pointer-events:auto}
+.reveal2{opacity:0;transform:translateY(16px);transition:opacity .45s ease-out,transform .45s ease-out}
+.reveal2.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal2{opacity:1;transform:none;transition:none}}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -430,6 +452,7 @@ footer{scroll-snap-align:end}
 <a id="posterDl" class="btn primary" download="hlgdw-poster.png" style="text-decoration:none">下载高清海报 (.png)</a>
 <button class="btn ghost" id="posterClose">关闭</button></div>
 <p class="hint">手机端若未自动下载，长按上方图片即可保存</p></div></div>
+<nav class="rail" id="rail"></nav><button id="backTop">↑ 回到顶部</button>
 <main>
   <!-- 首页 -->
   <section class="chapter" id="home">
@@ -1252,6 +1275,77 @@ route=function(){
 window.addEventListener('hashchange',route);
 PALETTE_ITEMS.push({g:'快速跳转',t:'真实踩坑档案',s:'Field Notes',go:()=>location.hash='#/field-notes'});
 PALETTE_ITEMS.push({g:'快速跳转',t:'公开讨论墙',s:'讨论',go:()=>{location.hash='#discuss';document.querySelector('#discuss')?.scrollIntoView({behavior:'smooth'});}});
+
+
+/* ===== 智能滚动 / 章节轨道 / 统一打磨 ===== */
+document.querySelectorAll('img').forEach((im,i)=>{if(i>2)im.loading='lazy';});
+const SECTIONS=[['home','首页','#ff2e4d'],['story','故事','#ff7a1a'],['track','田径','#ff2e4d'],
+ ['ai','AI','#1e90ff'],['weekly','每周发布','#ffb300'],['join','加入我们','#00b8a9'],['contact','联系反馈','#1e90ff']];
+const rail=$('rail');
+rail.innerHTML=SECTIONS.map(([id,label,c])=>'<button data-sec="'+id+'" data-label="'+label+'" data-color="'+c+'" aria-label="'+label+'"></button>').join('');
+let programmaticUntil=0;
+function glideTo(el){
+  const y=el.getBoundingClientRect().top+window.scrollY-84;
+  programmaticUntil=Date.now()+700;
+  window.scrollTo({top:y,behavior:'smooth'});
+}
+rail.querySelectorAll('button').forEach(b=>b.onclick=()=>glideTo($(b.dataset.sec)));
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>programmaticUntil=Date.now()+900));
+/* 导航同步 + 轨道高亮 */
+const navObs=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(!e.isIntersecting)return;
+    rail.querySelectorAll('button').forEach(b=>{
+      const on=b.dataset.sec===e.target.id;
+      b.classList.toggle('on',on);b.style.background=on?b.dataset.color:'#3a3a3e';});
+    document.querySelectorAll('.nav a').forEach(a=>a.style.color=
+      a.getAttribute('href')==='#'+e.target.id?'#fff':'');
+  });},{rootMargin:'-40% 0px -55% 0px'});
+SECTIONS.forEach(([id])=>{const el=$(id);if(el)navObs.observe(el);});
+/* 入场 reveal */
+const revObs=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){e.target.classList.add('in');revObs.unobserve(e.target);}}),{threshold:.12});
+document.querySelectorAll('.fn-card,.disc-card,.cal-item,.lb,.poll').forEach(el=>{el.classList.add('reveal2');revObs.observe(el);});
+setTimeout(()=>document.querySelectorAll('.reveal2').forEach(el=>el.classList.add('in')),3500);
+/* 回到顶部 */
+const backTop=$('backTop');
+addEventListener('scroll',()=>backTop.classList.toggle('show',scrollY>innerHeight*.9),{passive:true});
+backTop.onclick=()=>{programmaticUntil=Date.now()+900;scrollTo({top:0,behavior:'smooth'});};
+/* 状态 pill 可点 */
+const st=$('statusText');
+if(st){st.style.cursor='pointer';st.title='查看更新日志';
+  st.onclick=()=>location.hash='#/changelog';}
+/* 60% 智能吸附 */
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let snapTimer=null,lastY=scrollY,scrollDir=1;
+addEventListener('scroll',()=>{scrollDir=scrollY>lastY?1:-1;lastY=scrollY;
+  clearTimeout(snapTimer);snapTimer=setTimeout(trySnap,140);},{passive:true});
+function snapDisabled(){
+  return reduced||Date.now()<programmaticUntil
+    ||document.querySelector('.detail.open,.palette.open,.poster-modal.open,.drawer.open')
+    ||location.hash.startsWith('#/');
+}
+function trySnap(){
+  if(snapDisabled())return;
+  const vh=innerHeight,navH=84;
+  const secs=SECTIONS.map(([id])=>$(id)).filter(Boolean);
+  for(let i=0;i<secs.length;i++){
+    const r=secs[i].getBoundingClientRect();
+    const top=r.top-navH,height=r.height;
+    if(height<=vh*1.05){
+      const passed=-top/height; /* 已滚过该节比例 */
+      if(passed>0.6&&passed<1&&scrollDir>0&&secs[i+1]){glideTo(secs[i+1]);return;}
+      if(passed>0.15&&passed<=0.6&&Math.abs(top)>8){glideTo(secs[i]);return;}
+      if(passed<-0.4&&passed>=-1&&scrollDir<0){glideTo(secs[i]);return;}
+    }else{
+      /* 高节：仅边界，下一节占视口>60% 时吸附 */
+      const next=secs[i+1];if(!next)continue;
+      const nr=next.getBoundingClientRect();
+      if(scrollDir>0&&nr.top<vh*0.4&&nr.top>navH+8){glideTo(next);return;}
+    }
+  }
+}
+['wheel','touchstart','pointerdown','keydown'].forEach(ev=>
+  addEventListener(ev,()=>{programmaticUntil=Date.now()+400;clearTimeout(snapTimer);},{passive:true}));
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
