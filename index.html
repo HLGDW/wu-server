@@ -1774,5 +1774,27 @@ if(track&&track.children.length>1){
  track.appendChild(first);track.prepend(last);
 }
 })();
+</script><script>(function(){
+const css=document.createElement('style');css.textContent=`
+.hero-slide{transition:opacity 1.2s ease-in-out!important}
+.car-card{opacity:.30!important;filter:brightness(.42) saturate(.7)!important;transform:scale(.90)!important}
+.car-card.is-active,.car-card.active{opacity:1!important;filter:brightness(1.05) contrast(1.03)!important;transform:scale(1)!important;border:1.5px solid rgba(255,255,255,.36);box-shadow:0 24px 64px rgba(0,0,0,.7),0 0 36px rgba(255,255,255,.12)}
+`;
+document.head.appendChild(css);
+// 中心卡高亮：按位置判定
+function mark(){const cards=[...document.querySelectorAll('.car-card')];if(!cards.length)return;
+ const cx=innerWidth/2;let best=null,bd=1e9;
+ cards.forEach(c=>{const r=c.getBoundingClientRect();const d=Math.abs(r.left+r.width/2-cx);if(d<bd){bd=d;best=c;}});
+ cards.forEach(c=>c.classList.toggle('is-active',c===best));}
+setInterval(mark,600);addEventListener('resize',mark);
+// 本周精选混排标题
+const titles=['田径周报第一期：亚洲短跑改朝换代，世界百米双雄争霸','把大任务拆成三句话再交给 AI','十二月大模型格局：Claude Opus 5.6 领跑','20 岁布森 9 秒 90：泰国少年改写亚洲短跑格局','AI 工具与免费云真实踩坑档案：15 款工具亲测结论'];
+const links=['#/weekly/w1','#/weekly/w2','#/weekly/w3','#/news/2','#/field-notes'];
+document.querySelectorAll('.gal').forEach(g=>{
+ if(g.textContent.includes('本周精选')){
+  const cards=g.querySelectorAll('a,article,.tile,.news-card');
+  let i=0;cards.forEach(c=>{if(i<5&&c.querySelector('h3,h4,b')){const h=c.querySelector('h3,h4,b');h.textContent=titles[i];if(c.tagName==='A')c.href=links[i];i++;}});
+ }});
+})();
 </script></body>
 </html>
