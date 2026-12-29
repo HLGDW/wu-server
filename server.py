@@ -80,6 +80,7 @@ STATIC_FILES = {
     "/data/store.json": ("data/store.json", "application/json"),
     "/data/sponsors.json": ("data/sponsors.json", "application/json"),
     "/assets/qr-wechat.png": ("assets/qr-wechat.png", "image/png"),
+    "/assets/qr-alipay.png": ("assets/qr-alipay.png", "image/png"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
     "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
