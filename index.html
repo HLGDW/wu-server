@@ -678,7 +678,7 @@ const io=new IntersectionObserver(es=>{
       history.replaceState(null,'','#'+e.target.id);
     }
   });
-},{threshold:.45});
+},{rootMargin:'-40% 0px -55% 0px'});
 sections.forEach(s=>io.observe(s));
 
 document.querySelectorAll('[data-join]').forEach(btn=>{
@@ -868,7 +868,7 @@ openDetail=function(a,pager,idx,total){
  _openDetail(a,pager,idx,total);
  document.title=a.title+' · HLGDW';
  const mins=Math.max(2,Math.round(a.body.join('').length/450));
- const meta=document.createElement('div');meta.className='meta-row';
+ document.querySelectorAll('.detail-inner .meta-row').forEach(e=>e.remove());const meta=document.createElement('div');meta.className='meta-row';
  meta.innerHTML='<span>作者 · '+(AUTHORS[(idx||0)%5])+'</span><span>2026 年 12 月 28 日</span><span>约 '+mins+' 分钟</span>';
  $('dTitle').after(meta);
  document.querySelectorAll('.detail-inner .lead').forEach(e=>e.remove());const lead=document.createElement('p');lead.className='lead';lead.textContent=a.intro||'';
@@ -1298,8 +1298,7 @@ const navObs=new IntersectionObserver(es=>{
     rail.querySelectorAll('button').forEach(b=>{
       const on=b.dataset.sec===e.target.id;
       b.classList.toggle('on',on);b.style.background=on?b.dataset.color:'#3a3a3e';});
-    document.querySelectorAll('#nav a').forEach(a=>a.style.color=
-      a.getAttribute('href')==='#'+e.target.id?'#fff':'');
+
   });},{rootMargin:'-40% 0px -55% 0px'});
 SECTIONS.forEach(([id])=>{const el=$(id);if(el)navObs.observe(el);});
 /* 入场 reveal */
@@ -1341,7 +1340,7 @@ function trySnap(){
       /* 高节：仅边界，下一节占视口>60% 时吸附 */
       const next=secs[i+1];if(!next)continue;
       const nr=next.getBoundingClientRect();
-      if(scrollDir>0&&nr.top<vh*0.4&&nr.top>navH+8){glideTo(next);return;}
+      if(scrollDir>0&&nr.top<vh*0.55&&nr.top>navH+8){glideTo(next);return;}
     }
   }
 }
