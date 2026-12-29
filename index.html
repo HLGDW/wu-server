@@ -457,10 +457,10 @@ footer{scroll-snap-align:end}
 <path d="M-80 870 C 360 710, 640 970, 940 770 S 1360 450, 1540 530" stroke="#00b8a9" style="animation-delay:-15s"/>
 <path d="M-80 920 C 380 760, 680 1020, 980 820 S 1380 500, 1540 580" stroke="#1e90ff" style="animation-delay:-20s"/>
 </svg></div>
-<div class="palette" id="palette"><div class="palette-box">
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="搜索与快捷操作"><div class="palette-box">
 <input id="paletteInput" placeholder="搜索文章、栏目、操作…" autocomplete="off">
 <div class="palette-list" id="paletteList"></div></div></div>
-<div class="poster-modal" id="posterModal"><div class="poster-box">
+<div class="poster-modal" id="posterModal" role="dialog" aria-modal="true" aria-label="分享海报"><div class="poster-box">
 <img id="posterImg" alt="分享海报">
 <div style="margin-top:18px;display:flex;gap:12px;justify-content:center">
 <a id="posterDl" class="btn primary" download="hlgdw-poster.png" style="text-decoration:none">下载高清海报 (.png)</a>
@@ -646,7 +646,7 @@ footer{scroll-snap-align:end}
 
 
 <div class="progress" id="progress"></div>
-<div class="detail-page" id="detailPage" role="main">
+<div class="detail-page" id="detailPage" role="dialog" aria-modal="true" aria-labelledby="dTitle">
   <div class="detail-top"><button id="dBack">‹ 返回</button><button id="copyLink">复制链接</button></div>
   <div class="detail-inner">
     <span class="tag" id="dTag"></span>
@@ -831,6 +831,31 @@ function pauseHome(){ /* onPause：停轮播、停动画 */
 function resumeHome(){ /* onResume：恢复轮播与动画 */
   document.body.classList.remove('paused');
   clearInterval(timer);timer=setInterval(()=>go(cur+1),4500);}
+// 文章、命令面板和海报可能叠放。只有最上层接收键盘输入。
+function activeLayer(){
+  return ['posterModal','palette','detailPage','drawer'].find(id=>document.getElementById(id)?.classList.contains('open'));
+}
+function syncLayers(){
+  const top=activeLayer();
+  for(const el of document.querySelectorAll('body > :is(main,#page,#gnav,#drawer,#gfoot,#topBtn,#detailPage,#palette,#posterModal)')){
+    el.inert=Boolean(top&&el.id!==top&&!(top==='drawer'&&el.id==='gnav'));
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return;
+  const id=activeLayer();
+  if(!id)return;
+  const selector=id==='drawer'?'#gnav, #drawer':'#'+id;
+  const nodes=Array.from(document.querySelectorAll(selector)).flatMap(root=>
+    Array.from(root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')));
+  const controls=nodes.filter(el=>el.tabIndex>=0&&!el.disabled&&el.getClientRects().length);
+  const index=controls.indexOf(document.activeElement);
+  if(!controls.length)return;
+  if(index<0||(e.shiftKey?index===0:index===controls.length-1)){
+    e.preventDefault();
+    controls[e.shiftKey?controls.length-1:0].focus();
+  }
+});
 function openDetail(a,pager,idx,total){
   document.getElementById('dTag').textContent=a.tag;
   document.getElementById('dTag').style.color=a.color||'#ffb300';
@@ -844,11 +869,13 @@ function openDetail(a,pager,idx,total){
   const page=document.getElementById('detailPage');
   page.style.display='';
   page.classList.add('open');page.scrollTop=0;
+  syncLayers();document.getElementById('dBack').focus({preventScroll:true});
   document.getElementById('progress').style.width='0';
   pauseHome();document.body.style.overflow='hidden';
 }
 function closeDetail(){
   document.getElementById('detailPage').classList.remove('open');
+  syncLayers();
   document.getElementById('detailPage').style.display='';
   document.getElementById('backBtn').classList.remove('show');
   document.body.style.overflow='';resumeHome();document.title='HLGDW 个人工作室 — 田径 × AI';
@@ -980,13 +1007,19 @@ function renderPalette(q=''){
   list.querySelector('.sel')?.scrollIntoView({block:'nearest'});
   list.querySelectorAll('.p-item[data-i]').forEach(el=>el.onclick=()=>{closePalette();pFiltered[+el.dataset.i].go();});
 }
+let paletteTrigger=null,posterTrigger=null;
 function openPalette(){
   if($('drawer')?.classList.contains('open'))$('burger').click();
-  $('posterModal').classList.remove('open');
-  $('palette').classList.add('open');
+  closePoster();
+  paletteTrigger=document.activeElement;
+  $('palette').classList.add('open');syncLayers();
   $('paletteInput').value='';pSel=0;renderPalette();$('paletteInput').focus();
 }
-function closePalette(){$('palette').classList.remove('open');}
+function closePalette(){
+  if(!$('palette').classList.contains('open'))return;
+  $('palette').classList.remove('open');syncLayers();
+  paletteTrigger?.focus({preventScroll:true});paletteTrigger=null;
+}
 $('searchBtn').onclick=openPalette;
 $('palette').addEventListener('click',e=>{if(e.target.id==='palette')closePalette();});
 $('paletteInput').addEventListener('input',e=>{pSel=0;renderPalette(e.target.value);});
@@ -1280,10 +1313,16 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
   drawQR(x,url,806,1170,170);
   const data=cv.toDataURL('image/png');
   $('posterImg').src=data;$('posterDl').href=data;
-  $('posterModal').classList.add('open');
+  posterTrigger=document.activeElement;
+  $('posterModal').classList.add('open');syncLayers();$('posterDl').focus({preventScroll:true});
 }
-$('posterClose').onclick=()=>$('posterModal').classList.remove('open');
-$('posterModal').addEventListener('click',e=>{if(e.target.id==='posterModal')e.target.classList.remove('open');});
+function closePoster(){
+  if(!$('posterModal').classList.contains('open'))return;
+  $('posterModal').classList.remove('open');syncLayers();
+  posterTrigger?.focus({preventScroll:true});posterTrigger=null;
+}
+$('posterClose').onclick=closePoster;
+$('posterModal').addEventListener('click',e=>{if(e.target.id==='posterModal')closePoster();});
 /* 文章页与榜单加海报按钮 */
 const _od3=openDetail;
 openDetail=function(a,pager,idx,total){_od3(a,pager,idx,total);
@@ -1772,7 +1811,7 @@ search.setAttribute('aria-label','搜索');search.onclick=openPalette;
 nav.append(burger,search);nav.after(drawer);
 function setDrawer(open){
  if(drawer.classList.contains('open')===open)return;
- drawer.classList.toggle('open',open);
+ drawer.classList.toggle('open',open);syncLayers();
  burger.setAttribute('aria-expanded',String(open));
  burger.setAttribute('aria-label',open?'关闭菜单':'打开菜单');
  burger.textContent=open?'✕':'☰';
@@ -1862,7 +1901,7 @@ async function render(){
  lastHash=h;
  setDrawer(false);
  closePalette();
- $('posterModal').classList.remove('open');
+ closePoster();
  const news=h.match(/^#\/news\/(\d+)$/),weekly=h.match(/^#\/weekly\/(w\d+)$/);
  const article=news?NEWS[+news[1]]:weekly?ARTICLES[weekly[1]]:null;
  if(article){
