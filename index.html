@@ -1740,7 +1740,7 @@ async function render(){
  const on=document.querySelector('#gnav nav a.on'),bar=document.getElementById('gbar');
  if(on){bar.style.left=on.offsetLeft+'px';bar.style.width=on.offsetWidth+'px';bar.style.opacity=1;}else bar.style.opacity=0;
  nav.classList.toggle('solid',scrollY>32||(h!=='#/home'&&h!=='#home'));
- if(PAGES[h]){page.innerHTML=await PAGES[h]();page.classList.add('show');
+ if(PAGES[h]){const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}document.body.style.overflow='';page.innerHTML=await PAGES[h]();page.classList.add('show');
    document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
    scrollTo(0,0);
    const cm=document.getElementById('copyMail');if(cm)cm.onclick=()=>{navigator.clipboard.writeText('2899265225@qq.com');cm.textContent='已复制';};
