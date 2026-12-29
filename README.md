@@ -28,7 +28,7 @@
 
 | 模块 | 路由 | 核心能力 |
 | --- | --- | --- |
-| AI 实验室 & Top 20 双榜 | `#/ai` | Artificial Analysis 综合能力榜 + Arena Text 人类盲测榜，每周自动同步 |
+| AI 实验室 & Top 20 双榜 | `#/ai` | Artificial Analysis 综合能力榜人工核验，Arena Text 人类盲测榜每周自动同步到仓库 |
 | 真实踩坑档案 | `#/field-notes` | 15 款 AI 工具与免费云服务的亲测红黑榜 |
 | 田径频道 & 2027 赛历 | `#/track` | 焦点大赛实时倒计时、一键导出 `.ics` 日程、图文战报 |
 | 每周发布 & 互动 | `#/weekly` | 图文杂志阅读页、下期选题投票、公开讨论墙、标准 `/rss.xml` |
@@ -39,9 +39,9 @@
 
 ```mermaid
 flowchart LR
-    A[GitHub Actions 每周一] --> B[更新 AI Top 20 JSON 与 rss.xml]
+    A[GitHub Actions 每周一] --> B[更新 Arena 榜与 rss.xml]
     B --> C[HLGDW/wu-server]
-    C --> D[Cloudflare Pages<br/>hlgdw.pages.dev]
+    C -->|手动打包并发布| D[Cloudflare Pages<br/>hlgdw.pages.dev]
     D <--> E[Render Singapore 后端<br/>wu-server.onrender.com]
     E --> F[状态 / 留言 / 投票 / 讨论 API]
 ```
@@ -63,7 +63,10 @@ wu-server/
 │   ├── sponsors.json       # 赞助与合作
 │   ├── discussions.json    # 讨论墙种子内容
 │   └── changelog.json      # 更新日志
+├── pages/                  # 同源 /api/* 转发与调用范围
+├── tests/                  # 本地回归测试
 ├── scripts/
+│   ├── build-pages.py
 │   ├── update-llm-ranking.py
 │   └── generate-rss.py
 └── .github/workflows/
@@ -77,12 +80,31 @@ wu-server/
 | 更新 AI 榜单 | `data/llm-top20.json`（Arena 榜每周自动同步，AA 榜手动核验） |
 | 新增踩坑档案 | `data/field-notes.json` |
 | 更新好物 / 实验室 | `data/store.json` / `data/labs.json` |
-| 更换赞助二维码 | `assets/qr-wechat.png` / `assets/qr-alipay.png` |
+| 更换赞助二维码 | `assets/qr-wechat-clean.png` / `assets/qr-alipay-clean.png` |
 | 发布更新日志 | `data/changelog.json` |
 
-本地运行：`python server.py` 后打开 `http://localhost:8000`。
+执行 `python server.py`，打开 `http://localhost:10000`。设置了 `PORT` 时改用对应端口。运行以下检查可以验证本地功能，不会向线上发帖、投票或转发邮件。
 
-手动触发周更：GitHub 仓库 `Actions → update-llm-ranking → Run workflow`（需 Workflow permissions 为 Read and write）。
+```sh
+python -m unittest discover -s tests -v
+node --test tests/worker.test.mjs
+python scripts/generate-rss.py
+```
+
+在 GitHub Actions 中选择 `Update LLM Top 20 Ranking → Run workflow` 可手动触发周更。需要仓库内容写权限。脚本保留 AA 榜和已有简评。数据不完整时会失败并保留原文件。
+
+## 发布与验证
+
+Cloudflare Pages 使用直接上传。推送到 GitHub 后，主站需要单独发布。使用有该项目权限的 Wrangler 账号，在仓库根目录将公开资源和同源转发程序打包到新目录中。
+
+```sh
+python scripts/build-pages.py ../hlgdw-pages
+wrangler pages deploy ../hlgdw-pages --project-name hlgdw --branch preview
+```
+
+在预览地址打开 `/#/news/0`、`/#/weekly`、`/#/discuss` 和 `/rss.html`，检查 `/api/status`、`/api/poll`、`/api/discussions` 返回 JSON。预览和生产共用 Render 服务，写入测试请用本地隔离数据。核对通过后执行 `wrangler pages deploy ../hlgdw-pages --project-name hlgdw --branch main`，再复查主站。同一发布包中的 `_worker.js` 和 `_routes.json` 用于保留同源 API。
+
+Render 当前使用免费实例。留言、投票和讨论写在实例的本地 JSON 文件中，重启或重新部署可能丢失。联系表单确认的是服务器保存结果，邮件转发还取决于邮箱激活和投递情况。不要把运行时记录加入仓库或发布包。
 
 ## 联系与支持
 
