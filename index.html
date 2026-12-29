@@ -2064,5 +2064,34 @@ gals.slice(1).forEach(g=>g.style.display='none');
 document.querySelectorAll('p,h2,div').forEach(el=>{
  if(el.children.length===0&&el.textContent.trim()==='从跑道，到科技。保持视野，持续向前。'&&innerWidth<768)
   el.innerHTML='从跑道，到科技。<br>保持视野，持续向前。';});
+})();</script><script>(function(){
+const css=document.createElement('style');css.textContent=`
+#drawer{background:#0b0b0e!important;z-index:1100!important;height:100dvh}
+.seg button,.pill{white-space:nowrap!important;flex-shrink:0}
+#qrImg{object-fit:contain}
+@media(max-width:860px){.two,.two-eq{grid-template-columns:1fr!important}}
+`;document.head.appendChild(css);
+// 分类标签修正
+const map={'20 岁布森':'田径新闻 · 亚洲新星','踩坑档案':'AI 档案 · 15 款实测','陈妤颉':'田径新闻 · 中国小将','严子怡':'田径新闻 · 投掷突破'};
+setInterval(()=>{
+ document.querySelectorAll('.tag,.cat,.pill,.meta').forEach(el=>{
+  const card=el.closest('article,.card,.tile,div');
+  if(!card)return;
+  for(const k in map) if(card.textContent.includes(k)&&el.textContent.includes('田径新闻')) el.textContent=map[k];
+ });
+ const qi=document.getElementById('qrImg');
+ if(qi&&!qi.src.includes('clean')) qi.src=qi.src.includes('alipay')?'/assets/qr-alipay-clean.png?v=2':'/assets/qr-wechat-clean.png?v=2';
+},800);
+// 移动搜索按钮
+const nav=document.getElementById('gnav');
+if(nav&&innerWidth<=1024&&!document.getElementById('msearch')){
+ const b=document.createElement('button');b.id='msearch';b.textContent='🔍';
+ b.style.cssText='width:40px;height:40px;background:transparent;border:1px solid rgba(255,255,255,.16);border-radius:10px;color:#fff;cursor:pointer';
+ b.onclick=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',metaKey:true,bubbles:true}));
+ nav.appendChild(b);
+}
+const dr=document.getElementById('drawer');
+if(dr)new MutationObserver(()=>{document.body.style.overflow=dr.classList.contains('open')?'hidden':'';})
+ .observe(dr,{attributes:true,attributeFilter:['class']});
 })();</script></body>
 </html>
