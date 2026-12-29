@@ -1,10 +1,154 @@
-{"notes":[
-{"name":"Cloudflare Pages","category":"免费云与托管","verdict":"推荐","free":"静态托管免费不限量，免绑卡","access":"部分受限","rating":5,"verdictText":"本站就在这上面。快、稳、不休眠，个人站首选。"},
-{"name":"Render (Free)","category":"免费云与托管","verdict":"慎用","free":"0.1 CPU / 512MB 新加坡节点，免绑卡","access":"部分受限","rating":4,"verdictText":"轻量后端够用，但 15 分钟无访问就休眠，首访等约 50 秒。"},
-{"name":"GitHub Actions","category":"免费云与托管","verdict":"推荐","free":"公开仓库免费定时跑脚本","access":"需代理","rating":5,"verdictText":"配合 Pages 做每周自动更新最稳，本站榜单就靠它。"},
-{"name":"Northflank","category":"免费云与托管","verdict":"劝退","free":"免费方案强绑卡","access":"需代理","rating":2,"verdictText":"纯白嫖直接跳过，绑卡门槛劝退学生党。"},
-{"name":"Altare","category":"免费云与托管","verdict":"劝退","free":"号称免费云服务器","access":"部分受限","rating":1,"verdictText":"注册末端强绑真机安卓 App 防机器人，折腾成本高于收益。"},
-{"name":"DeepSeek API","category":"AI 工具与 Agent","verdict":"推荐","free":"价格极低，新用户有赠送额度","access":"直连可用","rating":5,"verdictText":"国内直连、便宜、中文强，学生党主力 API。"},
-{"name":"Gemini","category":"AI 工具与 Agent","verdict":"推荐","free":"网页版免费，API 有免费层","access":"需代理","rating":4,"verdictText":"长上下文和多模态强，但国内用要代理，账号还得养。"},
-{"name":"Claude","category":"AI 工具与 Agent","verdict":"慎用","free":"免费版额度有限","access":"需代理","rating":4,"verdictText":"写代码和长文一流，就是贵且封号风险要自己扛。"}
-]}
+{
+  "notes": [
+    {
+      "name": "Cloudflare Pages",
+      "category": "免费云与托管",
+      "verdict": "强烈推荐",
+      "free": "静态托管免费不限量，免绑卡",
+      "access": "部分受限",
+      "rating": 5,
+      "forWho": "个人站站长",
+      "verdictText": "本站就在这上面，快、稳、不休眠。"
+    },
+    {
+      "name": "Render Free",
+      "category": "免费云与托管",
+      "verdict": "按需慎用",
+      "free": "0.1 CPU/512MB 新加坡，免绑卡",
+      "access": "部分受限",
+      "rating": 4,
+      "forWho": "轻量后端",
+      "verdictText": "15 分钟无访问休眠，首访等约 50 秒。"
+    },
+    {
+      "name": "GitHub Actions",
+      "category": "效率与自动化",
+      "verdict": "强烈推荐",
+      "free": "公开仓库免费定时脚本",
+      "access": "需代理",
+      "rating": 5,
+      "forWho": "自动化玩家",
+      "verdictText": "每周自动更新榜单就靠它，最稳。"
+    },
+    {
+      "name": "GitHub Student Pack",
+      "category": "效率与自动化",
+      "verdict": "强烈推荐",
+      "free": "学生认证后一堆免费额度",
+      "access": "需代理",
+      "rating": 5,
+      "forWho": "学生党",
+      "verdictText": "认证一次，白嫖一整年，学生必领。"
+    },
+    {
+      "name": "Vercel",
+      "category": "免费云与托管",
+      "verdict": "按需慎用",
+      "free": "Hobby 免费，商用受限",
+      "access": "需代理",
+      "rating": 4,
+      "forWho": "前端开发者",
+      "verdictText": "部署体验一流，国内访问看运气。"
+    },
+    {
+      "name": "Northflank",
+      "category": "免费云与托管",
+      "verdict": "直接劝退",
+      "free": "免费方案强绑卡",
+      "access": "需代理",
+      "rating": 2,
+      "forWho": "—",
+      "verdictText": "纯白嫖直接跳过。"
+    },
+    {
+      "name": "Altare",
+      "category": "免费云与托管",
+      "verdict": "直接劝退",
+      "free": "号称免费云服务器",
+      "access": "部分受限",
+      "rating": 1,
+      "forWho": "—",
+      "verdictText": "注册末端强绑真机 App，折腾大于收益。"
+    },
+    {
+      "name": "Koyeb",
+      "category": "免费云与托管",
+      "verdict": "按需慎用",
+      "free": "免费实例额度小",
+      "access": "需代理",
+      "rating": 3,
+      "forWho": "轻量服务",
+      "verdictText": "能跑小服务，额度别指望太多。"
+    },
+    {
+      "name": "UptimeRobot",
+      "category": "效率与自动化",
+      "verdict": "强烈推荐",
+      "free": "免费 50 个监控",
+      "access": "直连可用",
+      "rating": 4,
+      "forWho": "站长",
+      "verdictText": "免费保活+宕机提醒，够用了。"
+    },
+    {
+      "name": "Muse Agent",
+      "category": "AI 编程与 Agent",
+      "verdict": "强烈推荐",
+      "free": "个人 Agent，替你动手",
+      "access": "需代理",
+      "rating": 5,
+      "forWho": "想省手的人",
+      "verdictText": "能部署、能查、能记事，工作流才是本体。"
+    },
+    {
+      "name": "Claude / Claude Code",
+      "category": "AI 编程与 Agent",
+      "verdict": "按需慎用",
+      "free": "免费额度有限",
+      "access": "需代理",
+      "rating": 4,
+      "forWho": "写代码的人",
+      "verdictText": "代码和长文一流，贵且要防封号。"
+    },
+    {
+      "name": "Codex / ChatGPT",
+      "category": "AI 编程与 Agent",
+      "verdict": "按需慎用",
+      "free": "免费版可用，Plus 更强",
+      "access": "需代理",
+      "rating": 4,
+      "forWho": "通用用户",
+      "verdictText": "生态最全，国内用要代理。"
+    },
+    {
+      "name": "Cursor / Windsurf",
+      "category": "AI 编程与 Agent",
+      "verdict": "按需慎用",
+      "free": "免费额度有限",
+      "access": "需代理",
+      "rating": 4,
+      "forWho": "开发者",
+      "verdictText": "AI 写代码体验好，额度烧得快。"
+    },
+    {
+      "name": "Gemini",
+      "category": "AI 对话与模型",
+      "verdict": "强烈推荐",
+      "free": "网页免费，API 有免费层",
+      "access": "需代理",
+      "rating": 4,
+      "forWho": "长文档党",
+      "verdictText": "长上下文塞整本 PDF，谁用谁知道。"
+    },
+    {
+      "name": "DeepSeek API",
+      "category": "AI 对话与模型",
+      "verdict": "强烈推荐",
+      "free": "价格极低，有赠送额度",
+      "access": "直连可用",
+      "rating": 5,
+      "forWho": "学生党",
+      "verdictText": "国内直连、便宜、中文强，主力 API。"
+    }
+  ]
+}
