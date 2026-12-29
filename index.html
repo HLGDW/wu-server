@@ -995,14 +995,15 @@ let pSel=0,pFiltered=PALETTE_ITEMS;
 function renderPalette(q=''){
   const list=$('paletteList');
   const query=q.trim().toLowerCase();
-  pFiltered=PALETTE_ITEMS.filter(i=>(i.t+i.s).toLowerCase().includes(query))
+  pFiltered=PALETTE_ITEMS.filter(i=>i&&typeof i.t==='string'&&typeof i.go==='function'
+    &&(i.t+(i.s||'')).toLowerCase().includes(query))
     .sort((a,b)=>Number(b.t.toLowerCase()===query)-Number(a.t.toLowerCase()===query));
   pSel=Math.min(pSel,Math.max(0,pFiltered.length-1));
   let html='';
   if(q.trim().toLowerCase()==='hlgdw')html+='<div class="egg"><b>HLGDW</b><br>Horizon · Logic · Growth · Drive · World<br>何 · 刘 · 郭 · 戴 · 吴 — 五个人，一起向前。</div>';
   let lastG='';
   pFiltered.forEach((i,idx)=>{if(i.g!==lastG){html+='<h5>'+i.g+'</h5>';lastG=i.g;}
-    html+='<div class="p-item'+(idx===pSel?' sel':'')+'" data-i="'+idx+'"><b>'+i.t+'</b><span>'+i.s+'</span></div>';});
+    html+='<div class="p-item'+(idx===pSel?' sel':'')+'" data-i="'+idx+'"><b>'+i.t+'</b><span>'+(i.s||'')+'</span></div>';});
   list.innerHTML=html||'<div class="p-item">没有找到</div>';
   list.querySelector('.sel')?.scrollIntoView({block:'nearest'});
   list.querySelectorAll('.p-item[data-i]').forEach(el=>el.onclick=()=>{closePalette();pFiltered[+el.dataset.i].go();});
