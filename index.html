@@ -1150,34 +1150,34 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
     x.beginPath();x.roundRect(84,yy,912,h,22);x.fill();x.stroke();};
   if(top5){
     y+=16;
-    top5.forEach((m,i)=>{card(y,118);
+    top5.forEach((m,i)=>{card(y,104);
       x.fillStyle=cols[i];x.beginPath();x.arc(140,y+44,13,0,7);x.fill();
       x.fillStyle='#fff';x.font='700 40px sans-serif';
       x.fillText(String(m.rank).padStart(2,'0')+'  '+m.name,176,y+58);
       x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
-      x.fillText(m.provider+' · '+m.license,176,y+98);
+      x.fillText(m.provider+' · '+m.license,176,y+92);
       x.fillStyle='#ffb300';x.font='700 44px ui-monospace,monospace';
       x.fillText(String(m.score),830,y+62);
-      x.fillStyle=cols[i];x.fillRect(176,y+104,Math.round(640*m.score/top5[0].score),4);
-      y+=138;});
-    y+=8;card(y,104);x.fillStyle='#fff';x.font='600 34px sans-serif';
-    x.fillText('#1 领跑：'+top5[0].name+'　本周最大亮点：Muse Wonder 冲进前五',116,y+64);
+      x.fillStyle=cols[i];x.fillRect(176,y+98,Math.round(640*m.score/top5[0].score),4);
+      y+=120;});
+    y+=4;card(y,84);x.fillStyle='#fff';x.font='600 34px sans-serif';
+    x.fillText('#1 领跑：'+top5[0].name,116,y+54);
   }else if(fieldNotes){
     const rec=fieldNotes.filter(n=>n.verdict==='强烈推荐').slice(0,3);
     const bad=fieldNotes.filter(n=>n.verdict==='直接劝退').slice(0,2);
-    y+=16;card(y,330);x.fillStyle='#3ddc84';x.font='800 40px sans-serif';
+    y+=12;card(y,292);x.fillStyle='#3ddc84';x.font='800 40px sans-serif';
     x.fillText('值得用 · 推荐',116,y+64);
     rec.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 38px sans-serif';
-      x.fillText(n.name,116,y+140+i*72);
+      x.fillText(n.name,116,y+128+i*64);
       x.fillStyle='#a1a1a6';x.font='400 30px sans-serif';
-      wrapText(x,n.verdictText,116,y+178+i*72,840,40,1);});
-    y+=366;card(y,262);x.fillStyle='#ff6b6b';x.font='800 40px sans-serif';
+      wrapText(x,n.verdictText,116,y+162+i*64,840,36,1);});
+    y+=316;card(y,228);x.fillStyle='#ff6b6b';x.font='800 40px sans-serif';
     x.fillText('避坑 · 劝退',116,y+64);
     bad.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 38px sans-serif';
-      x.fillText(n.name,116,y+140+i*72);
+      x.fillText(n.name,116,y+128+i*64);
       x.fillStyle='#a1a1a6';x.font='400 30px sans-serif';
-      wrapText(x,n.verdictText,116,y+178+i*72,840,40,1);});
-    y+=298;x.fillStyle='#a1a1a6';x.font='600 34px sans-serif';
+      wrapText(x,n.verdictText,116,y+156+i*60,840,36,1);});
+    y+=248;x.fillStyle='#a1a1a6';x.font='600 34px sans-serif';
     x.fillText('已亲测收录 '+fieldNotes.length+' 款工具',84,y+40);
   }else{
     y+=20;card(y,300);
