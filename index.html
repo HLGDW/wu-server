@@ -720,13 +720,17 @@ async function siteAPI(path,payload){
   }finally{clearTimeout(timer);}
 }
 
+const copyTimers=new WeakMap();
 async function copyText(text,button){
   try{
     await navigator.clipboard.writeText(text);
     if(button){
-      const label=button.textContent;
+      const prev=copyTimers.get(button);
+      const label=prev?.label??button.textContent;
+      if(prev)clearTimeout(prev.timer);
       button.textContent='已复制';
-      setTimeout(()=>button.textContent=label,1600);
+      const timer=setTimeout(()=>{button.textContent=label;copyTimers.delete(button);},1600);
+      copyTimers.set(button,{label,timer});
     }
   }catch{window.prompt('请手动复制',text);}
 }
@@ -744,8 +748,10 @@ function bindContact(form,message){
       const result=await siteAPI('contact',fields);
       if(!result.id)throw new Error('未收到留言编号，请稍后再试。');
       message.style.color='#30d158';
-      message.textContent='已收到，感谢留言。';
-      form.reset();
+      const current=new FormData(form);
+      const changed=Object.entries(fields).some(([key,value])=>current.get(key)!==value);
+      message.textContent=changed?'已收到上次提交。新修改的内容尚未发送。':'已收到，感谢留言。';
+      if(!changed)form.reset();
     }catch(error){
       message.style.color='#ff8585';
       message.textContent=error.message;
