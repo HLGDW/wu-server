@@ -2013,5 +2013,9 @@ function enhance(){
 addEventListener('hashchange',()=>setTimeout(enhance,150));
 setTimeout(enhance,150);
 })();
-</script><script>(function(){setInterval(()=>{if(location.hash!=="#/sponsor")return;document.querySelectorAll("#page img[src*=qr-]").forEach(im=>{if(im.id!=="qrImg")im.closest("div").style.display="none";});},500);})();</script></body>
+</script><script>(function(){setInterval(()=>{if(location.hash!=="#/sponsor")return;document.querySelectorAll("#page img[src*=qr-]").forEach(im=>{if(im.id!=="qrImg")im.closest("div").style.display="none";});},500);})();</script><script>(function(){const css=document.createElement('style');css.textContent='#page h2{font-size:22px!important;line-height:1.3;font-weight:600;white-space:nowrap}';document.head.appendChild(css);
+setInterval(()=>{if(location.hash!=="#/sponsor")return;
+document.querySelectorAll('#page p').forEach(el=>{if(el.textContent.trim()==='支付宝'||el.textContent.trim()==='微信赞赏')el.remove();});
+const sw=document.getElementById('qrSwitch');if(sw){sw.style.marginInline='auto';sw.style.textAlign='center';}
+},500);})();</script></body>
 </html>
