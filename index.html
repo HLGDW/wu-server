@@ -2048,5 +2048,21 @@ if(nav){
 }
 document.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.decoding='async';});
 })();
-</script><script>(function(){const css=document.createElement('style');css.textContent='@media(max-width:768px){.tiles,.tile-grid{grid-template-columns:1fr!important}.matrix{overflow:visible!important}.matrix div{padding:14px 4px!important;font-size:12px}}';document.head.appendChild(css);})();</script></body>
+</script><script>(function(){const css=document.createElement('style');css.textContent='@media(max-width:768px){.tiles,.tile-grid{grid-template-columns:1fr!important}.matrix{overflow:visible!important}.matrix div{padding:14px 4px!important;font-size:12px}}';document.head.appendChild(css);})();</script><script>(function(){const css=document.createElement('style');css.textContent=`
+@media(max-width:768px){
+ .hero-dots,.dots{position:absolute!important;bottom:28px!important;left:50%;transform:translateX(-50%);z-index:5}
+ .car-track{transform:none!important}
+ .car-card{width:calc(100vw - 40px)!important;max-width:calc(100vw - 40px)!important;margin:0 auto!important}
+ .matrix{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important;padding-inline:16px;overflow:visible!important}
+ #topBtn{width:40px!important;height:40px!important;border-radius:50%!important;white-space:nowrap;right:16px;bottom:20px}
+}
+`;document.head.appendChild(css);
+// 删除重复的好物文字块：第二个含灵感好物的gal隐藏
+const gals=[...document.querySelectorAll('.gal')].filter(g=>g.textContent.includes('灵感好物'));
+gals.slice(1).forEach(g=>g.style.display='none');
+// tagline两行
+document.querySelectorAll('p,h2,div').forEach(el=>{
+ if(el.children.length===0&&el.textContent.trim()==='从跑道，到科技。保持视野，持续向前。'&&innerWidth<768)
+  el.innerHTML='从跑道，到科技。<br>保持视野，持续向前。';});
+})();</script></body>
 </html>
