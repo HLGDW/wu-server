@@ -1563,5 +1563,64 @@ table{color:#111!important}
 `;
 document.head.appendChild(css);
 })();
+</script><script>(function(){
+const css=document.createElement('style');css.textContent=`
+.gal{max-width:1200px;margin:0 auto;padding:100px clamp(20px,4vw,48px);background:#fff;color:#111}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:#86868b;text-transform:uppercase;text-align:center}
+.gal h2{font-size:clamp(30px,4vw,44px);text-align:center;margin:10px 0 44px}
+.car{position:relative;overflow:hidden}
+.car-track{display:flex;transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.car-card{flex:0 0 62%;margin:0 1.5%;cursor:pointer}
+.car-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.car-cap{text-align:center;margin-top:16px;font-weight:600}
+.car-btn{position:absolute;top:38%;width:46px;height:46px;border-radius:50%;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.8);backdrop-filter:blur(16px);cursor:pointer;font-size:18px;z-index:2}
+.tiles{display:grid;grid-template-columns:48% 52%;gap:12px}
+.tile{background:#f5f5f7;border-radius:8px;padding:28px;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;color:#111;text-decoration:none}
+.tile.tall{min-height:452px}.tile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile b{font-size:20px}.tile span{color:#86868b;font-size:13px;margin-top:6px}.tile em{font-style:normal;color:#111;font-size:12px;margin-top:10px}
+@media(max-width:820px){.tiles{grid-template-columns:1fr}.car-card{flex-basis:86%}}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.wgrid img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.wgrid .mini{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.wgrid h3{font-size:17px;margin:12px 0 4px}.wgrid p{color:#86868b;font-size:13px;line-height:1.6}
+@media(max-width:820px){.wgrid{grid-template-columns:1fr}}
+.matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;text-align:center}
+.matrix div{cursor:pointer;padding:28px 8px}.matrix b{font-size:34px;display:block}.matrix span{color:#86868b;font-size:13px}
+#story,#track,#ai,#weekly,#join,#discuss,#contact,.manifesto,.eco-strip{display:none!important}
+`;
+document.head.appendChild(css);
+const items=(typeof NEWS!=='undefined'?NEWS:[]).slice(0,5);
+const wk=(typeof ARTICLES!=='undefined'?Object.values(ARTICLES):[]);
+const home=document.getElementById('home');
+const wrap=document.createElement('div');
+wrap.innerHTML=`
+<section class="gal"><p class="eyebrow">Recommend</p><h2>也许你喜欢</h2>
+<div class="car"><button class="car-btn" id="carPrev" style="left:12%">‹</button><button class="car-btn" id="carNext" style="right:12%">›</button>
+<div class="car-track" id="carTrack">${items.map((a,i)=>`<div class="car-card" data-news="${i}"><img src="${a.img}" alt=""><p class="car-cap">${a.title}</p></div>`).join('')}</div></div></section>
+<section class="gal"><p class="eyebrow">Store & Labs</p><h2>灵感好物与未来实验室</h2>
+<div class="tiles"><a class="tile tall" href="#/store"><b>HLGDW AI Agent 实战手册</b><span>提示词与自动化工作流合集</span><em>限时免费</em></a>
+<div class="tile-grid">
+<a class="tile" href="#/store"><b>Run & Build 概念速干 Tee</b><span>五色丝带小标</span><em>概念打样中</em></a>
+<a class="tile" href="#/store"><b>五色丝带 4K 壁纸套装</b><span>手机与桌面多尺寸</span><em>随心赞赏</em></a>
+<a class="tile" href="#/labs"><b>Track Lab 百米赛道模拟器</b><span>与名将同场对比身位</span><em>开发中</em></a>
+<a class="tile" href="#/store"><b>HLGDW 金属徽章</b><span>限量编号</span><em>登记意向</em></a>
+</div></div></section>
+<section class="gal"><p class="eyebrow">Weekly & Archive</p><h2>本周精选与档案</h2>
+<div class="wgrid"><div data-weekly="0" style="cursor:pointer"><img src="${wk[0]?wk[0].img:''}" alt=""><h3>${wk[0]?wk[0].title:''}</h3><p>每周第一期 · 田径新闻周报</p></div>
+<div class="mini">${items.slice(1,5).map((a,i)=>`<div data-news="${i+1}" style="cursor:pointer"><img src="${a.img}" alt=""><h3>${a.title}</h3><p>${a.tag||'田径'}</p></div>`).join('')}</div></div></section>
+<section class="gal"><p class="eyebrow">HLGDW</p><h2>五个字母，两层含义</h2>
+<div class="matrix">${[['H','Horizon 视野','何'],['L','Logic 逻辑','刘'],['G','Growth 生长','郭'],['D','Drive 驱动','戴'],['W','World 世界','吴']].map(([l,e,s])=>`<div data-surname="${s}"><b>${l}</b><span>${e}</span></div>`).join('')}</div>
+<p id="matrixNote" style="text-align:center;color:#555;margin-top:24px">点击任意字母，看它背后的故事。</p></section>`;
+home.after(wrap);
+let idx=0;const track=document.getElementById('carTrack');
+function go(d){idx=Math.max(0,Math.min(items.length-1,idx+d));track.style.transform=`translateX(calc(${19-idx*65}%))`;}
+go(0);
+document.getElementById('carPrev').onclick=()=>go(-1);
+document.getElementById('carNext').onclick=()=>go(1);
+wrap.querySelectorAll('[data-news]').forEach(e=>e.onclick=()=>{location.hash='#/news/'+e.dataset.news;});
+wrap.querySelectorAll('[data-weekly]').forEach(e=>e.onclick=()=>{location.hash='#/weekly/w1';});
+wrap.querySelectorAll('[data-surname]').forEach(e=>e.onclick=()=>{
+ document.getElementById('matrixNote').textContent='源自「'+e.dataset.surname+'」· 五位最好朋友的姓氏，何 · 刘 · 郭 · 戴 · 吴，伙伴伴随前行。';});
+})();
 </script></body>
 </html>
