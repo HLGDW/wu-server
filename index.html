@@ -1079,65 +1079,72 @@ const POLL={id:'issue2',options:[
  {t:'学生党与独立开发者：真正值回票价的免费云与 AI 工具',tag:'效率工具',color:'#ffb300'},
  {t:'我有其他想看的选题 →',tag:'建议',color:'#00b8a9'}]};
 const voteKey='hlgdw-poll-'+POLL.id;
-let myVote=null,votePending=false;
+let myVote=null,votePending=false,voteError='';
+let pollCounts=null,pollReadError='',pollVersion=0;
 try{
   const saved=localStorage.getItem(voteKey);
   if(saved!==null&&/^[012]$/.test(saved))myVote=Number(saved);
 }catch{}
 
+function readPollCounts(counts){
+  if(!Array.isArray(counts)||counts.length<3||!counts.slice(0,3).every(n=>Number.isSafeInteger(n)&&n>=0))
+    throw new Error('暂时无法读取票数。');
+  return counts.slice(0,3);
+}
+// 周刊和文章可能同时挂载，提交状态、票数和失败提示由两处共享。
+function paintPolls(){
+  const total=pollCounts?.reduce((a,b)=>a+b,0);
+  document.querySelectorAll('.poll').forEach(el=>{
+    const message=el.querySelector('.poll-done');
+    [...el.querySelectorAll('[data-poll]')].slice(0,3).forEach((b,i)=>{
+      b.disabled=votePending||myVote!==null;
+      b.style.borderColor=i===myVote?POLL.options[i].color:'';
+      if(!pollCounts)return;
+      const pct=total?Math.round(100*pollCounts[i]/total):0;
+      b.querySelector('.bar').style.width=pct+'%';
+      b.querySelector('.pct').textContent=pollCounts[i]+' 票 · '+pct+'%';
+    });
+    message.textContent=votePending?'正在提交…':voteError||pollReadError||(myVote===null?'':'已投票 · 感谢参与');
+    if(pollReadError&&!votePending&&!voteError){
+      const retry=document.createElement('button');
+      retry.className='like-btn';retry.textContent='重试';retry.onclick=refreshPoll;message.append(' ',retry);
+    }
+  });
+}
+async function refreshPoll(){
+  const id=++pollVersion;
+  try{
+    const data=await siteAPI('poll');
+    if(id!==pollVersion)return;
+    pollCounts=readPollCounts(data.counts);
+    pollReadError='';
+  }catch(error){
+    if(id!==pollVersion)return;
+    pollReadError=error.message;
+  }
+  paintPolls();
+}
 function mountPoll(root){
   root.innerHTML='<div class="poll"><p class="kicker" style="color:#ffb300">每周发布 · 下期选题投票</p>'
     +'<h3>第二期，你最想先看哪一篇？</h3><div class="poll-opts">'
     +POLL.options.map((o,i)=>'<button class="poll-opt" data-poll="'+i+'" data-i="'+i+'"><span class="bar" style="background:'+o.color+'"></span>'
     +'<span class="row"><span>'+o.t+'</span><span class="pct"></span></span></button>').join('')
     +'</div><p role="status" class="poll-done"></p></div>';
-  const message=root.querySelector('.poll-done');
-  const options=[...root.querySelectorAll('[data-poll]')];
-  const enable=()=>options.slice(0,3).forEach(b=>b.disabled=votePending||myVote!==null);
-  function paint(counts){
-    if(!Array.isArray(counts)||counts.length<3)throw new Error('暂时无法读取票数。');
-    const total=counts.slice(0,3).reduce((a,b)=>a+b,0);
-    options.slice(0,3).forEach((b,i)=>{
-      const pct=total?Math.round(100*counts[i]/total):0;
-      b.querySelector('.bar').style.width=pct+'%';
-      b.querySelector('.pct').textContent=counts[i]+' 票 · '+pct+'%';
-      b.style.borderColor=i===myVote?POLL.options[i].color:'';
-    });
-    message.textContent=myVote===null?'':'已投票 · 感谢参与';
-    enable();
-  }
-  let version=0;
-  async function refresh(){
-    const id=++version;
-    try{
-      const data=await siteAPI('poll');
-      if(id===version)paint(data.counts);
-    }catch(error){
-      if(id!==version)return;
-      message.textContent=error.message+' ';
-      const retry=document.createElement('button');
-      retry.className='like-btn';retry.textContent='重试';retry.onclick=refresh;message.append(retry);
-    }
-  }
-  enable();
-  refresh();
-  options.forEach((button,choice)=>button.onclick=async()=>{
+  paintPolls();
+  refreshPoll();
+  root.querySelectorAll('[data-poll]').forEach((button,choice)=>button.onclick=async()=>{
     if(choice===3){openContact('选题建议','【下期选题建议】');return;}
     if(myVote!==null||votePending)return;
-    ++version;
-    votePending=true;enable();
-    message.textContent='正在提交…';
+    votePending=true;voteError='';paintPolls();
     try{
-      const {counts}=await siteAPI('poll',{poll:POLL.id,choice});
-      if(!counts?.[choice])throw new Error('未收到计票确认，请刷新后再试。');
-      myVote=choice;
+      const data=await siteAPI('poll',{poll:POLL.id,choice});
+      const counts=readPollCounts(data.counts);
+      if(!counts[choice])throw new Error('未收到计票确认，请刷新后再试。');
+      ++pollVersion; // 忽略此前发出、晚于计票确认返回的 GET。
+      pollCounts=counts;pollReadError='';myVote=choice;
       try{localStorage.setItem(voteKey,String(choice));}catch{}
-      paint(counts);
-    }catch(error){message.textContent=error.message;}
-    finally{
-      votePending=false;enable();
-      if(!root.isConnected)document.querySelectorAll('.poll').forEach(el=>mountPoll(el.parentElement));
-    }
+    }catch(error){voteError=error.message;}
+    finally{votePending=false;paintPolls();}
   });
 }
 const _od2=openDetail;
