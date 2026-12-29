@@ -1,0 +1,201 @@
+.track-heading, .track-calendar > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.track-heading { margin-bottom: clamp(20px, 2.6vw, 36px); }
+.track-lab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.track-lab-link span {
+  font-size: 1.45em;
+  line-height: 1;
+  color: var(--accent);
+  transition: transform .25s var(--ease);
+}
+
+/* 左侧为编辑选片，右侧让标题独立占行，避免借用与报道无关的选手照片。 */
+.track-stories {
+  display: grid;
+  grid-template-columns: minmax(0, 1.83fr) minmax(320px, 1fr);
+  gap: clamp(28px, 3.4vw, 48px);
+}
+.track-lead {
+  position: relative;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--card);
+  min-height: clamp(410px, 39vw, 520px);
+}
+.track-lead img, .track-lead::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.track-lead img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 53% 12%;
+}
+.track-lead::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(0deg, rgba(3,3,5,.92), rgba(3,3,5,.45) 35%, transparent 67%),
+              linear-gradient(60deg, rgba(3,3,5,.76), transparent 62%);
+}
+.track-lead-copy { padding: clamp(24px, 3.1vw, 44px); }
+.track-lead-copy p {
+  color: var(--accent);
+  margin-bottom: .75rem;
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.track-lead-copy p span { color: var(--text); margin-left: 14px; font-weight: 500; }
+.track-lead-copy h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.track-lead-copy strong {
+  display: block;
+  margin: 0 0 .14em -.045em;
+  font: italic 800 clamp(5rem, 8.5vw, 7.75rem)/.95 Arial, sans-serif;
+  letter-spacing: -.06em;
+}
+.track-lead-copy small {
+  font: 650 .26em/1 "Microsoft YaHei", sans-serif;
+  letter-spacing: 0;
+  margin-left: .25em;
+}
+.track-news { display: flex; flex-direction: column; }
+.track-news h2 {
+  padding-bottom: 18px;
+  font-size: clamp(1.3rem, 2.1vw, 1.625rem);
+}
+.track-news ul, .track-calendar ol { list-style: none; padding: 0; }
+.track-news ul { display: grid; flex: 1; }
+.track-news li { display: grid; border-top: 1px solid var(--line); }
+.track-news a { display: grid; align-content: center; gap: 6px; padding: 16px 0; }
+.track-news a > span {
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.track-news h3 span { display: inline-block; max-width: 100%; }
+.track-news h3 {
+  font-size: clamp(1rem, 1.48vw, 1.25rem);
+  line-height: 1.45;
+  font-weight: 600;
+  transition: color .24s var(--ease);
+}
+.track-calendar { margin-top: clamp(56px, 6.5vw, 92px); }
+.track-calendar > header { margin-bottom: 24px; }
+.track-calendar header p, .track-clock-label {
+  color: var(--muted);
+  font-size: .875rem;
+}
+.track-calendar header p { margin-top: 6px; }
+.track-clock {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  gap: 4px;
+}
+.track-clock #cd {
+  color: var(--accent);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+.track-calendar ol { border-top: 1px solid var(--line); }
+.track-meet {
+  display: grid;
+  grid-template-columns: minmax(120px, .65fr) minmax(220px, 1.35fr) minmax(0, 2.15fr) auto;
+  align-items: center;
+  gap: clamp(16px, 2vw, 28px);
+  padding-block: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.track-meet[aria-current] .track-date { color: var(--accent); }
+.track-date {
+  font: 700 clamp(1.5rem, 2.3vw, 1.9rem)/1.15 Arial, sans-serif;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.track-meet-title h3 { font-weight: 650; line-height: 1.45; }
+.track-meet-title span { color: var(--muted); font-size: .8125rem; }
+.track-meet p { font-size: .9375rem; color: #c4c4cc; }
+.track-meet .ics-btn {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: .9375rem;
+  font-weight: 600;
+  transition: background-color .24s var(--ease), border-color .24s var(--ease);
+}
+.track-meet .ics-btn span { margin-right: 3px; }
+.track-sources {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: clamp(16px, 2.4vw, 32px);
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+.track-sources > span { color: var(--text); font-weight: 600; }
+.track-sources a { padding-block: 10px; text-decoration: underline; text-underline-offset: 4px; }
+.track-sources time { display: inline-block; margin-left: 4px; }
+@media (hover: hover) {
+  .track-news a:hover h3, .track-sources a:hover { color: var(--accent); }
+  .track-meet .ics-btn:hover { background: var(--surface); border-color: var(--muted); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .track-lab-link:hover span { transform: translateX(4px); }
+  .track-lead img { transition: transform .28s var(--ease); }
+  .track-lead:hover img { transform: scale(1.025); }
+}
+@media (max-width: 900px) {
+  .track-stories { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .track-lead { min-height: 0; aspect-ratio: 3/2; }
+  .track-news ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .track-meet { grid-template-columns: 108px 1fr auto; gap: 6px 20px; }
+  .track-meet p { grid-column: 2; }
+  .track-meet .ics-btn { grid-column: 3; grid-row: 1/3; }
+  .track-meet-title span { display: inline-block; }
+  .track-sources { align-items: flex-start; flex-direction: column; }
+  .track-sources > span { margin: 8px 0 4px; }
+}
+@media (max-width: 620px) {
+  .track-heading { gap: 8px; }
+  .track-heading h1 { font-size: clamp(1.875rem, 8vw, 2.25rem); }
+  .track-lab-link { font-size: .875rem; gap: 6px; }
+  .track-lead { aspect-ratio: auto; min-height: clamp(300px, 93vw, 410px); }
+  .track-lead img { object-position: 58% 0; }
+  .track-lead-copy { padding: clamp(18px, 5vw, 28px); }
+  .track-lead-copy p { font-size: .75rem; }
+  .track-lead-copy p span { margin-left: 6px; }
+  .track-lead-copy strong { font-size: clamp(4rem, 20vw, 6rem); }
+  .track-lead-copy h2 { font-size: clamp(1.25rem, 5vw, 1.625rem); }
+  .track-news ul { grid-template-columns: minmax(0, 1fr); }
+  .track-news h3 { text-wrap: pretty; font-size: 1.0625rem; }
+  .track-calendar > header { align-items: flex-start; flex-direction: column; gap: 20px; }
+  .track-clock { text-align: left; }
+  .track-meet { grid-template-columns: 1fr auto; row-gap: 10px; padding-block: 20px; }
+  .track-meet-title { grid-column: 1; }
+  .track-meet p { grid-column: 1/-1; font-size: .875rem; }
+  .track-meet .ics-btn { grid-column: 2; grid-row: 1/3; }
+  .track-meet-title h3 { font-size: 1.0625rem; }
+}

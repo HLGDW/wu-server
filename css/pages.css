@@ -1,0 +1,34 @@
+#changes { margin-block-start: clamp(40px, 6vw, 84px); }
+.release {
+  display: grid; grid-template-columns: minmax(160px, 26%) 1fr;
+  border-top: 1px solid var(--line); gap: 16px; padding-block: 36px;
+}
+.release strong { display: block; font: 600 1.125rem/1.6 ui-monospace, monospace; }
+.release:first-child strong { color: var(--accent); }
+.release time { color: var(--muted); font-size: .875rem; }
+.release ul { margin: 16px 0 0; color: #ccc; line-height: 2; }
+.release a { margin-top: 20px; }
+#ribbonMotion {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 1; pointer-events: none; opacity: .28;
+}
+img[data-fallback] { object-fit: contain !important; background: var(--bg0); }
+@media (max-width: 600px) {
+  .release { grid-template-columns: 1fr; padding-block: 24px; }
+  .release strong { display: inline; margin-right: 16px; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  main .btn.primary, #page .btn.primary {
+    background-image: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .38), transparent 65%);
+    background-size: 300% 100%; background-position: 100% 50%;
+    transition: background-position .28s var(--ease), translate .24s var(--ease), opacity .24s;
+  }
+  main .btn.primary:hover, #page .btn.primary:hover { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(reading-cover) { animation-duration: .28s; animation-timing-function: var(--ease); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+}
+@media (prefers-reduced-motion: reduce), (max-width: 1024px) {
+  #ribbonMotion { display: none; }
+}

@@ -1,0 +1,32 @@
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/model-notes.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/site-data.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/data/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/product-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/hlgdw-logo-transparent.png
+  Cache-Control: public, max-age=0, must-revalidate
+
+/hero-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/og.jpg
+  Cache-Control: public, max-age=0, must-revalidate

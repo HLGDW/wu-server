@@ -1,7 +1,7 @@
 """Build a clean Cloudflare Pages directory from the server's public routes."""
 import argparse
 import ast
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 
@@ -12,12 +12,15 @@ FIXED = {
     "site-data.json": "site-data.json",
     "_worker.js": "pages/_worker.js",
     "_routes.json": "pages/_routes.json",
+    "_headers": "pages/_headers",
 }
-# Only public asset locations. A server config change must never publish scripts
+# Only public asset locations. A server config change must never publish tooling
 # or runtime records such as contacts.json, poll.json or discussions-live.json.
 PUBLIC = re.compile(
     r"(?:(?:assets/)?[A-Za-z0-9][\w.-]*\.(?:jpg|jpeg|png|svg|webp|ico)"
-    r"|data/[A-Za-z0-9][\w.-]*\.json|[A-Za-z0-9][\w.-]*\.(?:html|txt|xml|xsl|css))"
+    r"|data/[A-Za-z0-9][\w.-]*\.json|model-notes\.json"
+    r"|js/(?:pages/)?[A-Za-z0-9][\w.-]*\.js|css/[A-Za-z0-9][\w.-]*\.css"
+    r"|[A-Za-z0-9][\w.-]*\.(?:html|txt|xml|xsl|css))"
 )
 
 
@@ -45,8 +48,14 @@ def manifest(root):
     return files
 
 
+def directories(files):
+    """Include every parent of a public URL, using forward slashes on Windows."""
+    return {parent.as_posix() for name in files for parent in PurePosixPath(name).parents
+            if parent.parts}
+
+
 def verify(target, files):
-    expected = set(files) | {str(Path(name).parent) for name in files if "/" in name}
+    expected = set(files) | directories(files)
     actual = {path.relative_to(target).as_posix() for path in target.rglob("*")}
     if actual != expected:
         raise ValueError(f"Missing: {sorted(expected - actual)}, extra: {sorted(actual - expected)}")
@@ -67,7 +76,7 @@ def build(root, target):
         raise ValueError(f"Expected an empty destination directory: {target}")
     target.mkdir(parents=True, exist_ok=True)
     target = target.resolve()
-    for folder in sorted({Path(name).parent for name in files if "/" in name}):
+    for folder in sorted(directories(files)):
         (target / folder).mkdir()
     for name, source in files.items():
         with (root / source).open("rb") as src, (target / name).open("xb") as dst:

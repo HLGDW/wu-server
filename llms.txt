@@ -1,24 +1,26 @@
-# HLGDW
+# HLGDW 个人工作室
 
-> HLGDW 的个人网站。主修电子信息科学与技术，关注 AI Agent 与信号系统。
-> 当智能变得便宜，理解世界的人会走得更远。信号与系统教人拆解世界，AI Agent 放大人的行动；
-> 这个站记录一个普通学生如何用这两件工具，把想法一步步做成真实运行的东西。
+> HLGDW 关注田径与 AI，分享赛场故事、赛事日历、AI 模型榜单和工具使用经验。
 
-Site: https://wu-server.onrender.com
-GitHub: https://github.com/HLGDW
-Repository: https://github.com/HLGDW/wu-server
-Email: 2899265225@qq.com
+带有 `#/` 的链接由浏览器在同一个页面内打开。读取文章列表、摘要和原文链接时，可直接使用 RSS 订阅源。
 
-## Pages and endpoints
+## 主要栏目
 
-- Home: https://wu-server.onrender.com/ — philosophy, direction, studio environment, join us, contact and feedback
-- Live status (JSON): https://wu-server.onrender.com/api/status — real uptime, Python version, memory usage
-- Latency probe: https://wu-server.onrender.com/api/ping
-- Site data (JSON): https://wu-server.onrender.com/site-data.json — projects, links, workflow, changelog
-- Contact: POST https://wu-server.onrender.com/api/contact with JSON {name, email, category, message}
+- [首页](https://hlgdw.pages.dev/) 展示赛场特写、本周精选和工作室故事。
+- [田径](https://hlgdw.pages.dev/#/track) 收录田径新闻和赛事日历。
+- [AI](https://hlgdw.pages.dev/#/ai) 分别展示模型综合能力和人类偏好榜单。
+- [每周发布](https://hlgdw.pages.dev/#/weekly) 汇集田径周报、AI 使用技巧和行业动态，设有选题投票与公开讨论墙。
+- [好物](https://hlgdw.pages.dev/#/store) 展示数字资源和工作室周边，可申请获取或登记意向。
+- [联系反馈](https://hlgdw.pages.dev/#/contact) 可提交选题建议、工具投稿和合作意向。
 
-## Notes
+## 更多内容
 
-- Backend is Python standard library only, zero dependencies, about 25 MB RAM.
-- Hosted on a free Singapore node; it sleeps when idle, so the first visit may take a while to wake.
-- Project statuses are labelled honestly: 运行中 (running), 开发中 (in progress), 规划中 (planned).
+- [真实踩坑档案](https://hlgdw.pages.dev/#/field-notes) 记录 AI 工具和免费云服务的试用情况。
+- [未来实验室](https://hlgdw.pages.dev/#/labs) 展示实验项目与设想。
+- [赞助与合作](https://hlgdw.pages.dev/#/sponsor) 介绍支持工作室和参与合作的方式。
+- [更新日志](https://hlgdw.pages.dev/#/changelog) 记录网站改动。
+
+## 订阅
+
+- [RSS 阅读页](https://hlgdw.pages.dev/rss) 可浏览文章列表并复制订阅地址。
+- [RSS 订阅源](https://hlgdw.pages.dev/rss.xml) 提供 RSS 2.0 格式的文章条目。

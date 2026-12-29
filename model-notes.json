@@ -1,0 +1,27 @@
+{
+  "notes": {
+    "claude-opus-5-6-max": "12 月 21 日发布即登顶，成本不到 Fable 5.2 一半。",
+    "claude-fable-5-2-max": "上一代王者，被自家 Opus 超过。",
+    "gpt-6-3-astra-max": "盲测榜第一，客观榜第三。",
+    "gemini-4-neon-xhigh": "Google 当前最强档。",
+    "claude-sonnet-5-6-max": "中杯价格，接近旗舰的脑子。",
+    "gemini-4-carbon-high": "盲测亚军，客观榜中段。",
+    "gemini-helium-xhigh": "便宜档里很能打。",
+    "gpt-6-2-sol-max": "上一代 GPT 主力。",
+    "gpt-6-1-terra-max": "便宜大碗的 OpenAI 档。",
+    "muse-wonder-full-max": "Meta 旗舰完整版。",
+    "minimax-m4-max": "国产第一，闭源。",
+    "kimi-k3-1-pro-max": "长上下文老牌国产。",
+    "muse-wonder-max": "盲测前五，客观榜靠后。",
+    "deepseek-v4-1-flash-1214-max": "开源国产，价格屠夫。",
+    "qwen4-max": "通义旗舰。",
+    "muse-ember-1-1-max": "极便宜的小模型。",
+    "glm-5-4-max": "智谱开源旗舰。",
+    "mistral-5-flash-max": "欧洲开源代表。",
+    "amazon-ergo": "亚马逊开源入场。",
+    "grok-4-7-xhigh": "xAI 旗舰，客观榜垫底。",
+    "gemini-4-argon-high": "4.4 万票验证过的老将，发挥最稳。",
+    "claude-fable-5-1-max": "Anthropic 旗舰，代码与长文口碑担当。",
+    "muse-spark-1-3-max": "Meta 的 Muse 家族主力。"
+  }
+}

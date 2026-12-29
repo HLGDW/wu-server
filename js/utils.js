@@ -1,0 +1,86 @@
+// Shared UI primitives. Content from feeds, the API and URL parameters is plain text.
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => entities[ch]);
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function safeURL(value, fallback = '#') {
+  try {
+    const url = new URL(value, location.href);
+    if (url.protocol === 'https:' || url.origin === location.origin && url.protocol === 'http:') return url.href;
+  } catch { /* Ignore malformed destinations. */ }
+  return fallback;
+}
+
+export function navigateTo(hash) {
+  if (typeof hash !== 'string' || !hash.startsWith('#/')) return;
+  if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash = hash;
+}
+
+export function storageGet(key, fallback = null) {
+  try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+}
+export function storageSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+let toastTimer;
+export function toast(message) {
+  const node = document.getElementById('toast');
+  if (!node) return;
+  clearTimeout(toastTimer);
+  node.textContent = message;
+  node.classList.add('show');
+  toastTimer = setTimeout(() => node.classList.remove('show'), 3200);
+}
+
+const copyTimers = new WeakMap();
+export async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    if (!button) { toast('已复制到剪贴板'); return true; }
+    const prev = copyTimers.get(button);
+    if (prev) clearTimeout(prev.timer);
+    const children = prev?.children ?? Array.from(button.childNodes);
+    button.textContent = '已复制';
+    const timer = setTimeout(() => {
+      button.replaceChildren(...children);
+      copyTimers.delete(button);
+    }, 1600);
+    copyTimers.set(button, { children, timer });
+    return true;
+  } catch {
+    window.prompt('请手动复制', text);
+    return false;
+  }
+}
+
+const layers = ['posterModal', 'palette', 'detailPage', 'drawer'];
+export function activeLayer() {
+  return layers.find(id => document.getElementById(id)?.classList.contains('open'));
+}
+
+export function syncLayers() {
+  const top = activeLayer();
+  document.documentElement.style.overflow = top ? 'hidden' : '';
+  document.body.style.overflow = top ? 'hidden' : '';
+  for (const node of document.querySelectorAll('body > :is(main,#page,#gnav,#drawer,#topBtn,#gfoot,#detailPage,#palette,#posterModal)')) {
+    node.inert = top ? node.id !== top && !(top === 'drawer' && node.id === 'gnav') : layers.includes(node.id);
+  }
+}
+
+export function trapFocus(event) {
+  if (event.key !== 'Tab') return;
+  const top = activeLayer();
+  if (!top) return;
+  const roots = top === 'drawer' ? '#gnav, #drawer' : '#' + top;
+  const controls = Array.from(document.querySelectorAll(roots))
+    .flatMap(root => Array.from(root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')))
+    .filter(el => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]') && el.getClientRects().length &&
+      getComputedStyle(el).visibility !== 'hidden');
+  const i = controls.indexOf(document.activeElement);
+  if (i < 0 || (event.shiftKey ? i === 0 : i === controls.length - 1)) {
+    event.preventDefault();
+    controls[event.shiftKey ? controls.length - 1 : 0]?.focus({ preventScroll: true });
+  }
+}

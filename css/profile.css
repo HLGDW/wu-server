@@ -1,0 +1,144 @@
+/* 五个首字母共用一条基线，选中时揭示对应的丝带色。 */
+.matrix { scroll-margin-top: 96px; }
+.matrix-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-bottom: clamp(28px, 4vw, 56px);
+}
+.matrix-heading h2 { font-size: clamp(1.625rem, 3.6vw, 3.25rem); }
+.matrix-heading p {
+  max-width: 27em;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.matrix-letters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+}
+.matrix-letters button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: clamp(24px, 4vw, 52px);
+  outline-offset: -2px;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+}
+.matrix-letters button:nth-child(1) { --ribbon: #ff2e4d; }
+.matrix-letters button:nth-child(2) { --ribbon: #ff7a1a; }
+.matrix-letters button:nth-child(3) { --ribbon: #ffb300; }
+.matrix-letters button:nth-child(4) { --ribbon: #00b8a9; }
+.matrix-letters button:nth-child(5) { --ribbon: #1e90ff; }
+.matrix-letters button::after {
+  content: "";
+  position: absolute;
+  inset: auto 12% -1px;
+  height: 2px;
+  background: var(--ribbon);
+  transform: scaleX(0);
+  transition: transform .26s var(--ease);
+}
+.matrix-letters b {
+  font: 700 clamp(2rem, 10vw, 8rem)/1 Arial, sans-serif;
+  margin-bottom: clamp(12px, 1.8vw, 24px);
+  transition: color .26s var(--ease);
+}
+.matrix-letters span {
+  max-width: 100%;
+  font-size: clamp(.8125rem, 1.45vw, 1rem);
+}
+.matrix-letters span[lang] {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: clamp(.6875rem, 2.9vw, .9375rem);
+}
+.matrix-letters button[aria-pressed="true"]::after { transform: scaleX(1); }
+.matrix-letters button:is(:focus-visible, [aria-pressed="true"]) b { color: var(--ribbon); }
+@media (hover: hover) and (pointer: fine) {
+  .matrix-letters button:hover b { color: var(--ribbon); }
+}
+#matrixNote {
+  min-height: 3.4em;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: .9375rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.matrix-letters:has([aria-pressed="true"]) + #matrixNote { color: var(--text); }
+
+#gfoot {
+  background: var(--bg0);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .875rem;
+}
+#gfoot .foot-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "brand mail" "copyright links";
+  align-items: center;
+  gap: 28px 16px;
+  padding-block: 40px calc(24px + env(safe-area-inset-bottom));
+}
+#gfoot .foot-brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  justify-self: start;
+  color: var(--text);
+}
+#gfoot img { width: 128px; height: auto; }
+#gfoot nav {
+  grid-area: links;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(20px, 3vw, 40px);
+}
+#gfoot nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+#gfoot small { grid-area: copyright; font-size: .8125rem; }
+#gfoot #footMail {
+  grid-area: mail;
+  justify-self: end;
+  display: grid;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#footMail span:nth-child(2) {
+  color: var(--text);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+#gfoot a:is(:hover, :focus-visible) {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 880px) {
+  .matrix-heading { flex-direction: column; align-items: start; }
+  .matrix-heading p { max-width: 36em; font-size: .9375rem; }
+}
+@media (max-width: 720px) {
+  #gfoot .foot-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "brand" "mail" "links" "copyright";
+    gap: 20px;
+    padding-block-start: 32px;
+  }
+  #gfoot nav { justify-content: space-between; }
+  #gfoot #footMail { justify-self: start; text-align: left; }
+  #gfoot small { padding-top: 20px; border-top: 1px solid var(--line); }
+  #matrixNote { font-size: .875rem; }
+}
+@media (max-width: 400px) {
+  #gfoot nav { display: grid; grid-template-columns: 1fr 1fr; }
+}

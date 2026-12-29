@@ -1,0 +1,337 @@
+import { getData } from '../api.js';
+import { copyText, esc, navigateTo, toast } from '../utils.js';
+import { makePoster } from '../poster.js';
+
+const BOARDS = {
+  aa: { label: '综合能力榜', source: 'Artificial Analysis', route: '#/ai', host: 'artificialanalysis.ai' },
+  arena: { label: '人类盲测榜', source: 'Arena Text', route: '#/ai/arena', host: 'arena.ai' }
+};
+const FILTERS = new Map([
+  ['全部', () => true],
+  ['闭源旗舰', model => model.license === '闭源'],
+  ['开源权重', model => model.license === '开源'],
+  ['国产模型', model => model.region === '国产']
+]);
+const LIMIT = 3;
+const SITE = 'https://hlgdw.pages.dev/';
+const MISSING = '待补充点评';
+const autoNote = 'Arena 人类偏好投票综合排名靠前，值得实测。';
+
+// 名次每周会变。保留推理档位，消除两榜大小写、空格及分隔符差异。
+export function modelId(model) {
+  const supplied = String(model.model_id || model.slug || '').trim();
+  if (/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(supplied)) return supplied;
+  return String(supplied || model.name || '').normalize('NFKC').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+}
+
+function present(value) {
+  return value != null && String(value).trim() !== '' && value !== '—';
+}
+
+function makeCatalog(boards) {
+  const catalog = new Map();
+  for (const key of Object.keys(BOARDS)) {
+    const models = boards?.[key]?.models;
+    if (!Array.isArray(models)) throw new Error('榜单数据暂不可用');
+    for (const model of models) {
+      const id = modelId(model);
+      if (!id || !model.name) continue;
+      if (!catalog.has(id)) catalog.set(id, { id, name: model.name, ranks: {}, tags: new Set() });
+      const item = catalog.get(id);
+      item.ranks[key] = model;
+      for (const field of ['provider', 'region', 'license', 'contextWindow']) {
+        if (!item[field] && present(model[field])) item[field] = model[field];
+      }
+      if (Array.isArray(model.tags)) model.tags.filter(present).forEach(tag => item.tags.add(tag));
+      if (!item.note && present(model.note) && model.note !== autoNote) item.note = model.note;
+    }
+  }
+  return catalog;
+}
+
+// 站长简评与每周更新的榜单独立维护。加载失败仍能看榜、选模型和分享。
+async function modelNotes(signal) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const cancel = () => controller.abort();
+    signal?.addEventListener('abort', cancel, { once: true });
+    try {
+      const response = await fetch('/model-notes.json', { signal: controller.signal });
+      if (!response.ok) return {};
+      return (await response.json())?.notes || {};
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
+    }
+  } catch {
+    return {};
+  }
+}
+
+function sourceCredit(key, board) {
+  const credit = esc(board.sourceName || BOARDS[key].source);
+  try {
+    const url = new URL(board.sourceUrl);
+    if (url.origin === `https://${BOARDS[key].host}`) {
+      return `<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${credit} ↗</a>`;
+    }
+  } catch { /* 保留来源原文 */ }
+  return credit;
+}
+
+function delta(model) {
+  if (model.previousRank == null) return '<span class="ai-new">新上榜</span>';
+  const change = Number(model.delta);
+  if (!Number.isFinite(change) || change === 0) return '<span>持平</span>';
+  return `<span class="${change > 0 ? 'ai-up' : 'ai-down'}"><span class="sr-only">${change > 0 ? '上升' : '下降'}</span>${change > 0 ? '↑' : '↓'} ${Math.abs(change)}</span>`;
+}
+
+function compareTable(items) {
+  const rank = (item, key) => {
+    const model = item.ranks[key];
+    return model
+      ? `<b>第 ${esc(model.rank)} 名</b><small>${esc(model.score)} 分</small>`
+      : '<span class="ai-missing">未入前 20</span>';
+  };
+  const text = field => item => esc(item[field] || '—');
+  const rows = [
+    ['厂商', text('provider')],
+    ['综合能力榜', item => rank(item, 'aa')],
+    ['人类盲测榜', item => rank(item, 'arena')],
+    ['区域 / 许可', item => esc(`${item.region || '—'} · ${item.license || '—'}`)],
+    ['上下文窗口', text('contextWindow')],
+    ['特点', item => esc([...item.tags].join(' · ') || '—')],
+    ['HLGDW 简评', item => `<span data-critique="${esc(item.id)}">${esc(item.note || MISSING)}</span>`]
+  ];
+  return `<table class="ai-matrix ai-count-${items.length}">
+    <caption class="sr-only">已选模型横向对比</caption>
+    <thead><tr><th scope="col">模型</th>${items.map(item => `<th scope="col">${esc(item.name)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([label, render]) => `<tr><th scope="row">${label}</th>${items.map(item => `<td>${render(item)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table><p class="ai-fine">两榜各自计分，分数仅可在同一榜内比较。破折号表示来源未提供该项。</p>`;
+}
+
+function rankingRow(model, item, highlight, other) {
+  const otherRank = item.ranks[other]?.rank;
+  const cross = otherRank ? `第 ${esc(otherRank)} 名` : '未入前 20';
+  return `<div class="row2 ai-row${highlight ? ' ai-target' : ''}" data-rank="${esc(model.rank)}" data-model-id="${esc(item.id)}">
+    <details${highlight ? ' open' : ''}>
+      <summary>
+        <span class="ai-order">${esc(String(model.rank).padStart(2, '0'))}</span>
+        <span class="ai-identity"><strong>${esc(model.name)}</strong>
+          <small>${esc([model.provider, model.region || '区域未知', model.license || '许可未知'].join(' · '))}</small>
+        </span>
+        <span class="ai-features">${esc([...item.tags].slice(0, 2).join(' · '))}</span>
+        <span class="ai-cross"><span class="sr-only">${BOARDS[other].label}</span>${cross}</span>
+        <span class="ai-change">${delta(model)}</span>
+        <b class="ai-score">${esc(model.score)}</b>
+      </summary>
+      <div class="ai-detail" data-detail="${esc(model.rank)}">
+        <p class="ai-other">${BOARDS[other].label}　${cross}</p>
+        <p>${esc([...item.tags].join(' · ') || '暂无标签')}　上下文窗口 ${esc(item.contextWindow || '—')}</p>
+        <p><b>HLGDW 简评</b>　<span data-critique="${esc(item.id)}">${esc(item.note || MISSING)}</span></p>
+      </div>
+    </details>
+    <button class="ai-toggle" type="button" data-compare="${esc(item.id)}" aria-pressed="false" aria-label="对比 ${esc(model.name)}">＋ 对比</button>
+  </div>`;
+}
+
+export default async function render(page, { hash, params, signal }) {
+  const data = await getData('llm-top20');
+  if (signal.aborted) return;
+  const catalog = makeCatalog(data.boards);
+  const sorted = [...catalog.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
+  const target = catalog.get(params.get('model'));
+  const requestedBoard = hash === '#/ai/arena' ? 'arena' : 'aa';
+  const key = target && !target.ranks[requestedBoard] ? (target.ranks.aa ? 'aa' : 'arena') : requestedBoard;
+  const board = data.boards[key];
+  const other = key === 'aa' ? 'arena' : 'aa';
+  const leaders = [...new Set(Object.keys(BOARDS).map(k => data.boards[k].models[0]).filter(Boolean).map(modelId))];
+  const raw = (params.get('compare') || '').split(',').filter(Boolean);
+  let selected = [...new Set(raw)].filter(id => catalog.has(id)).slice(0, LIMIT);
+  let filter = '全部';
+  let expanded = (target?.ranks[key].rank ?? 0) > 10;
+
+  page.innerHTML = `<div class="ai-lab">
+    <header class="ai-head">
+      <div><h1>AI 实验室</h1><p>大模型 Top 20 双榜，综合能力与人类偏好并排看。</p></div>
+      <a href="#/field-notes" class="ai-link">真实踩坑档案 →</a>
+    </header>
+    <section id="modelCompare" class="ai-workbench" aria-labelledby="compareTitle">
+      <div class="ai-line">
+        <h2 id="compareTitle" tabindex="-1">模型对比台</h2>
+        <span class="ai-fine">榜单文件最近同步　${esc(data.updatedAt || '日期未知')}</span>
+      </div>
+      <div class="ai-picker">
+        <select id="compareSelect" aria-label="添加模型到对比台"></select>
+        <div class="ai-picked" id="comparePicked"></div>
+        <div class="ai-actions">
+          <button type="button" class="btn ghost" id="compareLeaders">对比两榜榜首</button>
+          <button type="button" id="clearCompare">清空</button>
+          <button type="button" class="btn ghost" id="shareCompare">复制对比链接</button>
+        </div>
+      </div>
+      <p class="ai-fine" role="status" id="compareStatus"></p>
+      <div id="compareResult"></div>
+    </section>
+    <section class="ai-board" aria-label="AI 大模型双榜">
+      <div class="ai-tabs" role="group" aria-label="切换榜单">
+        ${Object.entries(BOARDS).map(([code, spec]) => `<button type="button" id="${code === 'aa' ? 'bAA' : 'bArena'}" data-board="${code}" aria-pressed="${code === key}" class="${code === key ? 'on' : ''}">${spec.label}<small>${spec.source}</small></button>`).join('')}
+      </div>
+      <div class="ai-line lb-controls">
+        <div class="ai-filters" role="group" aria-label="筛选模型">
+          ${[...FILTERS.keys()].map(name => `<button type="button" data-f="${name}" aria-pressed="${filter === name}" class="${filter === name ? 'on' : ''}">${name}</button>`).join('')}
+        </div>
+        <input type="search" id="lbSearch" aria-label="搜索模型或厂商" placeholder="搜索模型或厂商" autocomplete="off">
+      </div>
+      <div class="ai-line ai-source">
+        <p class="ai-fine">${sourceCredit(key, board)}　${key === 'aa' ? '人工核验' : '每周自动同步'}</p>
+        <span class="ai-fine" role="status" id="rankCount"></span>
+      </div>
+      <div class="ai-list">
+        <div class="ai-headings" aria-hidden="true"><span>排名</span><span>模型 / 厂商 / 区域 / 许可</span><span class="ai-features">特点</span><span class="ai-cross">${BOARDS[other].label}</span><span class="ai-change">变动</span><span class="ai-points">分数</span><span>对比</span></div>
+        <div id="modelRows"></div>
+        <button type="button" id="expand" aria-controls="modelRows"></button>
+        <div class="ai-jump" hidden><button type="button" id="jumpCompare" class="btn primary"></button></div>
+      </div>
+      <div class="ai-line ai-tail">
+        <button type="button" class="btn ghost like-btn" id="rankPoster">生成本榜 Top 5 分享图</button>
+        <a href="#/field-notes" class="ai-link">AI 工具与免费云实测 →</a>
+      </div>
+    </section>
+  </div>`;
+  const root = page.querySelector('.ai-lab');
+  const find = selector => root.querySelector(selector);
+  const picker = find('#compareSelect');
+  const rows = find('#modelRows');
+  const search = find('#lbSearch');
+  const more = find('#expand');
+  const currentRoute = (boardKey = key) => BOARDS[boardKey].route + (selected.length ? `?compare=${selected.join(',')}` : '');
+
+  function drawSelection(message = '') {
+    picker.innerHTML = `<option value="">${selected.length === LIMIT ? '已选满 3 个模型' : '从双榜添加模型…'}</option>` +
+      sorted.filter(item => !selected.includes(item.id)).map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');
+    picker.disabled = selected.length === LIMIT;
+    const picked = selected.map(id => catalog.get(id));
+    find('#comparePicked').innerHTML = picked.map(item =>
+      `<button type="button" data-remove="${esc(item.id)}" aria-label="移除 ${esc(item.name)}">${esc(item.name)} <span aria-hidden="true">×</span></button>`).join('');
+    find('#compareLeaders').hidden = selected.length > 0 || leaders.length !== 2;
+    find('#clearCompare').hidden = !selected.length;
+    find('#shareCompare').hidden = !selected.length;
+    find('#shareCompare').disabled = selected.length < 2;
+    find('#compareStatus').textContent = message || (selected.length >= 2
+      ? `已选 ${selected.length} / ${LIMIT} 个模型`
+      : selected.length ? '再选 1 个即可对比。' : '选 2 至 3 个模型对比。不同推理档位分开列出。');
+    find('#compareResult').innerHTML = picked.length >= 2 ? compareTable(picked) : '';
+    updateButtons();
+  }
+
+  function updateButtons() {
+    for (const button of rows.querySelectorAll('[data-compare]')) {
+      const active = selected.includes(button.dataset.compare);
+      button.setAttribute('aria-pressed', String(active));
+      button.textContent = active ? '✓ 已选' : '＋ 对比';
+      button.disabled = !active && selected.length === LIMIT;
+    }
+    find('.ai-jump').hidden = !selected.length;
+    find('#jumpCompare').textContent = `${selected.length} / ${LIMIT}　${selected.length > 1 ? '查看对比' : '继续选模型'} ↑`;
+  }
+
+  function drawRows() {
+    const query = search.value.trim().toLowerCase();
+    const models = board.models.filter(model => FILTERS.get(filter)(model) &&
+      `${model.name} ${model.provider}`.toLowerCase().includes(query));
+    const visible = expanded ? models : models.slice(0, 10);
+    rows.innerHTML = visible.map(model => {
+      const item = catalog.get(modelId(model));
+      return item ? rankingRow(model, item, target === item, other) : '';
+    }).join('') || '<p class="ai-empty">没有符合条件的模型。<button type="button" data-reset>重置筛选</button></p>';
+    find('#rankCount').textContent = `显示 ${visible.length} / ${models.length} 个模型`;
+    more.hidden = models.length <= 10;
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? '收起 ↑' : `展开其余 ${Math.max(0, models.length - 10)} 项 ↓`;
+    updateButtons();
+  }
+
+  function changeSelection(ids) {
+    selected = ids;
+    // 仅替换本页比较参数，避免触发路由重建和丢失筛选、滚动位置。
+    history.replaceState(history.state, '', currentRoute());
+    drawSelection();
+  }
+
+  function updateFilter(name) {
+    filter = name;
+    expanded = false;
+    for (const button of root.querySelectorAll('[data-f]')) {
+      button.classList.toggle('on', button.dataset.f === filter);
+      button.setAttribute('aria-pressed', String(button.dataset.f === filter));
+    }
+    drawRows();
+  }
+
+  picker.addEventListener('change', () => {
+    if (!catalog.has(picker.value) || selected.includes(picker.value) || selected.length >= LIMIT) return;
+    changeSelection([...selected, picker.value]);
+    if (picker.disabled) find('#shareCompare').focus({ preventScroll: true });
+  }, { signal });
+  search.addEventListener('input', () => { expanded = false; drawRows(); }, { signal });
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const { board: next, compare, remove, f } = button.dataset;
+    if (next) {
+      if (next !== key) navigateTo(currentRoute(next));
+    } else if (f) {
+      updateFilter(f);
+    } else if (button.hasAttribute('data-reset')) {
+      search.value = '';
+      updateFilter('全部');
+      search.focus();
+    } else if (compare) {
+      const oldTop = button.getBoundingClientRect().top;
+      changeSelection(selected.includes(compare) ? selected.filter(id => id !== compare) : [...selected, compare]);
+      // 表格在榜单上方展开或收起后，让当前操作行保持在原处。
+      scrollBy({ top: button.getBoundingClientRect().top - oldTop, behavior: 'instant' });
+    } else if (remove || button.id === 'clearCompare') {
+      changeSelection(remove ? selected.filter(id => id !== remove) : []);
+      picker.focus({ preventScroll: true });
+    } else if (button.id === 'compareLeaders') {
+      changeSelection(leaders);
+      find('#shareCompare').focus({ preventScroll: true });
+    } else if (button.id === 'shareCompare') {
+      copyText(SITE + currentRoute(), button);
+    } else if (button.id === 'jumpCompare') {
+      find('#compareTitle').focus({ preventScroll: true });
+      find('#modelCompare').scrollIntoView({ block: 'start' });
+    } else if (button.id === 'expand') {
+      expanded = !expanded;
+      drawRows();
+      if (!expanded) more.scrollIntoView({ block: 'nearest' });
+    } else if (button.id === 'rankPoster') {
+      makePoster({ tag: 'AI 大模型 Top 20', date: data.updatedAt, title: `${BOARDS[key].label} · Top 5`,
+        url: SITE + BOARDS[key].route, top5: board.models.slice(0, 5) });
+    }
+  }, { signal });
+
+  drawSelection(raw.some(id => !catalog.has(id)) ? '链接中有模型已不在双榜，已保留其余选项。' : '');
+  drawRows();
+  if (params.has('model') && !target) toast('该模型已不在双榜中');
+  if (target) requestAnimationFrame(() => {
+    if (signal.aborted) return;
+    const row = find('.ai-target');
+    row?.querySelector('summary').focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'center' });
+  });
+  modelNotes(signal).then(notes => {
+    if (signal.aborted) return;
+    for (const item of catalog.values()) {
+      const note = notes[item.id];
+      if (typeof note === 'string' && present(note)) item.note = note;
+    }
+    for (const element of root.querySelectorAll('[data-critique]')) {
+      element.textContent = catalog.get(element.dataset.critique)?.note || MISSING;
+    }
+  });
+}

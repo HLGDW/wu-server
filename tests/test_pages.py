@@ -1,10 +1,36 @@
 """Pages packaging tests use a small, isolated server tree."""
+import ast
 from pathlib import Path
 import runpy
 import tempfile
 import unittest
 
 PACK = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "build-pages.py"))
+
+
+class SiteManifestTest(unittest.TestCase):
+    def test_frontend_files_match_public_routes_and_mime_types(self):
+        root = Path(__file__).resolve().parents[1]
+        tree = ast.parse((root / "server.py").read_text(encoding="utf-8-sig"))
+        routes = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                      and any(getattr(t, "id", None) == "STATIC_FILES" for t in n.targets))
+        public = PACK["manifest"](root)
+        for pattern, mime in [("js/**/*.js", "text/javascript"), ("css/**/*.css", "text/css"),
+                              ("model-notes.json", "application/json"), ("assets/product-*.webp", "image/webp")]:
+            paths = list(root.glob(pattern))
+            self.assertTrue(paths, pattern)
+            for path in paths:
+                name = path.relative_to(root).as_posix()
+                with self.subTest(resource=name):
+                    self.assertEqual(public.get(name), name)
+                    self.assertEqual(routes["/" + name][1].split(";")[0], mime)
+
+    def test_single_esm_shell(self):
+        page = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(page.count("<script"), 1)
+        self.assertIn('<script type="module" src="/js/main.js"></script>', page)
+        self.assertEqual(page.count("<footer"), 1)
+        self.assertNotRegex(page, r"(?i)\son[a-z]+\s*=")
 
 
 class PagesTest(unittest.TestCase):
@@ -16,6 +42,7 @@ class PagesTest(unittest.TestCase):
         self.inputs = {
             "index.html": "home", "site-data.json": "{}",
             "pages/_worker.js": "export default {}", "pages/_routes.json": "{}",
+            "pages/_headers": "/\n  Cache-Control: no-cache\n",
             "assets/logo.png": "logo", "data/store.json": "[]",
         }
         private = ["contacts.json", "poll.json", "discussions-live.json", ".git/config",
@@ -31,12 +58,51 @@ class PagesTest(unittest.TestCase):
 
     def test_public_routes_and_pages_files_only(self):
         self.target.mkdir()
-        self.assertEqual(PACK["build"](self.root, self.target), 6)
+        self.assertEqual(PACK["build"](self.root, self.target), 7)
         actual = {p.relative_to(self.target).as_posix(): p.read_text(encoding="utf-8")
                   for p in self.target.rglob("*") if p.is_file()}
         self.assertEqual(actual, {"index.html": "home", "site-data.json": "{}",
                                   "_worker.js": "export default {}", "_routes.json": "{}",
+                                  "_headers": self.inputs["pages/_headers"],
                                   "assets/public.png": "logo", "data/store.json": "[]"})
+
+    def test_frontend_modules_and_model_notes(self):
+        entries = {"js/main.js": "text/javascript", "js/pages/track-lab.js": "text/javascript",
+                   "css/base.css": "text/css", "model-notes.json": "application/json"}
+        routes = {"/" + name: (name, mime) for name, mime in entries.items()}
+        self.server.write_text(f"STATIC_FILES = {routes!r}", encoding="utf-8")
+        for name in [*entries, "js/scratch.js", "js/pages/test.js", "css/private.css"]:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(name, encoding="utf-8")
+        count = PACK["build"](self.root, self.target)
+        self.assertEqual(count, len(entries) + 5)
+        actual = {p.relative_to(self.target).as_posix() for p in self.target.rglob("*") if p.is_file()}
+        self.assertEqual(actual, set(entries) | {"index.html", "site-data.json", "_worker.js",
+                                                "_routes.json", "_headers"})
+        for name in entries:
+            self.assertEqual((self.target / name).read_text(encoding="utf-8"), name)
+
+    def test_nested_module_without_top_level_module(self):
+        name = "js/pages/weekly.js"
+        self.server.write_text(f"STATIC_FILES = {{'/{name}': ('{name}', 'text/javascript')}}",
+                               encoding="utf-8")
+        (self.root / name).parent.mkdir(parents=True)
+        (self.root / name).write_bytes(b"export default 1;")
+        PACK["build"](self.root, self.target)
+        self.assertEqual((self.target / name).read_bytes(), b"export default 1;")
+        (self.target / "js/pages/unlisted.js").touch()
+        with self.assertRaisesRegex(ValueError, "js/pages/unlisted.js"):
+            PACK["verify"](self.target, PACK["manifest"](self.root))
+
+    def test_pages_revalidation_rules(self):
+        headers = Path(__file__).resolve().parents[1] / "pages" / "_headers"
+        lines = headers.read_text(encoding="utf-8").splitlines()
+        for path in ["/", "/index.html", "/js/*", "/css/*", "/model-notes.json",
+                     "/data/*", "/assets/product-*"]:
+            with self.subTest(path=path):
+                self.assertIn(path, lines)
+                self.assertEqual(lines[lines.index(path) + 1],
+                                 "  Cache-Control: public, max-age=0, must-revalidate")
 
     def test_no_overwrite(self):
         self.target.mkdir()
@@ -61,6 +127,18 @@ class PagesTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Unexpected"):
                     PACK["build"](self.root, self.target)
                 self.assertFalse(self.target.exists())
+
+    def test_module_paths_do_not_expose_other_scripts_or_records(self):
+        for bad in ["scripts/build.js", "pages/_worker.js", "server.js", "js/tool/helper.js",
+                    "js/pages/private/test.js", "js/pages/../tool.js", r"js\pages\weekly.js",
+                    "js/pages/.test.js", "js/main.js.map", "css/js/other.css", "css/main.js",
+                    "poll.json", "discussions-live.json", "model-notes-private.json", "_headers"]:
+            for route, source in [("/js/main.js", bad), ("/" + bad, "js/main.js")]:
+                with self.subTest(route=route, source=source):
+                    routes = {route: (source, "text/javascript")}
+                    self.server.write_text(f"STATIC_FILES = {routes!r}", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "Unexpected"):
+                        PACK["manifest"](self.root)
 
     def test_detects_unexpected_and_missing_outputs(self):
         PACK["build"](self.root, self.target)

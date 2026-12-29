@@ -1,0 +1,265 @@
+/* 周刊主版。报头和报道标题用宋体，日期与读者交互沿用站内字体。 */
+.wk-edition {
+  --wk-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", SimSun, serif;
+  --wk-gap: clamp(24px, 3vw, 44px);
+  --wk-section: clamp(64px, 7.5vw, 104px);
+}
+.wk-masthead {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.6vw, 38px);
+  padding-bottom: 20px;
+  border-bottom: 4px double rgba(255,255,255,.58);
+}
+.wk-masthead h1 {
+  font: 900 clamp(2.75rem, 5.8vw, 5.25rem)/1.08 var(--wk-serif);
+  letter-spacing: -.045em;
+}
+.wk-issue {
+  display: grid;
+  border-left: 1px solid var(--line);
+  padding-left: clamp(16px, 2vw, 28px);
+  color: var(--muted);
+  font-size: .875rem;
+  letter-spacing: .05em;
+}
+.wk-issue strong { color: var(--text); font-weight: 600; }
+.wk-masthead nav {
+  display: flex;
+  align-self: end;
+  gap: clamp(16px, 2.2vw, 34px);
+  margin-left: auto;
+  font-size: .9rem;
+}
+.wk-masthead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+}
+.wk-masthead nav a:last-child { color: var(--accent); }
+.wk-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(335px, 1fr);
+  gap: var(--wk-gap);
+  padding-top: var(--wk-gap);
+}
+.wk-lead:only-child { grid-column: 1 / -1; max-width: 860px; }
+.wk-story a { display: block; }
+.wk-story h2 {
+  font: 700 clamp(1.4rem, 1.95vw, 1.85rem)/1.36 var(--wk-serif);
+  letter-spacing: -.012em;
+  text-wrap: balance;
+  margin-block: 12px 16px;
+  transition: color .24s var(--ease);
+}
+.wk-lead h2 {
+  margin-block: 18px;
+  font-size: clamp(2.1rem, 3.55vw, 3.25rem);
+  line-height: 1.22;
+}
+.wk-story h2 span, .wk-prompt h3 span {
+  display: inline-block;
+  max-width: 100%;
+}
+.wk-lead img {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  margin-bottom: 14px;
+}
+.wk-byline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: .8rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.wk-byline span:first-child, .wk-label { color: var(--accent); font-weight: 600; }
+.wk-summary {
+  display: flow-root;
+  font-size: .95rem;
+  color: #c1c1c7;
+  line-height: 1.8;
+}
+.wk-lead .wk-summary { font-size: 1.05rem; }
+.wk-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--text);
+  font-size: .86rem;
+  font-weight: 600;
+}
+.wk-read span { color: var(--accent); font-size: 1rem; }
+.wk-briefs {
+  padding-left: var(--wk-gap);
+  border-left: 1px solid var(--line);
+}
+.wk-brief + .wk-brief {
+  margin-top: var(--wk-gap);
+  padding-top: var(--wk-gap);
+  border-top: 1px solid var(--line);
+}
+.wk-brief img {
+  float: right;
+  width: 34%;
+  max-width: 144px;
+  margin: 3px 0 8px 20px;
+}
+.wk-empty { padding-block: 24px; color: var(--muted); }
+
+/* 详情页和周刊共用相同控件；只在周刊的宽版布局中把问题和选项分栏。 */
+.wk-edition :is(#pollBox, #discuss) {
+  margin-top: var(--wk-section);
+  scroll-margin-top: 94px;
+}
+.wk-poll, .wk-edition .disc {
+  border-top: 1px solid rgba(255,255,255,.4);
+  padding-top: clamp(24px, 3vw, 40px);
+}
+.wk-poll { margin-top: 44px; color: var(--text); }
+.wk-edition .wk-poll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  gap: var(--wk-gap);
+  margin-top: 0;
+}
+.wk-poll .wk-label { font-size: .9rem; }
+.wk-poll .wk-prompt h3, .wk-wall-heading h2 {
+  margin: 12px 0 16px;
+  font-size: clamp(1.65rem, 2.6vw, 2.4rem);
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--text);
+  text-wrap: balance;
+}
+.wk-poll .poll-opt {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding-block: 17px;
+  text-align: left;
+  font-size: 1rem;
+  line-height: 1.55;
+  border-bottom: 1px solid var(--line);
+  transition: color .24s var(--ease);
+}
+.wk-poll .poll-opt:disabled { opacity: 1; cursor: default; }
+.wk-poll .poll-opt[aria-pressed="true"] { color: var(--accent); }
+.wk-poll .poll-opt[aria-pressed="true"] .pct::before { content: "✓ "; color: var(--accent); }
+.wk-poll .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wk-poll .pct { flex: none; color: var(--muted); font-size: .875rem; }
+.wk-poll .pct:empty { display: none; }
+.wk-poll .bar {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 3px;
+  width: 0;
+  background: var(--accent);
+  transition: width .28s var(--ease);
+}
+.wk-poll [data-poll="0"] .bar { background: #ff2e4d; }
+.wk-poll [data-poll="1"] .bar { background: #1e90ff; }
+.wk-poll [data-poll="3"] {
+  border: 0;
+  color: #42d2c6;
+  font-size: .92rem;
+}
+.wk-poll .poll-done, .wk-edition .disc .poll-done {
+  color: var(--muted);
+  font-size: .88rem;
+  line-height: 1.55;
+  margin: 0;
+  min-height: 1.55em;
+}
+.wk-retry { min-height: 44px; padding-inline: 6px; color: var(--accent); text-decoration: underline; }
+
+/* 话题切换和讨论区 */
+.wk-wall-heading, .wk-feedback, .wk-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wk-wall-heading h2 { margin: 0; }
+.wk-edition .lb-controls { display: flex; gap: 8px; }
+.wk-edition [data-topic] {
+  min-height: 44px;
+  min-width: 54px;
+  border-bottom: 2px solid transparent;
+  font-size: .94rem;
+  color: var(--muted);
+}
+.wk-edition [data-topic].on { border-color: var(--accent); color: var(--text); }
+.wk-question {
+  margin-block: 26px 32px;
+  font: 700 clamp(1.35rem, 2vw, 1.9rem)/1.45 var(--wk-serif);
+}
+.wk-question:empty { display: none; }
+.wk-wall {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(315px, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 14px clamp(32px, 6vw, 90px);
+}
+.wk-wall .disc-cards { grid-row: 1 / 3; }
+.wk-wall .disc-card { padding-block: 18px 10px; border-top: 1px solid var(--line); }
+.wk-wall .disc-card header { display: flex; gap: 12px; align-items: baseline; }
+.wk-wall .disc-card p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }
+.wk-wall :is(.tag2, .wk-feedback, #discCount) { font-size: .82rem; color: var(--muted); }
+.wk-feedback { margin-top: 4px; }
+.wk-feedback button { min-height: 44px; color: var(--text); padding-inline: 6px; }
+.wk-feedback button:disabled { opacity: 1; color: #42d2c6; cursor: default; }
+.wk-wall .disc-form { display: grid; gap: 12px; align-self: start; }
+.wk-reader { display: grid; grid-template-columns: minmax(0, 1fr) minmax(116px, .65fr); gap: 12px; }
+.wk-wall textarea { min-height: 160px; }
+.wk-wall .poll-done { align-self: start; }
+
+@media (hover:hover) {
+  .wk-story a:hover h2, .wk-masthead a:hover, .wk-poll button:hover:enabled,
+  .wk-feedback button:hover:enabled { color: var(--accent); }
+}
+@media (max-width: 900px) {
+  .wk-columns { grid-template-columns: minmax(0,1fr); }
+  .wk-briefs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wk-gap);
+    padding: var(--wk-gap) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .wk-brief + .wk-brief { margin: 0; padding: 0; border: 0; }
+  .wk-edition .wk-poll { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .wk-wall { column-gap: 28px; }
+}
+@media (max-width: 740px) {
+  .wk-masthead { flex-wrap: wrap; gap: 14px; padding-bottom: 0; }
+  .wk-issue { margin-left: auto; text-align: right; border: none; padding: 0; font-size: .8rem; }
+  .wk-masthead nav { width: 100%; margin: 0; gap: 20px; font-size: .85rem; border-top: 1px solid var(--line); }
+  .wk-masthead nav a:last-child { margin-left: auto; }
+  .wk-wall { display: flex; flex-direction: column; }
+  .wk-wall .disc-form { width: 100%; padding-top: 24px; border-top: 1px solid var(--line); }
+  .wk-lead h2 { font-size: clamp(1.65rem, 6.5vw, 2.1rem); }
+  .wk-lead .wk-summary { font-size: .97rem; }
+  .wk-poll .row { flex-direction: column; align-items: flex-start; gap: 5px; }
+}
+@media (max-width: 600px) {
+  .wk-briefs { grid-template-columns: minmax(0, 1fr); }
+  .wk-brief + .wk-brief { padding-top: var(--wk-gap); border-top: 1px solid var(--line); }
+  .wk-byline { font-size: .74rem; }
+  .wk-poll .poll-opt { padding-block: 14px; }
+}
+@media (max-width: 375px) {
+  .wk-masthead h1 { font-size: 2.35rem; }
+  .wk-masthead nav { gap: 10px; font-size: .8rem; }
+  .wk-wall-heading { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wk-story h2, .wk-poll .bar, .wk-poll .poll-opt { transition: none; }
+}

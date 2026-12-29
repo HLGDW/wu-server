@@ -1,0 +1,26 @@
+/* 模块管理各自的断点，这里仅保留全站共用规则。 */
+@media (max-width: 1024px) {
+  :where(main, #page) :where(.card2, .tile, .liquid-glass, [class*="-card"]) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .card2 { background-color: rgba(16,16,20,.94); }
+  #gnav.solid:not(.drawer-open) {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+@media (max-width: 768px) {
+  #page { padding-block: 88px 72px; }
+  :where(input, select, textarea) { font-size: max(1rem, 16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .btn:where(:hover, :active) { transform: none !important; }
+}
