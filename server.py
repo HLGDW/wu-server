@@ -32,6 +32,7 @@ START = time.monotonic()
 ROOT = Path(__file__).parent
 CONTACTS_FILE = ROOT / "contacts.json"
 POLL_FILE = ROOT / "poll.json"
+DISC_FILE = ROOT / "discussions-live.json"
 MAX_BODY = 16384
 MAX_STORED = 500
 RATE_LIMIT = 5          # submissions per IP ...
@@ -72,6 +73,8 @@ STATIC_FILES = {
     "/data/llm-top20.json": ("data/llm-top20.json", "application/json; charset=utf-8"),
     "/data/changelog.json": ("data/changelog.json", "application/json; charset=utf-8"),
     "/rss.xml": ("rss.xml", "application/rss+xml; charset=utf-8"),
+    "/data/field-notes.json": ("data/field-notes.json", "application/json; charset=utf-8"),
+    "/data/discussions.json": ("data/discussions.json", "application/json; charset=utf-8"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
     "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
@@ -153,6 +156,20 @@ def save_poll(counts):
     tmp.replace(POLL_FILE)
 
 
+def load_disc():
+    try:
+        d = json.loads(DISC_FILE.read_text(encoding="utf-8"))
+        return d if isinstance(d, list) else []
+    except Exception:
+        return []
+
+
+def save_disc(items):
+    tmp = DISC_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(DISC_FILE)
+
+
 def rate_limited(ip):
     now = time.monotonic()
     with _lock:
@@ -201,6 +218,9 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, body, ctype, head=head, cache=cache)
 
     def _route_get(self, head=False):
+        if urlparse(self.path).path == "/api/discussions":
+            self._json(200, {"ok": True, "items": load_disc()}, head)
+            return
         if urlparse(self.path).path == "/api/poll":
             self._json(200, {"ok": True, "counts": load_poll()}, head)
             return
@@ -241,6 +261,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/api/discussions":
+            import html as _html, time as _time
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+            except Exception:
+                data = {}
+            with _lock:
+                items = load_disc()
+                if data.get("like"):
+                    for it in items:
+                        if it.get("id") == data["like"]:
+                            it["likes"] = it.get("likes", 0) + 1
+                else:
+                    text = _html.escape(str(data.get("text", "")).strip()[:240])
+                    if len(text) >= 2 and not rate_limited(self.client_address[0]):
+                        items.append({
+                            "id": str(int(_time.time() * 1000)),
+                            "topic": str(data.get("topic", "track"))[:20],
+                            "nick": _html.escape(str(data.get("nick") or "匿名读者")[:20]),
+                            "badge": _html.escape(str(data.get("badge", "读者"))[:10]),
+                            "text": text, "date": time.strftime("%Y-%m-%d"), "likes": 0})
+                        items = items[-200:]
+                save_disc(items)
+            self._json(200, {"ok": True, "items": items})
+            return
         if path == "/api/poll":
             try:
                 length = int(self.headers.get("Content-Length", 0))

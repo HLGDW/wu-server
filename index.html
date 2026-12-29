@@ -361,6 +361,25 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 .poster-box .hint{color:var(--muted);font-size:13px;margin-top:12px}
 @media(max-width:640px){.cl-item{grid-template-columns:1fr;gap:8px}}
 
+
+/* ===== 踩坑档案 / 讨论墙 ===== */
+.fn-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fn-card{border:1px solid var(--line);border-radius:20px;padding:24px;background:#101012}
+.fn-card h3{font-size:22px}
+.fn-spec{display:grid;grid-template-columns:96px 1fr;gap:8px 14px;margin:16px 0;font-size:14px}
+.fn-spec dt{color:var(--muted)}.fn-spec dd{color:#e8e8ec}
+.dots{letter-spacing:3px;color:#ffb300}
+.verdict{font-weight:800}.v-推荐{color:#3ddc84}.v-慎用{color:#ffb300}.v-劝退{color:#ff6b6b}
+.disc{margin:0 auto 60px;max-width:1100px;padding:0 24px}
+.disc-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.disc-card{border:1px solid var(--line);border-radius:20px;padding:22px;background:#101012}
+.disc-card p{line-height:1.85;color:#e8e8ec;margin:12px 0}
+.like-btn{border:1px solid var(--line);background:transparent;color:#fff;border-radius:999px;padding:7px 16px;cursor:pointer}
+.disc-form{display:grid;grid-template-columns:1fr 160px;gap:12px;margin-top:22px}
+.disc-form input,.disc-form select,.disc-form textarea{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#101012;color:#fff;outline:none;width:100%}
+.disc-form textarea{grid-column:1/-1;min-height:84px;resize:vertical}
+@media(max-width:768px){.fn-grid,.disc-cards,.disc-form{grid-template-columns:1fr}}
+
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -1146,6 +1165,93 @@ setTimeout(()=>{loadLB().then(d=>{
   const b=document.createElement('button');b.className='btn ghost';b.textContent='生成分享图';b.style.marginTop='16px';
   b.onclick=()=>makePoster({tag:'AI 大模型 Top 20',date:d.updatedAt,title:'本周大模型 Top 5',url:'https://hlgdw.pages.dev/#/ai-ranking',top5:d.models.slice(0,5)});
   lb.appendChild(b);});},1500);
+
+
+/* ===== 踩坑档案 ===== */
+let FN=null,fnCat='全部',fnVerdict='全部';
+async function renderFieldNotes(root){
+  if(!FN)FN=(await (await fetch('/data/field-notes.json')).json()).notes;
+  const list=FN.filter(n=>(fnCat==='全部'||n.category===fnCat)&&(fnVerdict==='全部'||n.verdict===fnVerdict));
+  root.innerHTML='<div class="lb-controls">'
+   +['全部','AI 工具与 Agent','免费云与托管'].map(c=>'<button data-fc="'+c+'" class="'+(c===fnCat?'on':'')+'">'+c+'</button>').join('')
+   +['全部','推荐','慎用','劝退'].map(v=>'<button data-fv="'+v+'" class="'+(v===fnVerdict?'on':'')+'">'+v+'</button>').join('')+'</div>'
+   +'<div class="fn-grid">'+list.map(n=>'<div class="fn-card"><h3>'+n.name+' <span class="verdict v-'+n.verdict+'">'+n.verdict+'</span></h3>'
+   +'<dl class="fn-spec"><dt>免费额度</dt><dd>'+n.free+'</dd><dt>国内直连</dt><dd>'+n.access+'</dd>'
+   +'<dt>真实可用度</dt><dd><span class="dots">'+'●'.repeat(n.rating)+'</span><span style="color:#3a3a3e;letter-spacing:3px">'+'●'.repeat(5-n.rating)+'</span> '+n.rating+'/5</dd>'
+   +'<dt>一句话</dt><dd>'+n.verdictText+'</dd></dl></div>').join('')+'</div>';
+  root.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{fnCat=b.dataset.fc;renderFieldNotes(root);});
+  root.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{fnVerdict=b.dataset.fv;renderFieldNotes(root);});
+}
+(function(){
+  const ai=$('ai');if(!ai)return;
+  const d=document.createElement('div');d.className='lb';
+  d.innerHTML='<h3>真实踩坑档案</h3><p class="meta">免费云与 AI 工具，亲测过的才写：额度、直连难度、可用度，一句话推荐或劝退。</p>'
+   +'<p style="margin-top:16px"><a href="#/field-notes" style="color:#fff;font-weight:700">查看完整踩坑档案 →</a></p>';
+  ai.appendChild(d);
+})();
+/* ===== 公开讨论墙 ===== */
+let DISC=null,discTopic='track',discLive=[];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function discSync(payload){
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+    const r=await fetch('/api/discussions',{method:payload?'POST':'GET',signal:ctl.signal,
+      headers:{'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});
+    if(r.ok)return (await r.json()).items;}catch(e){}
+  return null;
+}
+async function renderDisc(root){
+  if(!DISC)DISC=await (await fetch('/data/discussions.json')).json();
+  const topic=DISC.topics.find(t=>t.id===discTopic);
+  const local=JSON.parse(localStorage.getItem('hlgdw-disc')||'[]').filter(i=>i.topic===discTopic);
+  const live=discLive.filter(i=>i.topic===discTopic);
+  const mine=live.length?live:local;
+  const cards=[...topic.seed,...mine];
+  root.innerHTML='<p class="kicker" style="color:#00b8a9">公开讨论墙</p><h2 style="font-size:34px;margin:10px 0 20px">每期热点，聊聊你的看法</h2>'
+   +'<div class="lb-controls">'+DISC.topics.map(t=>'<button data-topic="'+t.id+'" class="'+(t.id===discTopic?'on':'')+'">'+t.tag+' · '+t.title+'</button>').join('')+'</div>'
+   +'<div class="disc-cards">'+cards.map((c,i)=>'<div class="disc-card"><b>'+esc(c.nick)+'</b> <span class="tag2">'+esc(c.badge)+'</span>'
+   +'<p>'+esc(c.text)+'</p><span style="color:var(--muted);font-size:13px">'+c.date+'</span> '
+   +'<button class="like-btn" data-like="'+i+'">+1 赞同 · <span>'+c.likes+'</span></button></div>').join('')+'</div>'
+   +'<div class="disc-form"><input id="discNick" placeholder="称呼（可选）" maxlength="20">'
+   +'<select id="discBadge"><option>读者</option><option>田径迷</option><option>AI 玩家</option><option>开发者</option><option>学生</option></select>'
+   +'<textarea id="discText" maxlength="240" placeholder="写下你的看法（10–240 字）"></textarea>'
+   +'<span style="color:var(--muted)" id="discCount">0 / 240</span>'
+   +'<button class="btn primary" id="discPost">发布观点</button></div>';
+  root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{discTopic=b.dataset.topic;renderDisc(root);});
+  root.querySelectorAll('[data-like]').forEach(b=>b.onclick=async()=>{
+    const c=cards[+b.dataset.like];c.likes++;b.querySelector('span').textContent=c.likes;
+    if(c.id)discSync({like:c.id});});
+  const ta=root.querySelector('#discText');
+  ta.oninput=()=>root.querySelector('#discCount').textContent=ta.value.length+' / 240';
+  root.querySelector('#discPost').onclick=async()=>{
+    const text=ta.value.trim();if(text.length<2)return;
+    const item={id:String(Date.now()),topic:discTopic,nick:root.querySelector('#discNick').value.trim()||'匿名读者',
+      badge:root.querySelector('#discBadge').value,text,date:new Date().toISOString().slice(0,10),likes:0};
+    const arr=JSON.parse(localStorage.getItem('hlgdw-disc')||'[]');arr.push(item);
+    localStorage.setItem('hlgdw-disc',JSON.stringify(arr));
+    renderDisc(root);
+    const items=await discSync(item);
+    if(items){discLive=items;renderDisc(root);}
+  };
+}
+(function(){
+  const contact=$('contact');if(!contact)return;
+  const sec=document.createElement('section');sec.className='disc';sec.id='discuss';
+  contact.parentNode.insertBefore(sec,contact);
+  renderDisc(sec);
+  discSync(null).then(items=>{if(items){discLive=items;renderDisc(sec);}});
+})();
+/* 路由与命令面板 */
+const _route3=route;
+route=function(){
+  if(location.hash==='#/field-notes'){
+    openDetail({tag:'踩坑档案',title:'AI 工具与云服务 · 真实踩坑档案',body:[],img:null,cap:''},false);
+    const ph=document.createElement('div');$('dBody').appendChild(ph);renderFieldNotes(ph);return;
+  }
+  _route3();
+};
+window.addEventListener('hashchange',route);
+PALETTE_ITEMS.push({g:'快速跳转',t:'真实踩坑档案',s:'Field Notes',go:()=>location.hash='#/field-notes'});
+PALETTE_ITEMS.push({g:'快速跳转',t:'公开讨论墙',s:'讨论',go:()=>{location.hash='#discuss';document.querySelector('#discuss')?.scrollIntoView({behavior:'smooth'});}});
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
