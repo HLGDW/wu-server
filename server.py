@@ -70,6 +70,8 @@ STATIC_FILES = {
     "/hero-city.jpg": ("hero-city.jpg", "image/jpeg"),
     "/hero-relay.jpg": ("hero-relay.jpg", "image/jpeg"),
     "/data/llm-top20.json": ("data/llm-top20.json", "application/json; charset=utf-8"),
+    "/data/changelog.json": ("data/changelog.json", "application/json; charset=utf-8"),
+    "/rss.xml": ("rss.xml", "application/rss+xml; charset=utf-8"),
     "/llms.txt": ("llms.txt", "text/plain; charset=utf-8"),
     "/robots.txt": ("robots.txt", "text/plain; charset=utf-8"),
     "/sitemap.xml": ("sitemap.xml", "application/xml; charset=utf-8"),
