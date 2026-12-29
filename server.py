@@ -113,9 +113,15 @@ def ram_mb():
 def load_contacts():
     try:
         data = json.loads(CONTACTS_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
+    except FileNotFoundError:
         return []
+    # 只在文件尚未创建时从空记录开始，其他读取错误必须中止写入。
+    if not isinstance(data, list) or any(
+        not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] < 1
+        for item in data
+    ):
+        raise ValueError("Invalid contact records")
+    return data
 
 
 def store_contact(entry):
@@ -158,12 +164,18 @@ def forward_to_email(entry):
         pass
 
 
+def _is_count(value):
+    return type(value) is int and value >= 0
+
+
 def load_poll():
     try:
         d = json.loads(POLL_FILE.read_text(encoding="utf-8"))
-        return d if isinstance(d, list) and len(d) == 4 else [0, 0, 0, 0]
-    except Exception:
+    except FileNotFoundError:
         return [0, 0, 0, 0]
+    if not isinstance(d, list) or len(d) != 4 or not all(map(_is_count, d)):
+        raise ValueError("Invalid poll counts")
+    return d
 
 
 def save_poll(counts):
@@ -177,12 +189,22 @@ def load_disc():
         state = json.loads(DISC_FILE.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {"items": [], "seedLikes": {}}
-    if isinstance(state, list):
-        # 旧版把展示用的 HTML 转义也存进了文件，迁移时只还原一次。
-        for item in state:
+    legacy = isinstance(state, list)
+    if legacy:
+        state = {"items": state, "seedLikes": {}}
+    if (not isinstance(state, dict) or not isinstance(state.get("items"), list)
+            or not isinstance(state.get("seedLikes"), dict)
+            or not all(map(_is_count, state["seedLikes"].values()))):
+        raise ValueError("Invalid discussion state")
+    for item in state["items"]:
+        if (not isinstance(item, dict) or not isinstance(item.get("id"), str)
+                or not _is_count(item.get("likes", 0))
+                or any(not isinstance(item.get(k, ""), str) for k in ("text", "nick", "badge"))):
+            raise ValueError("Invalid discussion item")
+        if legacy:
+            # 旧版把展示用的 HTML 转义也存进了文件，迁移时只还原一次。
             for field in ("text", "nick", "badge"):
                 item[field] = html.unescape(item.get(field, ""))
-        return {"items": state, "seedLikes": {}}
     return state
 
 
@@ -282,7 +304,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(500, {"ok": False, "error": "讨论暂时无法读取。"}, head)
             return
         if urlparse(self.path).path == "/api/poll":
-            self._json(200, {"ok": True, "counts": load_poll()}, head)
+            try:
+                counts = load_poll()
+            except (OSError, ValueError):
+                self._json(500, {"ok": False, "error": "票数暂时无法读取。"}, head)
+                return
+            self._json(200, {"ok": True, "counts": counts}, head)
             return
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
@@ -293,6 +320,11 @@ class Handler(BaseHTTPRequestHandler):
             name, ctype = STATIC_FILES[path]
             self._file(name, ctype, head)
         elif path == "/api/status":
+            try:
+                messages_received = len(load_contacts())
+            except (OSError, ValueError):
+                self._json(500, {"ok": False, "error": "留言统计暂时无法读取。"}, head)
+                return
             self._json(200, {
                 "status": "online",
                 "service": "wu-server",
@@ -302,7 +334,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ram_limit_mb": 512,
                 "cpu_limit": "0.1 CPU",
                 "runtime": f"Python {platform.python_version()}",
-                "messages_received": len(load_contacts()),
+                "messages_received": messages_received,
                 "server_time": time.strftime("%Y-%m-%d %H:%M:%S UTC",
                                              time.gmtime()),
             }, head=head)
@@ -355,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
                     counts = load_poll()
                     counts[choice] += 1
                     save_poll(counts)
-            except OSError:
+            except (OSError, ValueError):
                 self._json(500, {"ok": False, "error": "投票未保存，请稍后再试。"})
                 return
             self._json(200, {"ok": True, "counts": counts})
@@ -391,7 +423,7 @@ class Handler(BaseHTTPRequestHandler):
         }
         try:
             entry_id, total = store_contact(entry)
-        except OSError:
+        except (OSError, ValueError):
             self._json(500, {"ok": False,
                              "error": "保存失败，请改用邮箱联系。"})
             return

@@ -120,3 +120,47 @@ class SiteTest(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(lambda i: self.api("poll", {"choice": i % 3}), range(12)))
         self.assertEqual(self.api("poll")["counts"], [4, 4, 4, 0])
+
+    def test_unreadable_or_invalid_data_is_not_replaced(self):
+        form = {"name": "Local", "email": "test@example.invalid", "message": "反馈"}
+        cases = [
+            (server.CONTACTS_FILE, "status", "contact", form, ["{}", '[{"id":"1"}]']),
+            (server.POLL_FILE, "poll", "poll", {"choice": 1}, ["[]", "[0,1,null,0]", "[0,1,2,-1]"]),
+            (server.DISC_FILE, "discussions", "discussions", {"text": "观点"},
+             ["null", "[null]", '{"items":[],"seedLikes":{"seed:ai:0":false}}']),
+        ]
+        for file, read, write, body, invalid in cases:
+            for raw in ["{", *invalid]:
+                with self.subTest(file=file.name, content=raw):
+                    file.write_bytes(raw.encode())
+                    self.assertFalse(self.api(read, expected=500)["ok"])
+                    self.assertFalse(self.api(write, body, 500)["ok"])
+                    self.assertEqual(file.read_bytes(), raw.encode())
+
+    def test_io_errors_preserve_the_last_save_and_allow_retry(self):
+        form = {"name": "Local", "email": "test@example.invalid", "message": "反馈"}
+        cases = [
+            (server.CONTACTS_FILE, "contact", form, 201),
+            (server.POLL_FILE, "poll", {"choice": 1}, 200),
+            (server.DISC_FILE, "discussions", {"text": "观点"}, 200),
+        ]
+        for file, endpoint, body, status in cases:
+            self.api(endpoint, body, status)
+            original = file.read_bytes()
+            for method in ("read_text", "write_text", "replace"):
+                target = file if method == "read_text" else file.with_suffix(".tmp")
+                operation = getattr(Path, method)
+
+                def fail_once(path, *args, **kwargs):
+                    if path == target:
+                        raise OSError("local storage unavailable")
+                    return operation(path, *args, **kwargs)
+
+                with self.subTest(file=file.name, method=method):
+                    with patch.object(Path, method, fail_once):
+                        self.assertFalse(self.api(endpoint, body, 500)["ok"])
+                    self.assertEqual(file.read_bytes(), original)
+            self.api(endpoint, body, status)
+        self.assertEqual([item["id"] for item in server.load_contacts()], [1, 2])
+        self.assertEqual(server.load_poll(), [0, 2, 0, 0])
+        self.assertEqual(len(server.load_disc()["items"]), 2)
