@@ -185,7 +185,7 @@ nav a.active{background:#f5f5f7;color:#000}
 
 
 /* ---------- 详情页（独立页面，路由跳转） ---------- */
-.detail-page{position:fixed;inset:0;z-index:60;background:#000;overflow-y:auto;display:none;scrollbar-width:none}
+.detail-page{position:fixed;inset:0;z-index:1010;background:#000;overflow-y:auto;display:none;scrollbar-width:none}
 .detail-page.open{display:block;animation:pageIn .5s var(--ease)}
 @keyframes pageIn{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
 .detail-inner{max-width:880px;margin:0 auto;padding:110px clamp(20px,6vw,48px) 90px}
@@ -249,7 +249,7 @@ footer.site-footer p{color:var(--muted);line-height:1.8}
 .drawer a{color:#fff;text-decoration:none;font-size:30px;font-weight:700;padding:12px}
 .drawer .close{position:absolute;top:20px;right:20px;background:none;border:0;color:#fff;font-size:30px;cursor:pointer}
 /* 文章页 */
-.progress{position:fixed;top:0;left:0;height:2px;background:var(--rainbow);width:0;z-index:65}
+.progress{position:fixed;top:0;left:0;height:2px;background:var(--rainbow);width:0;z-index:1011}
 .detail-inner{max-width:720px}
 .detail-top{position:sticky;top:0;z-index:62;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(18px,5vw,44px);background:rgba(0,0,0,.82);backdrop-filter:blur(16px)}
 .detail-top button{padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-weight:600;cursor:pointer}
@@ -296,7 +296,7 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 /* ===== Cmd+K / 赛历 / 投票 ===== */
 .search-btn{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(22,22,24,.72);color:#fff;cursor:pointer;font-size:14px}
 .search-btn kbd{border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;color:var(--muted)}
-.palette{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.66);backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;padding:12vh 18px 18px}
+.palette{position:fixed;inset:0;z-index:1030;background:rgba(0,0,0,.66);backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;padding:12vh 18px 18px}
 .palette.open{display:flex}
 .palette-box{width:min(640px,100%);background:#101012;border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:pop .35s var(--ease)}
 .palette-box input{width:100%;padding:20px 22px;background:transparent;border:0;border-bottom:1px solid var(--line);color:#fff;font-size:18px;outline:none}
@@ -354,7 +354,7 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 .cl-date{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px;margin-top:6px}
 .cl-item h3{font-size:22px;margin-bottom:10px}
 .cl-item li{color:#d6d6da;line-height:1.9;margin-left:18px}
-.poster-modal{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:20px}
+.poster-modal{position:fixed;inset:0;z-index:1020;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:20px}
 .poster-modal.open{display:flex}
 .poster-box{text-align:center;max-height:92vh;overflow:auto}
 .poster-box img{max-width:min(420px,88vw);border-radius:16px;border:1px solid var(--line)}
@@ -796,7 +796,7 @@ function openArticle(a,pager){
 function closeModal(){modal.classList.remove('open');document.body.style.overflow='';}
 document.getElementById('modalClose').onclick=closeModal;
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal();});
 document.querySelectorAll('[data-article]').forEach(c=>c.onclick=()=>openArticle(ARTICLES[c.dataset.article],false));
 
 let ni=0;
@@ -817,7 +817,16 @@ showNews(0);
 
 
 /* ---------- 路由：详情页跳转，原页 onPause / onStop ---------- */
-let savedScroll=0;
+let savedScroll=0,sourceHash=null;
+const pageRenderers=Object.create(null);
+function navigateTo(hash){
+  if(location.hash===hash)window.dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash=hash;
+}
+function returnFromArticle(){
+  if(history.state?.articleBack)history.back();
+  else location.replace(location.hash.startsWith('#/news/')?'#/track':'#/weekly');
+}
 function pauseHome(){ /* onPause：停轮播、停动画 */
   clearInterval(timer);document.body.classList.add('paused');}
 function resumeHome(){ /* onResume：恢复轮播与动画 */
@@ -835,34 +844,23 @@ function openDetail(a,pager,idx,total){
   if(pager)document.getElementById('dIdx').textContent=(idx+1)+' / '+total;
   const page=document.getElementById('detailPage');
   page.classList.add('open');page.scrollTop=0;
-  document.getElementById('backBtn').classList.add('show');
+  document.getElementById('progress').style.width='0';
   pauseHome();document.body.style.overflow='hidden';
 }
 function closeDetail(){
   document.getElementById('detailPage').classList.remove('open');
   document.getElementById('backBtn').classList.remove('show');
   document.body.style.overflow='';resumeHome();document.title='HLGDW 个人工作室 — 田径 × AI';
-  window.scrollTo(0,savedScroll);
+  document.getElementById('progress').style.width='0';
+  document.getElementById('dBody').replaceChildren();
 }
-function route(){
-  const h=location.hash;
-  let m=h.match(/^#\/news\/(\d+)$/);
-  if(m){const i=+m[1];if(NEWS[i]){showNews(i);openDetail(NEWS[i],true,i,NEWS.length);return;}}
-  m=h.match(/^#\/weekly\/(w\d+)$/);
-  if(m&&ARTICLES[m[1]]){openDetail(ARTICLES[m[1]],false);return;}
-  if(document.getElementById('detailPage').classList.contains('open'))closeDetail();
-}
-window.addEventListener('hashchange',route);
-document.getElementById('backBtn').onclick=()=>history.back();
+document.getElementById('backBtn').onclick=returnFromArticle;
 document.getElementById('dPrev').onclick=()=>{location.hash='#/news/'+((ni-1+NEWS.length)%NEWS.length);};
 document.getElementById('dNext').onclick=()=>{location.hash='#/news/'+((ni+1)%NEWS.length);};
 /* 入口改走路由 */
 document.getElementById('newsOpen').onclick=()=>{savedScroll=window.scrollY;location.hash='#/news/'+ni;};
 document.getElementById('newsPhoto').onclick=()=>{savedScroll=window.scrollY;location.hash='#/news/'+ni;};
 document.querySelectorAll('[data-article]').forEach(c=>c.onclick=()=>{savedScroll=window.scrollY;location.hash='#/weekly/'+c.dataset.article;});
-route();
-
-
 /* ===== 杂志化升级 JS ===== */
 const $=id=>document.getElementById(id);
 $('burger').onclick=()=>$('drawer').classList.add('open');
@@ -935,7 +933,7 @@ openDetail=function(a,pager,idx,total){
  meta.after(lead);
  let extra='';
  if(pager&&STATS[idx])extra+='<div class="stat-grid">'+STATS[idx].map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+'</div>';
- if(a.title.includes('三句话'))extra+='<div class="prompt-block"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText);this.textContent=\'已复制\'">复制</button><pre>目标：做 10 页田径主题 PPT\n限制：今晚交，只要大图大字\n交付：最后一页留联系方式\n先列计划，再动手。</pre></div>';
+ if(a.title.includes('三句话'))extra+='<div class="prompt-block"><button onclick="copyText(this.nextElementSibling.innerText,this)">复制</button><pre>目标：做 10 页田径主题 PPT\n限制：今晚交，只要大图大字\n交付：最后一页留联系方式\n先列计划，再动手。</pre></div>';
  extra+='<blockquote>从跑道，到科技。五个人，一起向前。</blockquote>';
  extra+='<div class="sources">参考来源：World Athletics · 新华社 · 《时代》杂志 · HLGDW 工作室整理</div>';
  const list=pager?NEWS:Object.values(ARTICLES);const cur=pager?idx:Object.keys(ARTICLES).indexOf(Object.keys(ARTICLES).find(k=>ARTICLES[k]===a));
@@ -943,11 +941,14 @@ openDetail=function(a,pager,idx,total){
  const href=x=>pager?'#/news/'+list.indexOf(x):'#/weekly/w'+(list.indexOf(x)+1);
  extra+='<div class="prevnext"><a href="'+href(prev)+'"><img src="'+prev.img+'"><span>上一篇</span><h3>'+prev.title+'</h3></a>'
        +'<a href="'+href(next)+'"><img src="'+next.img+'"><span>下一篇</span><h3>'+next.title+'</h3></a></div>';
- extra+='<a class="cta-article" href="#contact" onclick="setTimeout(()=>{const f=document.getElementById(\'contactForm\');f.category.value=\'技术交流\';f.message.value=\'想聊聊《'+a.title+'》这篇内容：\';},300)">聊聊这篇内容 →</a>';
+ extra+='<a class="cta-article" href="#/contact">聊聊这篇内容 →</a>';
  $('dBody').insertAdjacentHTML('beforeend',extra);
+ $('dBody').querySelector('.cta-article').onclick=e=>{
+   e.preventDefault();openContact('意见反馈','想聊聊《'+a.title+'》这篇内容：');
+ };
 };
-$('dBack').onclick=()=>history.back();
-$('copyLink').onclick=e=>{navigator.clipboard.writeText(location.href);e.target.textContent='已复制';setTimeout(()=>e.target.textContent='复制链接',1600);};
+$('dBack').onclick=returnFromArticle;
+$('copyLink').onclick=e=>copyText(location.href,e.currentTarget);
 $('detailPage').addEventListener('scroll',e=>{const el=e.target;const h=el.scrollHeight-el.clientHeight;$('progress').style.width=(h>0?el.scrollTop/h*100:0)+'%';});
 
 
@@ -1156,17 +1157,6 @@ async function renderLB(root,full){
     const det=root.querySelector('[data-detail="'+tr.dataset.rank+'"]');
     det.style.display=det.style.display==='none'?'table-row':'none';});
 }
-const lbHome=document.createElement('div');$('ai').appendChild(lbHome);renderLB(lbHome,false);
-/* 独立视图路由 */
-const _route=route;
-route=function(){
-  if(location.hash==='#/ai-ranking'){
-    openDetail({tag:'AI 榜单',title:'AI 大模型 Top 20',body:[],img:null,cap:''},false);
-    const ph=document.createElement('div');$('dBody').appendChild(ph);renderLB(ph,true);return;
-  }
-  _route();
-};
-window.addEventListener('hashchange',route);
 /* 命令面板入口 */
 PALETTE_ITEMS.unshift({g:'快速跳转',t:'AI 大模型 Top 20 榜单',s:'榜单',go:()=>location.hash='#/ai-ranking'});
 loadLB().then(d=>{(d.boards?d.boards.aa.models:d.models).slice(0,5).forEach(m=>PALETTE_ITEMS.push({g:'文章检索',t:m.name,s:'榜单第 '+m.rank+' 名',go:()=>location.hash='#/ai-ranking'}));});
@@ -1285,16 +1275,6 @@ openDetail=function(a,pager,idx,total){_od3(a,pager,idx,total);
   btn.style.margin='10px 0 24px';
   btn.onclick=()=>makePoster({tag:a.tag||'HLGDW',date:'2026-12-28',title:a.title,lead:a.lead||a.intro||'',url:location.href});
   $('dBody').prepend(btn);};
-/* 路由：changelog */
-const _route2=route;
-route=function(){
-  if(location.hash==='#/changelog'){
-    _od3({tag:'更新日志',title:'HLGDW 更新日志',body:[],img:null,cap:''},false);
-    const ph=document.createElement('div');$('dBody').appendChild(ph);renderChangelog(ph);return;
-  }
-  _route2();
-};
-window.addEventListener('hashchange',route);
 PALETTE_ITEMS.push({g:'快速跳转',t:'更新日志',s:'Changelog',go:()=>location.hash='#/changelog'});
 PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.open('/rss.xml','_blank')});
 /* Footer 与每周区 RSS 入口 */
@@ -1311,14 +1291,6 @@ PALETTE_ITEMS.push({g:'快捷操作',t:'RSS 订阅',s:'rss.xml',go:()=>window.op
     b.onclick=()=>{navigator.clipboard?.writeText('https://hlgdw.pages.dev/rss.xml');b.textContent='已复制 RSS 地址';window.open('/rss.xml','_blank');};
     wk.appendChild(b);}
 })();
-/* 榜单海报按钮（等榜单渲染后注入） */
-setTimeout(()=>{loadLB().then(d=>{
-  const lb=document.querySelector('.lb');if(!lb)return;
-  const b=document.createElement('button');b.className='btn ghost';b.textContent='生成分享图';b.style.marginTop='16px';
-  b.onclick=()=>makePoster({tag:'AI 大模型 Top 20',date:d.updatedAt,title:'本周大模型 Top 5 · '+(lbBoard==='aa'?'综合能力榜':'人类盲测榜'),url:'https://hlgdw.pages.dev/#/ai-ranking',top5:(d.boards?d.boards[lbBoard].models:d.models).slice(0,5)});
-  lb.appendChild(b);});},1500);
-
-
 /* ===== 踩坑档案 ===== */
 let FN=null,fnCat='全部',fnVerdict='全部';
 async function renderFieldNotes(root){
@@ -1413,17 +1385,6 @@ async function mountDiscussion(root){
   }
 }
 /* 路由与命令面板 */
-const _route3=route;
-route=function(){
-  if(location.hash==='#/field-notes'){
-    openDetail({tag:'踩坑档案',title:'AI 工具与云服务 · 真实踩坑档案',body:[],img:null,cap:''},false);
-    ['dPager'].forEach(id=>{const e=$(id);if(e)e.style.display='none';});
-    document.querySelectorAll('.detail-inner .meta-row,.detail-inner .lead,.detail-inner .sources,.detail-inner blockquote,.prevnext').forEach(e=>e.remove());
-    const ph=document.createElement('div');$('dBody').appendChild(ph);renderFieldNotes(ph);return;
-  }
-  _route3();
-};
-window.addEventListener('hashchange',route);
 PALETTE_ITEMS.push({g:'快速跳转',t:'真实踩坑档案',s:'Field Notes',go:()=>location.hash='#/field-notes'});
 PALETTE_ITEMS.push({g:'快速跳转',t:'公开讨论墙',s:'讨论',go:()=>{location.hash='#discuss';document.querySelector('#discuss')?.scrollIntoView({behavior:'smooth'});}});
 
@@ -1549,33 +1510,6 @@ bento.innerHTML=`
 <a class="liquid-glass b4" href="#/sponsor"><span class="tag">SPONSOR</span><h3>赞助与合作</h3><p>共建者支持与品牌合作。</p></a>`;
 man.after(bento);
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.liquid-glass');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');});
-async function j(u){try{return await(await fetch(u)).json()}catch(e){return{items:[]}}}
-function prefill(cat,msg){location.hash='#contact';setTimeout(()=>{const t=document.querySelector('#contact select');if(t)t.value=cat;const m=document.querySelector('#contact textarea');if(m)m.value=msg;},350);}
-async function openEco(kind){
-  let title='',html='';
-  if(kind==='labs'){title='HLGDW Labs · 未来实验室';const d=await j('/data/labs.json');
-    html='<p class="lead">正在孵化的项目，点催更让我知道你最想要哪个。</p><div class="eco-grid">'+d.items.map(i=>{
-      const voted=localStorage.getItem('lab-'+i.id);
-      return `<div class="eco-card liquid-glass"><span class="badge">${i.status}</span><h3>${i.name}</h3><p>${i.desc}</p><button class="vote-btn" data-lab="${i.id}" ${voted?'disabled':''}>${voted?'已催更 ✓':'催更 / 预约上线'} · ${i.votes+(voted?1:0)}</button></div>`}).join('')+'</div>';}
-  if(kind==='store'){title='HLGDW Store · 灵感好物';const d=await j('/data/store.json');
-    html='<p class="lead">数字产品免费或随心赞赏，概念周边登记意向。</p><div class="eco-grid">'+d.items.map(i=>
-      `<div class="eco-card liquid-glass"><span class="badge">${i.cat}</span><h3>${i.name}</h3><p>${i.desc}</p><p style="color:#fff;margin-top:10px">${i.price}</p><button class="vote-btn" data-store="${i.name}|${i.cta}">${i.cta}</button></div>`).join('')+'</div>';}
-  if(kind==='sponsor'){title='赞助与合作';const d=await j('/data/sponsors.json');
-    html=`<p class="lead">所有支持将用于域名、云节点维护、测试工具订阅与每周深度内容创作。</p>
-    <div class="eco-grid">
-      <div class="eco-card liquid-glass"><span class="badge">个人共建者</span><h3>支持工作室</h3><img src="/assets/qr-wechat.png" alt="微信支付收款码" style="width:100%;border-radius:18px"><img src="/assets/qr-alipay.png" alt="支付宝收款码" style="width:100%;border-radius:18px;margin-top:12px"><p style="margin-top:14px">共建者致谢墙：${d.backers.length?d.backers.join('、'):'虚位以待，第一位共建者就是你。'}</p></div>
-      <div class="eco-card liquid-glass"><span class="badge">品牌合作</span><h3>赞助与商业合作</h3><p>每周发布专栏赞助 · AI 工具深度实测合作 · 联名共创与定制开发。</p><p style="margin-top:10px">编辑独立：只推荐亲测好用的产品。</p><button class="vote-btn" id="partner-btn">发起合作洽谈 →</button></div>
-    </div>`;}
-  openDetail({tag:'HLGDW ECOSYSTEM',title,img:'',cap:'',intro:'',body:[html]});
-  document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{localStorage.setItem('lab-'+b.dataset.lab,'1');openEco('labs');});
-  document.querySelectorAll('[data-store]').forEach(b=>b.onclick=()=>{const[n,c]=b.dataset.store.split('|');prefill('项目合作',c+'：'+n);});
-  const pb=document.getElementById('partner-btn');if(pb)pb.onclick=()=>prefill('项目合作','品牌赞助与商业合作洽谈：');
-}
-const _route=window.route;
-window.route=function(){const h=location.hash;
-  if(h==='#/labs'||h==='#/store'||h==='#/sponsor'){openEco(h.slice(2));return;}
-  if(_route)_route();};
-window.addEventListener('hashchange',()=>window.route());
 [['未来实验室 Labs','#/labs'],['灵感好物 Store','#/store'],['赞助与合作 Sponsor','#/sponsor']].forEach(([t,u])=>{
   if(typeof PALETTE_ITEMS!=='undefined')PALETTE_ITEMS.push({group:'快速跳转',title:t,action:()=>{location.hash=u;}});});
 const foot=document.querySelector('footer');
@@ -1783,7 +1717,7 @@ nav.innerHTML=`<a class="brand" href="#/home"><img src="/assets/hlgdw-logo-trans
 <div class="right"><button class="kbd" id="gK">⌘K</button><span class="dot"></span>Singapore</div>`;
 document.body.prepend(nav);
 document.getElementById('gK').onclick=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'k',metaKey:true,bubbles:true}));
-const page=document.createElement('div');page.id='page';document.body.appendChild(page);
+let page=document.createElement('div');page.id='page';document.body.appendChild(page);
 const topBtn=document.createElement('button');topBtn.id='topBtn';topBtn.textContent='↑';topBtn.onclick=()=>scrollTo({top:0,behavior:'smooth'});document.body.appendChild(topBtn);
 addEventListener('scroll',()=>{nav.classList.toggle('solid',scrollY>32||location.hash!=='#/home'&&location.hash!=='#home'&&location.hash!=='');
 topBtn.classList.toggle('show',scrollY>600);});
@@ -1805,25 +1739,8 @@ function sponsorHTML(){return `<p class="eyebrow2">Support & Partnership</p><h1>
 <div class="row2">每周发布专栏赞助</div><div class="row2">AI 工具深度实测合作</div><div class="row2">联名共创与定制开发</div>
 <p style="color:#a1a1aa;margin:20px 0">坚持亲测原则，仅推荐真正好用的产品。</p>
 <button class="btnw" id="partnerGo">发起合作洽谈 →</button></div></div>`;}
-async function listHTML(kind){
- if(kind==='store'){const d=await(await fetch('/data/store.json')).json();
-  return `<p class="eyebrow2">Store</p><h1>灵感好物</h1>`+d.items.map(i=>`<div class="row2"><b>${i.name}</b><p style="color:#a1a1aa;margin-top:6px">${i.desc} · ${i.price}</p></div>`).join('');}
- if(kind==='track'){return `<p class="eyebrow2">Track & Field</p><h1>田径</h1>`+(typeof NEWS!=='undefined'?NEWS.map((a,i)=>`<div class="row2"><a href="#/news/${i}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join(''):'');}
- if(kind==='weekly'){return `<p class="eyebrow2">Weekly</p><h1>每周发布 · 第一期</h1>`+(typeof ARTICLES!=='undefined'?Object.entries(ARTICLES).map(([k,a])=>`<div class="row2"><a href="#/weekly/${k}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join(''):'')+`<p style="color:#a1a1aa;margin-top:20px">第二期选题投票进行中，往期内容在此归档。</p>`;}
- if(kind==='ai'){const d=await(await fetch('/data/llm-top20.json')).json();const m=d.boards.aa.models;
-  return `<p class="eyebrow2">AI Lab</p><h1>AI 大模型 Top 20 · 综合能力榜</h1>`+m.map(x=>`<div class="row2" style="display:flex;justify-content:space-between"><span>${x.rank}. <b>${x.name}</b> <span style="color:#71717a">${x.provider}</span></span><span>${x.score}</span></div>`).join('');}
- return '';}
-const PAGES={'#/contact':()=>contactHTML(),'#/sponsor':()=>sponsorHTML(),'#/store':()=>listHTML('store'),'#/track':()=>listHTML('track'),'#/weekly':()=>listHTML('weekly'),'#/ai':()=>listHTML('ai')};
-async function render(){
- const h=location.hash||'#/home';
- if(h==='#/ai-ranking'){location.hash='#/ai';return;}
- document.querySelectorAll('#gnav nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===h||(h==='#home'&&a.dataset.r==='#/home')));
- const on=document.querySelector('#gnav nav a.on'),bar=document.getElementById('gbar');
- if(on){bar.style.left=on.offsetLeft+'px';bar.style.width=on.offsetWidth+'px';bar.style.opacity=1;}else bar.style.opacity=0;
- nav.classList.toggle('solid',scrollY>32||(h!=='#/home'&&h!=='#home'));
- if(PAGES[h]){const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}document.body.style.overflow='';page.innerHTML=await PAGES[h]();page.classList.add('show');
-   document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
-   scrollTo(0,0);
+function contactOrSponsor(page,h){
+   page.innerHTML=h==='#/contact'?contactHTML():sponsorHTML();
    const cm=document.getElementById('copyMail');
    if(cm)cm.onclick=()=>copyText('2899265225@qq.com',cm);
    const pg=document.getElementById('partnerGo');
@@ -1837,10 +1754,70 @@ async function render(){
        contactIntent=null;
      }
    }
- }else{page.classList.remove('show');
-   document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='');}
 }
-addEventListener('hashchange',render);render();
+pageRenderers['#/contact']=pageRenderers['#/sponsor']=contactOrSponsor;
+pageRenderers['#/changelog']=async page=>{
+  page.innerHTML='<p class="eyebrow2">Changelog</p><h1>HLGDW 更新日志</h1><div id="changes"></div>';
+  await renderChangelog(page.querySelector('#changes'));
+};
+const aliases={'#home':'#/home','#join':'#/join','#track':'#/track','#ai':'#/ai','#weekly':'#/weekly',
+  '#story':'#/story','#contact':'#/contact','#discuss':'#/discuss','#/ai-ranking':'#/ai'};
+let lastHash=null;
+async function render(){
+ const previous=lastHash;
+ const h=aliases[location.hash]||location.hash||'#/home';
+ if(aliases[location.hash])history.replaceState(history.state,'',h);
+ lastHash=h;
+ closePalette();
+ $('posterModal').classList.remove('open');
+ const news=h.match(/^#\/news\/(\d+)$/),weekly=h.match(/^#\/weekly\/(w\d+)$/);
+ const article=news?NEWS[+news[1]]:weekly?ARTICLES[weekly[1]]:null;
+ if(article){
+   if(previous&&previous!==h){
+     if(!$('detailPage').classList.contains('open')){savedScroll=scrollY;sourceHash=previous;}
+     history.replaceState({articleBack:true},'',h);
+   }
+   if(news)showNews(+news[1]);
+   openDetail(article,Boolean(news),news?+news[1]:undefined,NEWS.length);
+   return;
+ }
+ const returning=$('detailPage').classList.contains('open');
+ if(returning)closeDetail();
+ const target={'#/story':'#/home','#/join':'#/contact','#/discuss':'#/weekly','#/poll':'#/weekly','#/labs':'#/store'}[h]||h;
+ const active=target==='#/field-notes'?'#/ai':target;
+ document.querySelectorAll('#gnav nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===active));
+ const on=document.querySelector('#gnav nav a.on'),bar=$('gbar');
+ if(on){bar.style.left=on.offsetLeft+'px';bar.style.width=on.offsetWidth+'px';bar.style.opacity=1;}else bar.style.opacity=0;
+ nav.classList.toggle('solid',scrollY>32||target!=='#/home');
+ document.querySelector('main').style.display=target==='#/home'?'':'none';
+ // 每次导航交给独立容器。旧请求即使晚到，也只能修改已离开页面的节点。
+ const view=document.createElement('div');view.id='page';
+ page.replaceWith(view);page=view;
+ document.title='HLGDW 个人工作室 — 田径 × AI';
+ if(target!=='#/home'){
+   view.classList.add('show');
+   view.innerHTML='<p role="status">正在读取…</p>';
+   if(h==='#/join')contactIntent={category:'加入共创',message:'我想加入共创。'};
+   const load=pageRenderers[target];
+   if(!load){
+     view.innerHTML='<h1>未找到此页</h1><a href="#/home">回到首页</a>';
+   }else{
+     try{await load(view,target);}
+     catch{
+       view.innerHTML='<p role="alert">暂时无法读取此页。 <button class="like-btn">重试</button></p>';
+       view.querySelector('button').onclick=()=>render();
+     }
+   }
+   if(!view.isConnected||lastHash!==h)return;
+   const heading=view.querySelector('h1');
+   if(heading)document.title=heading.textContent+' · HLGDW';
+ }
+ const section={'#/discuss':'#discuss','#/poll':'#pollBox','#/story':'.matrix','#/labs':'#page [data-lab]'}[h];
+ if(section)document.querySelector(section)?.scrollIntoView({block:'center',behavior:'instant'});
+ else scrollTo({top:returning&&sourceHash===h?savedScroll:0,behavior:'instant'});
+}
+addEventListener('hashchange',render);
+document.addEventListener('DOMContentLoaded',render,{once:true});
 })();
 </script><script>(function(){
 const css=document.createElement('style');css.textContent=`
@@ -1916,8 +1893,9 @@ document.querySelectorAll('.gal').forEach(g=>{
 </script><script>(function(){
 const page=document.getElementById('page');if(!page)return;
 const ghost='background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#e4e4e7;border-radius:999px;padding:8px 16px;cursor:pointer';
-async function aiPage(){
- const d=await(await fetch('/data/llm-top20.json')).json();
+async function aiPage(page){
+ const d=await loadLB();
+ if(!page.isConnected)return;
  let board='aa',filter='全部',expanded=false;
  function rows(){let m=d.boards[board].models;
   if(filter==='国产模型')m=m.filter(x=>x.region==='国产');
@@ -1937,13 +1915,13 @@ async function aiPage(){
  ${expanded?'':`<button id="expand" style="width:100%;height:46px;background:#141418;color:#a1a1aa;border:0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer">展开查看 11–20 名 ↓</button>`}</div>
  <div class="card2" style="margin-top:40px;display:flex;justify-content:space-between;align-items:center"><span>真实踩坑档案 · 15 款 AI 工具与免费云实测红黑榜</span><a href="#/field-notes" style="${ghost};text-decoration:none">进入踩坑档案 →</a></div>`;
  page.classList.add('show');
- document.getElementById('bAA').onclick=()=>{board='aa';draw();};
- document.getElementById('bArena').onclick=()=>{board='arena';draw();};
+ page.querySelector('#bAA').onclick=()=>{board='aa';draw();};
+ page.querySelector('#bArena').onclick=()=>{board='arena';draw();};
  page.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;draw();});
- const ex=document.getElementById('expand');if(ex)ex.onclick=()=>{expanded=true;draw();};}
+ const ex=page.querySelector('#expand');if(ex)ex.onclick=()=>{expanded=true;draw();};}
  draw();
 }
-async function notesPage(){
+async function notesPage(page){
  const d=await(await fetch('/data/field-notes.json')).json();
  const items=d.notes||d.items||d;
  page.innerHTML=`<p class="eyebrow2">Field Notes</p><h1>AI 工具与免费云 · 真实踩坑档案</h1>
@@ -1954,7 +1932,7 @@ async function notesPage(){
  <p style="margin-top:32px"><a href="#/contact" style="color:#a1a1aa">有想让我实测的工具？前往联系反馈投稿 →</a></p>`;
  page.classList.add('show');
 }
-function trackPage(){
+function trackPage(page){
  const meets=[['2027-05-15','钻石联赛上海/柯桥站','柯桥','冬训后国内首秀'],['2027-05-22','钻石联赛厦门站','厦门','亚洲短跑对决'],['2027-07-17','钻石联赛伦敦站','伦敦','世锦赛前哨'],['2027-08-25','钻石联赛总决赛','苏黎世','赛季收官'],['2027-09-10','2027 北京世界田径锦标赛','北京鸟巢','男子百米决赛 9 月 11 日晚']];
  page.innerHTML=`<p class="eyebrow2" style="color:#ef4444">Track & Field</p><h1>田径频道</h1>
  <p style="color:#a1a1aa">追踪 0.01 秒的人类极限，直击 2027 北京世锦赛与亚洲短跑新格局。</p>
@@ -1978,19 +1956,9 @@ function trackPage(){
   const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:${name}\r\nDTSTART:${date.replaceAll('-','')}T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=name+'.ics';a.click();});
 }
-async function render3(){
- const h=location.hash;
- if(!['#/ai','#/field-notes','#/track'].includes(h))return;
- const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}
- document.body.style.overflow='';
- document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
- if(h==='#/ai')await aiPage();
- if(h==='#/field-notes')await notesPage();
- if(h==='#/track')trackPage();
- scrollTo(0,0);
-}
-addEventListener('hashchange',()=>setTimeout(render3,60));
-setTimeout(render3,60);
+pageRenderers['#/ai']=aiPage;
+pageRenderers['#/field-notes']=notesPage;
+pageRenderers['#/track']=trackPage;
 })();
 </script><script>(function(){
 const page=document.getElementById('page');if(!page)return;
@@ -2001,7 +1969,7 @@ bar.style.cssText='position:fixed;top:64px;left:0;height:2px;z-index:1001;width:
 document.body.appendChild(bar);
 addEventListener('scroll',()=>{const h=document.documentElement;
  bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight||1)*100)+'%';});
-async function weeklyPage(){
+async function weeklyPage(page){
  const arts=typeof ARTICLES!=='undefined'?Object.entries(ARTICLES):[];
  page.innerHTML=`<p class="eyebrow2" style="color:#eab308">Weekly Release</p><h1>每周发布</h1>
  <p style="color:#a1a1aa">每周一期：田径焦点战报、AI 实战技巧与模型动态。</p>
@@ -2019,7 +1987,7 @@ async function weeklyPage(){
  mountPoll(page.querySelector('#pollBox'));
  mountDiscussion(page.querySelector('#discuss'));
 }
-async function storePage(){
+async function storePage(page){
  const s=await(await fetch('/data/store.json')).json();
  const l=await(await fetch('/data/labs.json')).json();
  page.innerHTML=`<p class="eyebrow2" style="color:#14b8a6">Store & Labs</p><h1>灵感好物与未来实验室</h1>
@@ -2040,17 +2008,8 @@ async function storePage(){
   b.textContent=on?b.textContent.replace('已催更','+1 催更'):'已催更 ✓';
   on?localStorage.removeItem(k):localStorage.setItem(k,'1');});
 }
-async function render4(){
- const h=location.hash;
- if(!['#/weekly','#/store','#/labs'].includes(h))return;
- const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}
- document.body.style.overflow='';
- document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
- if(h==='#/weekly')await weeklyPage();else await storePage();
- scrollTo(0,0);
-}
-addEventListener('hashchange',()=>setTimeout(render4,60));
-setTimeout(render4,60);
+pageRenderers['#/weekly']=weeklyPage;
+pageRenderers['#/store']=storePage;
 })();
 </script><script>(function(){
 const css=document.createElement('style');css.textContent=`
