@@ -488,8 +488,8 @@ footer{scroll-snap-align:end}
       <img class="hero-logo reveal" src="/assets/hlgdw-logo-transparent.png" alt="HLGDW 五色丝带标志">
       <p class="hero-tag reveal d1">从跑道，到科技。<span>保持视野，持续向前。</span></p>
       <div class="cta-row reveal d2" style="margin:36px 0 0">
-        <a class="btn solid" href="#weekly">看本周发布</a>
-        <a class="btn ghost" href="#join">加入我们</a>
+        <a class="btn solid" href="#/weekly">看本周发布</a>
+        <a class="btn ghost" href="#/contact">加入我们</a>
       </div>
     </div>
     <div class="dots" id="dots"></div>
@@ -1593,7 +1593,16 @@ const css=document.createElement('style');css.textContent=`
 `;
 document.head.appendChild(css);
 const items=(typeof NEWS!=='undefined'?NEWS:[]).slice(0,5);
-const wk=(typeof ARTICLES!=='undefined'?Object.values(ARTICLES):[]);
+const wkObj=(typeof ARTICLES!=='undefined'?ARTICLES:{});
+const wk=[wkObj.w1,wkObj.w2,wkObj.w3].filter(Boolean);
+const newsImg=i=>({3:'/chen-yujie.jpg',4:'/yan-ziyi.jpg'}[i])||items[i]?.img||'';
+const leadPick={t:wk[0]?.title||'',img:wk[0]?.img||'',h:'#/weekly/w1'};
+const miniPicks=[
+ {t:wk[1]?.title||'',img:wk[1]?.img||'',h:'#/weekly/w2',tag:wk[1]?.tag||'每周发布'},
+ {t:wk[2]?.title||'',img:wk[2]?.img||'',h:'#/weekly/w3',tag:wk[2]?.tag||'每周发布'},
+ {t:items[2]?.title||'',img:newsImg(2),h:'#/news/2',tag:items[2]?.tag||'田径'},
+ {t:items[3]?.title||'',img:newsImg(3),h:'#/news/3',tag:items[3]?.tag||'田径'},
+].filter(x=>x.t);
 const home=document.getElementById('home');
 const wrap=document.createElement('div');
 wrap.innerHTML=`
@@ -1609,15 +1618,16 @@ wrap.innerHTML=`
 <a class="tile" href="#/store"><b>HLGDW 金属徽章</b><span>限量编号</span><em>登记意向</em></a>
 </div></div></section>
 <section class="gal"><p class="eyebrow">Weekly & Archive</p><h2>本周精选与档案</h2>
-<div class="wgrid"><div data-weekly="0" style="cursor:pointer"><img src="${wk[0]?wk[0].img:''}" alt=""><h3>${wk[0]?wk[0].title:''}</h3><p>每周第一期 · 田径新闻周报</p></div>
-<div class="mini">${items.slice(1,5).map((a,i)=>`<div data-news="${i+1}" style="cursor:pointer"><img src="${a.img}" alt=""><h3>${a.title}</h3><p>${a.tag||'田径'}</p></div>`).join('')}</div></div></section>
+<div class="wgrid"><a href="${leadPick.h}" style="cursor:pointer;text-decoration:none;display:block"><img src="${leadPick.img}" alt=""><h3>${leadPick.t}</h3><p>每周第一期 · 田径新闻周报</p></a>
+<div class="mini">${miniPicks.map(m=>`<a href="${m.h}" style="cursor:pointer;text-decoration:none;display:block"><img src="${m.img}" alt=""><h3>${m.t}</h3><p>${m.tag}</p></a>`).join('')}</div></div></div></section>
 <section class="gal"><p class="eyebrow">HLGDW</p><h2>五个字母，两层含义</h2>
 <div class="matrix">${[['H','Horizon 视野','何'],['L','Logic 逻辑','刘'],['G','Growth 生长','郭'],['D','Drive 驱动','戴'],['W','World 世界','吴']].map(([l,e,s])=>`<div data-surname="${s}"><b>${l}</b><span>${e}</span></div>`).join('')}</div>
 <p id="matrixNote" style="text-align:center;color:#555;margin-top:24px">点击任意字母，看它背后的故事。</p></section>`;
 home.after(wrap);
 let idx=0;const track=document.getElementById('carTrack');
-function go(d){idx=Math.max(0,Math.min(items.length-1,idx+d));track.style.transform=`translateX(calc(${19-idx*65}%))`;}
-go(0);
+function placeCarousel(){const active=track.children[idx];if(!active)return;const target=active.offsetLeft+active.offsetWidth/2-track.parentElement.clientWidth/2;track.style.transform='translateX('+(-target)+'px)';}
+function go(d){idx=(idx+d+items.length)%items.length;placeCarousel();}
+go(0);addEventListener('resize',placeCarousel);addEventListener('load',placeCarousel);setTimeout(placeCarousel,500);setTimeout(placeCarousel,1200);
 document.getElementById('carPrev').onclick=()=>go(-1);
 document.getElementById('carNext').onclick=()=>go(1);
 wrap.querySelectorAll('[data-news]').forEach(e=>e.onclick=()=>{location.hash='#/news/'+e.dataset.news;});
@@ -1656,8 +1666,8 @@ const wkSec=[...document.querySelectorAll('.gal')].find(s=>s.textContent.include
 if(wkSec){const bar=document.createElement('div');bar.className='issue-bar';
 bar.innerHTML='<button class="on">第一期 · 本期</button><button id="issue2">第二期 · 下期投票中</button><button id="issueAll">往期全部</button>';
 wkSec.querySelector('h2').after(bar);
-bar.querySelector('#issue2').onclick=()=>{location.hash='#/sponsor';};
-bar.querySelector('#issueAll').onclick=()=>{location.hash='#/changelog';};}
+bar.querySelector('#issue2').onclick=()=>{location.hash='#/weekly';};
+bar.querySelector('#issueAll').onclick=()=>{location.hash='#/weekly';};}
 })();
 </script><script>(function(){const css=document.createElement('style');css.textContent=`
 :root{--bg0:#050505;--bg1:#0A0A0A;--surface:#141416;--elevated:#1C1C20}
@@ -1772,11 +1782,7 @@ document.head.appendChild(css);
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.14});
 document.querySelectorAll('.gal').forEach(s=>{s.classList.add('reveal-gal');io.observe(s);});
 // 轮播无限循环：克隆首尾
-const track=document.getElementById('carTrack');
-if(track&&track.children.length>1){
- const first=track.children[0].cloneNode(true),last=track.children[track.children.length-1].cloneNode(true);
- track.appendChild(first);track.prepend(last);
-}
+// 不再克隆首尾卡片：克隆节点没有点击处理器，且会让首屏落到不可点的副本上
 })();
 </script><script>(function(){
 const css=document.createElement('style');css.textContent=`
@@ -1790,15 +1796,7 @@ function mark(){const cards=[...document.querySelectorAll('.car-card')];if(!card
  const cx=innerWidth/2;let best=null,bd=1e9;
  cards.forEach(c=>{const r=c.getBoundingClientRect();const d=Math.abs(r.left+r.width/2-cx);if(d<bd){bd=d;best=c;}});
  cards.forEach(c=>c.classList.toggle('is-active',c===best));}
-setInterval(mark,600);addEventListener('resize',mark);
-// 本周精选混排标题
-const titles=['田径周报第一期：亚洲短跑改朝换代，世界百米双雄争霸','把大任务拆成三句话再交给 AI','十二月大模型格局：Claude Opus 5.6 领跑','20 岁布森 9 秒 90：泰国少年改写亚洲短跑格局','AI 工具与免费云真实踩坑档案：15 款工具亲测结论'];
-const links=['#/weekly/w1','#/weekly/w2','#/weekly/w3','#/news/2','#/field-notes'];
-document.querySelectorAll('.gal').forEach(g=>{
- if(g.textContent.includes('本周精选')){
-  const cards=g.querySelectorAll('a,article,.tile,.news-card');
-  let i=0;cards.forEach(c=>{if(i<5&&c.querySelector('h3,h4,b')){const h=c.querySelector('h3,h4,b');h.textContent=titles[i];if(c.tagName==='A')c.href=links[i];i++;}});
- }});
+mark();setInterval(mark,600);addEventListener('resize',mark);
 })();
 </script><script>(function(){
 const imgs=['/hero-stadium.jpg','/hero-start.jpg','/hero-city.jpg','/hero-ai.jpg'];
@@ -1817,14 +1815,6 @@ if(hero){
  let cur=0;setInterval(()=>{const els=layer.querySelectorAll('img');
   els[cur].style.opacity=0;cur=(cur+1)%imgs.length;els[cur].style.opacity=.85;},5500);
 }
-// 本周精选：按旧标题文本替换
-const map={'苏炳添':'田径周报第一期：亚洲短跑改朝换代','塞维尔':'把大任务拆成三句话再交给 AI','布森':'十二月大模型格局：Claude Opus 5.6 领跑','陈妤颉':'20 岁布森 9 秒 90：泰国少年改写亚洲短跑格局','严子怡':'AI 工具与免费云真实踩坑档案'};
-document.querySelectorAll('.gal').forEach(g=>{
- if(!g.textContent.includes('本周精选'))return;
- g.querySelectorAll('h3,h4,b').forEach(h=>{
-  for(const k in map)if(h.textContent.includes(k)){h.textContent=map[k];break;}
- });
-});
 })();
 </script><script>(function(){
 const page=document.getElementById('page');if(!page)return;
@@ -2055,8 +2045,7 @@ document.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.decoding='asy
 </script><script>(function(){const css=document.createElement('style');css.textContent='@media(max-width:768px){.tiles,.tile-grid{grid-template-columns:1fr!important}.matrix{overflow:visible!important}.matrix div{padding:14px 4px!important;font-size:12px}}';document.head.appendChild(css);})();</script><script>(function(){const css=document.createElement('style');css.textContent=`
 @media(max-width:768px){
  .hero-dots,.dots{position:absolute!important;bottom:28px!important;left:50%;transform:translateX(-50%);z-index:5}
- .car-track{transform:none!important}
- .car-card{width:calc(100vw - 40px)!important;max-width:calc(100vw - 40px)!important;margin:0 auto!important}
+  .car-card{flex:0 0 calc(100vw - 50px)!important;width:calc(100vw - 50px)!important;max-width:calc(100vw - 50px)!important;margin:0 5px!important}
  .matrix{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important;padding-inline:16px;overflow:visible!important}
  #topBtn{width:40px!important;height:40px!important;border-radius:50%!important;white-space:nowrap;right:16px;bottom:20px}
 }
@@ -2097,5 +2086,15 @@ if(nav&&innerWidth<=1024&&!document.getElementById('msearch')){
 const dr=document.getElementById('drawer');
 if(dr)new MutationObserver(()=>{document.body.style.overflow=dr.classList.contains('open')?'hidden':'';})
  .observe(dr,{attributes:true,attributeFilter:['class']});
-})();</script></body>
+})();</script><style id="hlgdw-ui-fix">
+.hero-tag{text-shadow:0 2px 14px rgba(0,0,0,.78)}
+.issue-bar{flex-wrap:wrap}
+.issue-bar button{white-space:nowrap}
+@media(max-width:768px){.issue-bar{gap:6px}.issue-bar button{padding:8px 11px!important;font-size:12.5px!important}}
+.tile.tall{justify-content:flex-start!important}
+.tile.tall img{flex:1 1 auto!important;height:auto!important;min-height:220px!important;max-height:none!important}
+.wgrid a{color:inherit!important;text-decoration:none!important}
+.wgrid a h3{color:#f5f5f7!important}.wgrid a p{color:#a1a1a6!important}
+</style>
+</body>
 </html>
