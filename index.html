@@ -402,6 +402,7 @@ img{background:#141414}
 .reveal2.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.reveal2{opacity:1;transform:none;transition:none}}
 
+header{background:rgba(10,10,10,.72);backdrop-filter:blur(16px)}
 @media (max-width:900px){
   .split,.contact-wrap{grid-template-columns:1fr}
   .cards,.join-grid{grid-template-columns:1fr}
@@ -870,7 +871,7 @@ openDetail=function(a,pager,idx,total){
  const meta=document.createElement('div');meta.className='meta-row';
  meta.innerHTML='<span>作者 · '+(AUTHORS[(idx||0)%5])+'</span><span>2026 年 12 月 28 日</span><span>约 '+mins+' 分钟</span>';
  $('dTitle').after(meta);
- const lead=document.createElement('p');lead.className='lead';lead.textContent=a.intro||'';
+ document.querySelectorAll('.detail-inner .lead').forEach(e=>e.remove());const lead=document.createElement('p');lead.className='lead';lead.textContent=a.intro||'';
  meta.after(lead);
  let extra='';
  if(pager&&STATS[idx])extra+='<div class="stat-grid">'+STATS[idx].map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+'</div>';
@@ -1297,7 +1298,7 @@ const navObs=new IntersectionObserver(es=>{
     rail.querySelectorAll('button').forEach(b=>{
       const on=b.dataset.sec===e.target.id;
       b.classList.toggle('on',on);b.style.background=on?b.dataset.color:'#3a3a3e';});
-    document.querySelectorAll('.nav a').forEach(a=>a.style.color=
+    document.querySelectorAll('#nav a').forEach(a=>a.style.color=
       a.getAttribute('href')==='#'+e.target.id?'#fff':'');
   });},{rootMargin:'-40% 0px -55% 0px'});
 SECTIONS.forEach(([id])=>{const el=$(id);if(el)navObs.observe(el);});
@@ -1320,8 +1321,8 @@ let snapTimer=null,lastY=scrollY,scrollDir=1;
 addEventListener('scroll',()=>{scrollDir=scrollY>lastY?1:-1;lastY=scrollY;
   clearTimeout(snapTimer);snapTimer=setTimeout(trySnap,140);},{passive:true});
 function snapDisabled(){
-  return reduced||Date.now()<programmaticUntil
-    ||document.querySelector('.detail.open,.palette.open,.poster-modal.open,.drawer.open')
+  return reduced||Date.now()<programmaticUntil||Date.now()-lastInput<500
+    ||document.querySelector('.detail-page.open,.palette.open,.poster-modal.open,.drawer.open')
     ||location.hash.startsWith('#/');
 }
 function trySnap(){
@@ -1344,8 +1345,10 @@ function trySnap(){
     }
   }
 }
+let lastInput=0;
 ['wheel','touchstart','pointerdown','keydown'].forEach(ev=>
-  addEventListener(ev,()=>{programmaticUntil=Date.now()+400;clearTimeout(snapTimer);},{passive:true}));
+  addEventListener(ev,()=>{lastInput=Date.now();
+    clearTimeout(snapTimer);snapTimer=setTimeout(trySnap,650);},{passive:true}));
 
 fetch('/api/status').then(r=>r.json()).then(d=>{
   if(d.status==='online'){
