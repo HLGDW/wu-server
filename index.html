@@ -707,22 +707,62 @@ document.querySelectorAll('[data-join]').forEach(btn=>{
   });
 });
 
-document.getElementById('contactForm').addEventListener('submit',async ev=>{
-  ev.preventDefault();
-  const form=ev.target,msg=document.getElementById('formMsg');
-  msg.textContent='正在提交…';
+// Pages 转发 /api，Render 和本地直接用同源接口。
+async function siteAPI(path,payload){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),45000);
   try{
-    const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:form.name.value,email:form.email.value,category:form.category.value,message:form.message.value})});
-    const d=await r.json().catch(()=>({}));
-    if(r.ok){msg.textContent='收到啦，谢谢。我们会认真看。';
-      fetch('https://formsubmit.co/ajax/4f1ee9efc413d05d7cfd4ff91a514240',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify({name:form.name.value,email:form.email.value,_subject:'HLGDW 网站新留言 · '+form.category.value+' · '+form.name.value,'类型':form.category.value,'留言':form.message.value,_template:'table'})}).catch(()=>{});
-      form.reset();}
-    else{msg.textContent=d.error||'提交没成功，稍后再试，或者直接发邮件。';}
-  }catch(e){msg.textContent='网络没通，稍后再试，或者直接发邮件。';}
-});
+    const options={signal:controller.signal,cache:'no-store'};
+    if(payload!==undefined)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const res=await fetch('/api/'+path,options);
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||data?.ok!==true)throw new Error(data?.error||'未收到服务器确认，请稍后重试。');
+    return data;
+  }catch(error){
+    if(error.name==='AbortError'||error instanceof TypeError)throw new Error('连接超时或网络不可用，请稍后重试。');
+    throw error;
+  }finally{clearTimeout(timer);}
+}
 
+async function copyText(text,button){
+  try{
+    await navigator.clipboard.writeText(text);
+    if(button){
+      const label=button.textContent;
+      button.textContent='已复制';
+      setTimeout(()=>button.textContent=label,1600);
+    }
+  }catch{window.prompt('请手动复制',text);}
+}
+
+function bindContact(form,message){
+  const button=form.querySelector('button[type="submit"]');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(button.disabled)return;
+    const fields=Object.fromEntries(new FormData(form));
+    button.disabled=true;
+    message.style.color='var(--muted)';
+    message.textContent='正在提交…';
+    try{
+      const result=await siteAPI('contact',fields);
+      if(!result.id)throw new Error('未收到留言编号，请稍后再试。');
+      message.style.color='#30d158';
+      message.textContent='已收到，感谢留言。';
+      form.reset();
+    }catch(error){
+      message.style.color='#ff8585';
+      message.textContent=error.message;
+    }finally{button.disabled=false;}
+  };
+}
+bindContact(document.getElementById('contactForm'),document.getElementById('formMsg'));
+
+let contactIntent=null;
+function openContact(category,message=''){
+  contactIntent={category,message};
+  location.hash='#/contact';
+}
 
 const slides=[...document.querySelectorAll('#carousel .slide')];
 const dotsBox=document.getElementById('dots');let cur=0,timer;
@@ -1711,9 +1751,9 @@ function contactHTML(){return `<div class="two"><div><p class="eyebrow2">Contact
 <div class="card2" style="margin-top:24px;padding:20px">邮箱：2899265225@qq.com <button class="kbd" id="copyMail" style="margin-left:10px">复制</button></div>
 <div class="card2" style="margin-top:12px;padding:20px">GitHub：<a href="https://github.com/HLGDW" target="_blank" style="color:#fff">github.com/HLGDW ↗</a></div>
 <p style="margin-top:20px"><a href="#/sponsor" style="color:#a1a1aa">想支持工作室或了解商业赞助？前往赞助与合作 →</a></p></div>
-<div class="card2"><form id="cform"><label>称呼</label><input required><label>邮箱</label><input type="email" required>
-<label>类型</label><select id="ctype"><option>意见反馈</option><option>选题建议</option><option>工具投稿</option><option>加入共创</option><option>商业合作</option></select>
-<label>留言内容</label><textarea rows="6" required></textarea><button class="btnw">提交反馈</button><p id="cmsg" style="color:#30d158;margin-top:12px"></p></form></div></div>`;}
+<div class="card2"><form id="cform"><label for="cname">称呼</label><input id="cname" name="name" maxlength="40" required><label for="cemail">邮箱</label><input id="cemail" name="email" type="email" maxlength="80" required>
+<label for="ctype">类型</label><select id="ctype" name="category"><option>意见反馈</option><option>选题建议</option><option>工具投稿</option><option>加入共创</option><option>商业合作</option></select>
+<label for="cbody">留言内容</label><textarea id="cbody" name="message" rows="6" maxlength="2000" required></textarea><button class="btnw" type="submit">提交反馈</button><p id="cmsg" role="status" style="color:#30d158;margin-top:12px"></p></form></div></div>`;}
 function sponsorHTML(){return `<p class="eyebrow2">Support & Partnership</p><h1>赞助与合作</h1>
 <p style="color:#a1a1aa;margin-bottom:32px">独立运营，保持克制。你的支持将用于域名、云节点与每周深度评测。</p>
 <div class="two-eq"><div class="card2"><h2>支持工作室</h2><p style="color:#9a9aa6;margin:8px 0 20px">随心赞赏，感谢共建。</p>
@@ -1743,9 +1783,19 @@ async function render(){
  if(PAGES[h]){const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}document.body.style.overflow='';page.innerHTML=await PAGES[h]();page.classList.add('show');
    document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
    scrollTo(0,0);
-   const cm=document.getElementById('copyMail');if(cm)cm.onclick=()=>{navigator.clipboard.writeText('2899265225@qq.com');cm.textContent='已复制';};
-   const pg=document.getElementById('partnerGo');if(pg)pg.onclick=()=>{location.hash='#/contact';setTimeout(()=>{const s=document.getElementById('ctype');if(s)s.value='商业合作';},80);};
-   const cf=document.getElementById('cform');if(cf)cf.onsubmit=e=>{e.preventDefault();document.getElementById('cmsg').textContent='已收到，感谢留言。';};
+   const cm=document.getElementById('copyMail');
+   if(cm)cm.onclick=()=>copyText('2899265225@qq.com',cm);
+   const pg=document.getElementById('partnerGo');
+   if(pg)pg.onclick=()=>openContact('商业合作','品牌赞助与商业合作洽谈：');
+   const cf=document.getElementById('cform');
+   if(cf){
+     bindContact(cf,document.getElementById('cmsg'));
+     if(contactIntent){
+       cf.elements.category.value=contactIntent.category;
+       cf.elements.message.value=contactIntent.message;
+       contactIntent=null;
+     }
+   }
  }else{page.classList.remove('show');
    document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='');}
 }
@@ -1942,11 +1992,15 @@ async function storePage(){
  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;margin-top:28px">
  ${s.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
  <p style="color:#71717a;font-size:12px">${i.price}</p>
- <button style="${ghost};margin-top:14px" onclick="location.hash='#/contact'">登记意向</button></div>`).join('')}
+ <button style="${ghost};margin-top:14px" data-intent="${i.id}">登记意向</button></div>`).join('')}
  ${l.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
  <p style="color:#71717a;font-size:12px">${i.status}</p>
  <button style="${ghost};margin-top:14px" data-lab="${i.name}">+1 催更 · ${i.votes||0}</button></div>`).join('')}</div>`;
  page.classList.add('show');
+ page.querySelectorAll('[data-intent]').forEach(b=>b.onclick=()=>{
+   const item=s.items.find(i=>i.id===b.dataset.intent);
+   openContact('意见反馈',item.cta+'：'+item.name);
+ });
  page.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{
   const k='lab-'+b.dataset.lab;const on=localStorage.getItem(k);
   b.textContent=on?b.textContent.replace('已催更','+1 催更'):'已催更 ✓';
@@ -1982,7 +2036,7 @@ f.innerHTML=`<span>© 2026 <a href="#/home">HLGDW 个人工作室</a> · 从跑�
 <a href="#/contact" id="footMail">2899265225@qq.com</a>`;
 document.body.appendChild(f);
 document.getElementById('footMail').addEventListener('click',()=>{
- navigator.clipboard&&navigator.clipboard.writeText('2899265225@qq.com');});
+ copyText('2899265225@qq.com');});
 })();
 </script><script>(function(){document.querySelectorAll("footer").forEach(f=>f.remove());})();</script><script>(function(){
 // 页脚始终在最底
