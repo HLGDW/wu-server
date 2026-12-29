@@ -933,9 +933,10 @@ openDetail=function(a,pager,idx,total){
  if(a.title.includes('三句话'))extra+='<div class="prompt-block"><button onclick="copyText(this.nextElementSibling.innerText,this)">复制</button><pre>目标：做 10 页田径主题 PPT\n限制：今晚交，只要大图大字\n交付：最后一页留联系方式\n先列计划，再动手。</pre></div>';
  extra+='<blockquote>从跑道，到科技。五个人，一起向前。</blockquote>';
  extra+='<div class="sources">参考来源：World Athletics · 新华社 · 《时代》杂志 · HLGDW 工作室整理</div>';
- const list=pager?NEWS:Object.values(ARTICLES);const cur=pager?idx:Object.keys(ARTICLES).indexOf(Object.keys(ARTICLES).find(k=>ARTICLES[k]===a));
+ const list=pager?NEWS:Object.values(ARTICLES);
+ const cur=pager?idx:list.indexOf(a);
  const prev=list[(cur-1+list.length)%list.length],next=list[(cur+1)%list.length];
- const href=x=>pager?'#/news/'+list.indexOf(x):'#/weekly/w'+(list.indexOf(x)+1);
+ const href=x=>pager?'#/news/'+list.indexOf(x):'#/weekly/'+Object.keys(ARTICLES)[list.indexOf(x)];
  extra+='<div class="prevnext"><a href="'+href(prev)+'"><img src="'+prev.img+'"><span>上一篇</span><h3>'+prev.title+'</h3></a>'
        +'<a href="'+href(next)+'"><img src="'+next.img+'"><span>下一篇</span><h3>'+next.title+'</h3></a></div>';
  extra+='<a class="cta-article" href="#/contact">聊聊这篇内容 →</a>';
@@ -1867,7 +1868,10 @@ async function render(){
  if(article){
    if(previous&&previous!==h){
      if(!$('detailPage').classList.contains('open')){savedScroll=scrollY;sourceHash=previous;}
-     history.replaceState({articleBack:true},'',h);
+   }
+   // 直达的首篇在前进、后退时仍是入口，返回应落在所属栏目。
+   if(history.state?.articleBack===undefined){
+     history.replaceState({...history.state,articleBack:Boolean(previous&&previous!==h)},'',h);
    }
    if(news)showNews(+news[1]);
    openDetail(article,Boolean(news),news?+news[1]:undefined,NEWS.length);
