@@ -1822,5 +1822,84 @@ document.querySelectorAll('.gal').forEach(g=>{
  });
 });
 })();
+</script><script>(function(){
+const page=document.getElementById('page');if(!page)return;
+const ghost='background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#e4e4e7;border-radius:999px;padding:8px 16px;cursor:pointer';
+async function aiPage(){
+ const d=await(await fetch('/data/llm-top20.json')).json();
+ let board='aa',filter='全部',expanded=false;
+ function rows(){let m=d.boards[board].models;
+  if(filter==='国产模型')m=m.filter(x=>x.domestic);
+  if(filter==='开源权重')m=m.filter(x=>x.open);
+  if(filter==='闭源旗舰')m=m.filter(x=>!x.open);
+  const show=expanded?m:m.slice(0,10);
+  return show.map(x=>`<div class="row2" style="display:flex;justify-content:space-between"><span>${String(x.rank).padStart(2,'0')} <b>${x.name}</b> <span style="color:#71717a">${x.provider}${x.domestic?' · 国产':''}${x.open?' · 开源':''}</span> ${x.delta||''}</span><span style="font-variant-numeric:tabular-nums">${x.score}</span></div>`).join('');}
+ function draw(){page.innerHTML=`<p class="eyebrow2" style="color:#3b82f6">AI Lab & Benchmarks</p><h1>AI 实验室</h1>
+ <p style="color:#a1a1aa">当智能变得便宜，理解世界的人会走得更远。每周追踪模型硬实力与真实工作流。</p>
+ <div style="margin:20px 0;display:flex;gap:10px;flex-wrap:wrap">
+ <button style="${ghost};${board==='aa'?'background:#222228;color:#fff':''}" id="bAA">综合能力榜 · Artificial Analysis</button>
+ <button style="${ghost};${board==='arena'?'background:#222228;color:#fff':''}" id="bArena">人类盲测榜 · Arena Text</button>
+ ${['全部','闭源旗舰','开源权重','国产模型'].map(f=>`<button style="${ghost}" data-f="${f}">${f}</button>`).join('')}
+ <a href="#/field-notes" style="${ghost};text-decoration:none">真实踩坑档案 (15) →</a></div>
+ <p style="color:#71717a;font-size:12px">更新时间：2026-12-28 · 数据源：Artificial Analysis Intelligence Index v5.1.1 / Arena Text · 每周一自动同步</p>
+ <div class="card2" style="padding:8px 24px">${rows()}
+ ${expanded?'':`<button id="expand" style="width:100%;height:46px;background:#141418;color:#a1a1aa;border:0;border-top:1px solid rgba(255,255,255,.06);cursor:pointer">展开查看 11–20 名 ↓</button>`}</div>
+ <div class="card2" style="margin-top:40px;display:flex;justify-content:space-between;align-items:center"><span>真实踩坑档案 · 15 款 AI 工具与免费云实测红黑榜</span><a href="#/field-notes" style="${ghost};text-decoration:none">进入踩坑档案 →</a></div>`;
+ page.classList.add('show');
+ document.getElementById('bAA').onclick=()=>{board='aa';draw();};
+ document.getElementById('bArena').onclick=()=>{board='arena';draw();};
+ page.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;draw();});
+ const ex=document.getElementById('expand');if(ex)ex.onclick=()=>{expanded=true;draw();};}
+ draw();
+}
+async function notesPage(){
+ const d=await(await fetch('/data/field-notes.json')).json();
+ const items=d.items||d;
+ page.innerHTML=`<p class="eyebrow2">Field Notes</p><h1>AI 工具与免费云 · 真实踩坑档案</h1>
+ <p style="color:#a1a1aa;margin-bottom:24px">共收录 ${items.length} 项</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px">
+ ${items.map(i=>`<div class="card2" style="padding:22px"><b>${i.name}</b> <span style="color:#a1a1aa;font-size:12px">${i.verdict||''}</span>
+ <p style="color:#a1a1aa;font-size:13px;line-height:1.7;margin-top:10px">${i.note||i.desc||i.conclusion||''}</p></div>`).join('')}</div>
+ <p style="margin-top:32px"><a href="#/contact" style="color:#a1a1aa">有想让我实测的工具？前往联系反馈投稿 →</a></p>`;
+ page.classList.add('show');
+}
+function trackPage(){
+ const meets=[['2027-05-15','钻石联赛上海/柯桥站','柯桥','冬训后国内首秀'],['2027-05-22','钻石联赛厦门站','厦门','亚洲短跑对决'],['2027-07-17','钻石联赛伦敦站','伦敦','世锦赛前哨'],['2027-08-25','钻石联赛总决赛','苏黎世','赛季收官'],['2027-09-10','2027 北京世界田径锦标赛','北京鸟巢','男子百米决赛 9 月 11 日晚']];
+ page.innerHTML=`<p class="eyebrow2" style="color:#ef4444">Track & Field</p><h1>田径频道</h1>
+ <p style="color:#a1a1aa">追踪 0.01 秒的人类极限，直击 2027 北京世锦赛与亚洲短跑新格局。</p>
+ <div class="card2" style="margin-top:28px;border-left:3px solid #ef4444;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px">
+ <div><p style="color:#ef4444;font-size:12px">下一场焦点大赛 · 钻石联赛</p><h2 style="margin:8px 0">钻石联赛多哈站</h2>
+ <p style="color:#8e8e98">多哈，卡塔尔 · 2027-05-07 · 2027 赛季揭幕战，冬训成果第一次亮相。</p></div>
+ <div style="font-family:ui-monospace,monospace;font-size:32px" id="cd">--</div></div>
+ <div class="card2" style="margin-top:16px;padding:8px 24px">
+ ${meets.map(m=>`<div class="row2" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><span style="color:#a1a1aa">${m[0]}</span><b>${m[1]}</b><span style="color:#8e8e98">${m[2]} · ${m[3]}</span><button style="${ghost};padding:4px 12px" data-ics="${m[1]}|${m[0]}">+ .ics</button></div>`).join('')}</div>
+ <h2 style="margin:48px 0 20px">田径深度与战报</h2>
+ ${typeof NEWS!=='undefined'?NEWS.map((a,i)=>`<div class="row2"><a href="#/news/${i}" style="color:#fff;text-decoration:none"><b>${a.title}</b></a></div>`).join(''):''}`;
+ page.classList.add('show');
+ const target=new Date('2027-05-07T19:00:00+03:00');
+ const tick=()=>{const el=document.getElementById('cd');if(!el)return;
+  let s=Math.max(0,Math.floor((target-Date.now())/1000));
+  const dd=Math.floor(s/86400);s%=86400;const hh=String(Math.floor(s/3600)).padStart(2,'0'),mm=String(Math.floor(s%3600/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');
+  el.textContent=`${dd}天 ${hh}:${mm}:${ss}`;};
+ tick();setInterval(tick,1000);
+ page.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>{
+  const [name,date]=b.dataset.ics.split('|');
+  const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:${name}\r\nDTSTART:${date.replaceAll('-','')}T120000Z\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=name+'.ics';a.click();});
+}
+async function render3(){
+ const h=location.hash;
+ if(!['#/ai','#/field-notes','#/track'].includes(h))return;
+ const dp=document.getElementById('detailPage');if(dp){dp.classList.remove('open');dp.style.display='none';}
+ document.body.style.overflow='';
+ document.querySelectorAll('main,section.gal,#home,footer').forEach(e=>e.style.display='none');
+ if(h==='#/ai')await aiPage();
+ if(h==='#/field-notes')await notesPage();
+ if(h==='#/track')trackPage();
+ scrollTo(0,0);
+}
+addEventListener('hashchange',()=>setTimeout(render3,60));
+setTimeout(render3,60);
+})();
 </script></body>
 </html>
