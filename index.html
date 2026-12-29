@@ -1502,5 +1502,46 @@ if(foot){const d=document.createElement('div');d.style.cssText='display:flex;gap
 d.innerHTML='<a href="#/labs">未来实验室</a><a href="#/store">灵感好物</a><a href="#/sponsor">赞助与合作</a><a href="#/field-notes">踩坑档案</a><a href="#/changelog">更新日志</a>';
 foot.appendChild(d);}
 })();
+</script><script>(function(){
+const css=document.createElement('style');css.textContent=`
+section.chapter,.manifesto{max-width:1200px;margin:0 auto;padding-inline:clamp(20px,4vw,48px);padding-block:112px;scroll-margin-top:96px;border-top:1px solid rgba(255,255,255,.06)}
+#home{max-width:none;padding:0;border:0}
+@media(max-width:720px){section.chapter{padding-block:72px}}
+.bento{display:none!important}
+.chapter-rail,#rail,.dot-rail{opacity:.35}.chapter-rail:hover{opacity:1}
+button,.btn{border-radius:999px}
+.ics-btn,[class*=ics]{height:32px!important;font-size:12px!important;background:rgba(255,255,255,.06)!important;color:#eaeaea!important;border:1px solid rgba(255,255,255,.16)!important;padding:0 14px!important}
+.join-card button,#join button{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;backdrop-filter:blur(12px)}
+#contact button[type=submit],#contact .submit{width:auto!important;min-width:160px;height:44px;background:#fff;color:#111}
+#ai img[src*=time]{max-height:400px!important;width:auto!important;object-fit:contain!important;border:1px solid #262626;border-radius:16px}
+.weekly-card,.issue-card{display:flex;flex-direction:column;height:100%}
+.weekly-card p,.issue-card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.weekly-card img,.issue-card img{aspect-ratio:16/9;object-fit:cover;width:100%}
+.eco-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,48px) 90px}
+@media(max-width:820px){.eco-strip{grid-template-columns:repeat(2,1fr)}}
+.eco-strip a{border-radius:20px;padding:22px;color:#f5f5f7;text-decoration:none}
+.eco-strip b{display:block;font-size:17px;margin:8px 0 4px}.eco-strip span{color:#a1a1a6;font-size:13px;line-height:1.6}
+.mega-footer{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:32px;max-width:1200px;margin:0 auto;padding:56px clamp(20px,4vw,48px);border-top:1px solid #222}
+.mega-footer h4{font-size:13px;letter-spacing:.14em;color:#a1a1a6;margin-bottom:14px}
+.mega-footer a{display:block;color:#d6d6da;text-decoration:none;padding:5px 0;font-size:14px}
+.mega-footer p{color:#a1a1a6;line-height:1.8;font-size:14px}
+@media(max-width:820px){.mega-footer{grid-template-columns:1fr 1fr}}
+`;
+document.head.appendChild(css);
+// 探索生态 strip 放在 join 前
+const strip=document.createElement('div');strip.className='eco-strip';
+strip.innerHTML=[['未来实验室','#/labs','4 个项目孵化中'],['灵感好物','#/store','手册 · 壁纸 · 概念周边'],['踩坑档案','#/field-notes','15 项亲测红黑榜'],['赞助与合作','#/sponsor','共建者与品牌合作']]
+.map(([t,u,s])=>`<a class="liquid-glass" href="${u}"><b>${t}</b><span>${s}</span></a>`).join('');
+const join=document.getElementById('join');if(join)join.before(strip);
+// 页脚重建
+const foot=document.querySelector('footer');
+if(foot){foot.innerHTML=`<div class="mega-footer">
+<div><img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" style="height:38px;background:transparent"><p style="margin-top:14px">从跑道，到科技。<br>保持视野，持续向前。</p><p>© 2026 HLGDW</p></div>
+<div><h4>内容频道</h4><a href="#story">故事</a><a href="#track">田径与赛历</a><a href="#ai">AI 实验室</a><a href="#weekly">每周发布</a></div>
+<div><h4>工作室生态</h4><a href="#/ai-ranking">AI 大模型 Top 20</a><a href="#/field-notes">真实踩坑档案</a><a href="#/labs">未来实验室</a><a href="#/store">灵感好物</a></div>
+<div><h4>共创与订阅</h4><a href="#join">加入我们</a><a href="#/sponsor">赞助与合作</a><a href="#/changelog">更新日志</a><a href="/rss.xml">RSS 订阅</a></div>
+<div><h4>联系</h4><a href="mailto:2899265225@qq.com">2899265225@qq.com</a><a href="https://github.com/HLGDW" target="_blank" rel="noopener">GitHub</a><a href="#contact">留言反馈</a></div>
+</div>`;}
+})();
 </script></body>
 </html>
