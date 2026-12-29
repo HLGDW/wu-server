@@ -946,7 +946,7 @@ openDetail=function(a,pager,idx,total){
  extra+='<a class="cta-article" href="#/contact">聊聊这篇内容 →</a>';
  $('dBody').insertAdjacentHTML('beforeend',extra);
  $('dBody').querySelector('.cta-article').onclick=e=>{
-   e.preventDefault();openContact('意见反馈','想聊聊《'+a.title+'》这篇内容：');
+   e.preventDefault();openContact('技术交流','想聊聊《'+a.title+'》这篇内容：');
  };
 };
 $('dBack').onclick=returnFromArticle;
@@ -1775,7 +1775,7 @@ function contactHTML(){return `<div class="two"><div><p class="eyebrow2">Contact
 <div class="card2" style="margin-top:12px;padding:20px">GitHub：<a href="https://github.com/HLGDW" target="_blank" style="color:#fff">github.com/HLGDW ↗</a></div>
 <p style="margin-top:20px"><a href="#/sponsor" style="color:#a1a1aa">想支持工作室或了解商业赞助？前往赞助与合作 →</a></p></div>
 <div class="card2"><form id="cform"><label for="cname">称呼</label><input id="cname" name="name" maxlength="40" required><label for="cemail">邮箱</label><input id="cemail" name="email" type="email" maxlength="80" required>
-<label for="ctype">类型</label><select id="ctype" name="category"><option>意见反馈</option><option>选题建议</option><option>工具投稿</option><option>加入共创</option><option>商业合作</option></select>
+<label for="ctype">类型</label><select id="ctype" name="category"><option>意见反馈</option><option>选题建议</option><option>工具投稿</option><option>加入共创</option><option>技术交流</option><option>项目合作</option><option>商业合作</option></select>
 <label for="cbody">留言内容</label><textarea id="cbody" name="message" rows="6" maxlength="2000" required></textarea><button class="btnw" type="submit">提交反馈</button><p id="cmsg" role="status" style="color:#30d158;margin-top:12px"></p></form></div></div>`;}
 function sponsorHTML(){return `<p class="eyebrow2">Support & Partnership</p><h1>赞助与合作</h1>
 <p style="color:#a1a1aa;margin-bottom:32px">独立运营，保持克制。你的支持将用于域名、云节点与每周深度评测。</p>
@@ -2015,7 +2015,7 @@ async function weeklyPage(page){
  ${arts.map(([k,a])=>`<a href="#/weekly/${k}" style="text-decoration:none;color:#f5f5f7"><div class="card2" style="padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column">
  <img src="${a.img||'/hero-stadium.jpg'}" style="width:100%;aspect-ratio:16/9;object-fit:cover">
  <div style="padding:20px;display:flex;flex-direction:column;flex:1"><b>${a.title}</b>
- <p style="color:#a1a1aa;font-size:13px;line-height:1.7;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${a.lead||''}</p>
+ <p style="color:#a1a1aa;font-size:13px;line-height:1.7;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${a.intro||a.lead||''}</p>
  <div style="margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between"><span style="color:#71717a;font-size:12px">2026-12-28 · 第一期</span><span>阅读全文 →</span></div>
  </div></div></a>`).join('')}</div>
  <div id="pollBox" style="scroll-margin-top:92px"></div>
@@ -2032,18 +2032,19 @@ async function storePage(page){
  ${s.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
  <p style="color:#71717a;font-size:12px">${i.price}</p>
  <button style="${ghost};margin-top:14px" data-intent="${i.id}">登记意向</button></div>`).join('')}
- ${l.items.map(i=>`<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
+ ${l.items.map(i=>{const on=localStorage.getItem("lab-"+i.name);const votes=i.votes||0;return `<div class="card2"><b>${i.name}</b><p style="color:#a1a1aa;margin:10px 0;line-height:1.7">${i.desc}</p>
  <p style="color:#71717a;font-size:12px">${i.status}</p>
- <button style="${ghost};margin-top:14px" data-lab="${i.name}">+1 催更 · ${i.votes||0}</button></div>`).join('')}</div>`;
+ <button style="${ghost};margin-top:14px" data-lab="${i.name}" data-lab-votes="${votes}">${on?'已催更 ✓ · '+(votes+1):'+1 催更 · '+votes}</button></div>`;}).join('')}</div>`;
  page.classList.add('show');
  page.querySelectorAll('[data-intent]').forEach(b=>b.onclick=()=>{
    const item=s.items.find(i=>i.id===b.dataset.intent);
-   openContact('意见反馈',item.cta+'：'+item.name);
+   openContact('项目合作',item.cta+'：'+item.name);
  });
  page.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{
-  const k='lab-'+b.dataset.lab;const on=localStorage.getItem(k);
-  b.textContent=on?b.textContent.replace('已催更','+1 催更'):'已催更 ✓';
-  on?localStorage.removeItem(k):localStorage.setItem(k,'1');});
+  const k='lab-'+b.dataset.lab;const base=+(b.dataset.labVotes||0);const on=localStorage.getItem(k);
+  if(on){localStorage.removeItem(k);b.textContent='+1 催更 · '+base;}
+  else{localStorage.setItem(k,'1');b.textContent='已催更 ✓ · '+(base+1);}
+ });
 }
 pageRenderers['#/weekly']=weeklyPage;
 pageRenderers['#/store']=storePage;
@@ -2122,15 +2123,6 @@ const css=document.createElement('style');css.textContent=`
 #qrImg{object-fit:contain}
 @media(max-width:860px){.two,.two-eq{grid-template-columns:1fr!important}}
 `;document.head.appendChild(css);
-// 分类标签修正
-const map={'20 岁布森':'田径新闻 · 亚洲新星','踩坑档案':'AI 档案 · 15 款实测','陈妤颉':'田径新闻 · 中国小将','严子怡':'田径新闻 · 投掷突破'};
-setInterval(()=>{
- document.querySelectorAll('.tag,.cat,.pill,.meta').forEach(el=>{
-  const card=el.closest('article,.card,.tile,div');
-  if(!card)return;
-  for(const k in map) if(card.textContent.includes(k)&&el.textContent.includes('田径新闻')) el.textContent=map[k];
- });
-},800);
 // 移动搜索按钮
 const nav=document.getElementById('gnav');
 if(nav&&innerWidth<=1024&&!document.getElementById('msearch')){
@@ -2180,6 +2172,9 @@ if(dr)new MutationObserver(()=>{document.body.style.overflow=dr.classList.contai
 .tile.tall img{flex:1 1 auto!important;height:auto!important;min-height:220px!important;max-height:none!important}
 .wgrid a{color:inherit!important;text-decoration:none!important}
 .wgrid a h3{color:#f5f5f7!important}.wgrid a p{color:#a1a1a6!important}
+#qrSwitch>div{max-width:100%;flex-wrap:nowrap}
+#qrSwitch button{white-space:nowrap!important;flex-shrink:0}
+#qrSwitch p{white-space:normal}
 </style>
 </body>
 </html>
