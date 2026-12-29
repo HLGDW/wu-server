@@ -1726,7 +1726,14 @@ header,.chapter-rail,#rail,.dot-rail{display:none!important}
 @media(max-width:820px){.two,.two-eq{grid-template-columns:1fr}}
 #page input,#page select,#page textarea{width:100%;background:#0a0a0a;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#f5f5f7;padding:12px;margin:6px 0 16px}
 .btnw{height:44px;min-width:148px;background:#f5f5f7;color:#0a0a0a;border:0;border-radius:999px;font-weight:600;cursor:pointer;padding:0 24px}
-.qrwrap{background:#fff;padding:10px;border-radius:10px}.qrwrap img{width:100%;display:block}
+#qrSwitch{text-align:center}
+#qrSwitch .seg{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+#qrSwitch button{border:0;background:transparent;color:#a1a1aa;border-radius:999px;min-height:40px;padding:8px clamp(10px,3.5vw,18px);cursor:pointer}
+#qrSwitch button[aria-pressed="true"]{color:#fff;background:rgba(255,255,255,.12)}
+#qrImg{display:block;width:min(216px,100%);height:auto;aspect-ratio:1;margin:22px auto 16px;border-radius:12px;object-fit:contain}
+#qrHint{font-size:13px;color:#a1a1aa}
+#qrSave{display:inline-block;margin-top:14px;text-decoration:none}
+#page h2{font-size:22px;line-height:1.3;font-weight:600}
 .row2{padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #topBtn{position:fixed;right:20px;bottom:20px;width:40px;height:40px;border-radius:50%;background:rgba(20,20,22,.85);color:#fff;border:1px solid rgba(255,255,255,.16);cursor:pointer;opacity:0;pointer-events:none;z-index:999}
 #topBtn.show{opacity:1;pointer-events:auto}
@@ -1754,9 +1761,15 @@ function contactHTML(){return `<div class="two"><div><p class="eyebrow2">Contact
 function sponsorHTML(){return `<p class="eyebrow2">Support & Partnership</p><h1>赞助与合作</h1>
 <p style="color:#a1a1aa;margin-bottom:32px">独立运营，保持克制。你的支持将用于域名、云节点与每周深度评测。</p>
 <div class="two-eq"><div class="card2"><h2>支持工作室</h2><p style="color:#9a9aa6;margin:8px 0 20px">随心赞赏，感谢共建。</p>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-<div><div class="qrwrap"><img src="/assets/qr-wechat.png" alt="微信赞赏"></div><p style="text-align:center;color:#d4d4d8;margin-top:10px">微信赞赏</p></div>
-<div><div class="qrwrap"><img src="/assets/qr-alipay.png" alt="支付宝"></div><p style="text-align:center;color:#d4d4d8;margin-top:10px">支付宝</p></div></div></div>
+<div id="qrSwitch">
+ <div class="seg" role="group" aria-label="赞赏方式">
+  <button data-q="wechat" aria-pressed="true">微信赞赏</button>
+  <button data-q="alipay" aria-pressed="false">支付宝</button>
+ </div>
+ <img id="qrImg" src="/assets/qr-wechat-clean.png" alt="微信赞赏二维码">
+ <p id="qrHint" role="status">微信扫一扫 · 金额随意，感谢同行</p>
+ <a id="qrSave" class="like-btn" href="/assets/qr-wechat-clean.png" download>保存当前二维码</a>
+</div></div>
 <div class="card2"><h2 style="color:#f5f5f7">赞助与商业合作</h2>
 <div class="row2">每周发布专栏赞助</div><div class="row2">AI 工具深度实测合作</div><div class="row2">联名共创与定制开发</div>
 <p style="color:#a1a1aa;margin:20px 0">坚持亲测原则，仅推荐真正好用的产品。</p>
@@ -1765,6 +1778,17 @@ function contactOrSponsor(page,h){
    page.innerHTML=h==='#/contact'?contactHTML():sponsorHTML();
    const cm=document.getElementById('copyMail');
    if(cm)cm.onclick=()=>copyText('2899265225@qq.com',cm);
+   const methods=page.querySelectorAll('#qrSwitch [data-q]');
+   methods.forEach(button=>button.onclick=()=>{
+     const method=button.dataset.q;
+     const label=method==='wechat'?'微信':'支付宝';
+     const src='/assets/qr-'+method+'-clean.png';
+     const img=page.querySelector('#qrImg');
+     img.alt=label+'赞赏二维码';img.src=src;
+     page.querySelector('#qrSave').href=src;
+     page.querySelector('#qrHint').textContent=label+'扫一扫 · 金额随意，感谢同行';
+     methods.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   });
    const pg=document.getElementById('partnerGo');
    if(pg)pg.onclick=()=>openContact('商业合作','品牌赞助与商业合作洽谈：');
    const cf=document.getElementById('cform');
@@ -2064,38 +2088,6 @@ document.getElementById('footMail').addEventListener('click',()=>{
  copyText('2899265225@qq.com');});
 })();
 </script><script>(function(){document.querySelectorAll("footer").forEach(f=>f.remove());})();</script><script>(function(){
-// 页脚始终在最底
-setInterval(()=>{const f=document.getElementById('gfoot');
- if(f&&f!==document.body.lastElementChild)document.body.appendChild(f);},800);
-// sponsor 二维码切换器
-function enhance(){
- if(location.hash!=='#/sponsor')return;
- const imgs=document.querySelectorAll('#page img[src*="qr-"]');
- if(imgs.length<2||document.getElementById('qrSwitch'))return;
- const wrap=imgs[0].closest('div').parentElement;
- wrap.innerHTML=`<div id="qrSwitch" style="text-align:center">
- <div style="display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
- <button data-q="wechat" style="border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer">● 微信赞赏</button>
- <button data-q="alipay" style="border:0;background:transparent;color:#8e8e98;border-radius:999px;padding:8px 18px;cursor:pointer">● 支付宝</button></div>
- <div style="margin:28px auto 20px;padding:12px;border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);width:fit-content">
- <img id="qrImg" src="/assets/qr-wechat-clean.png" style="width:184px;height:184px;border-radius:12px;display:block"></div>
- <p id="qrHint" style="color:#8e8e98;font-size:13px">微信扫一扫 · 金额随意，感谢同行</p>
- <a id="qrSave" href="/assets/qr-wechat-clean.png" download style="display:inline-block;margin-top:12px;color:#e4e4e7;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-size:12px;text-decoration:none">保存当前二维码</a></div>`;
- wrap.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
-  const w=b.dataset.q==='wechat';
-  document.getElementById('qrImg').src=w?'/assets/qr-wechat-clean.png':'/assets/qr-alipay-clean.png';
-  document.getElementById('qrSave').href=w?'/assets/qr-wechat-clean.png':'/assets/qr-alipay-clean.png';
-  document.getElementById('qrHint').textContent=w?'微信扫一扫 · 金额随意，感谢同行':'支付宝扫一扫 · 金额随意，感谢同行';
-  wrap.querySelectorAll('[data-q]').forEach(x=>{x.style.background=x===b?'rgba(255,255,255,.1)':'transparent';x.style.color=x===b?'#fff':'#8e8e98';});
- });
-}
-setInterval(enhance,700);
-})();
-</script><script>(function(){setInterval(()=>{if(location.hash!=="#/sponsor")return;document.querySelectorAll("#page img[src*=qr-]").forEach(im=>{if(im.id!=="qrImg")im.closest("div").style.display="none";});},500);})();</script><script>(function(){const css=document.createElement('style');css.textContent='#page h2{font-size:22px!important;line-height:1.3;font-weight:600;white-space:nowrap}';document.head.appendChild(css);
-setInterval(()=>{if(location.hash!=="#/sponsor")return;
-document.querySelectorAll('#page p').forEach(el=>{if(el.textContent.trim()==='支付宝'||el.textContent.trim()==='微信赞赏')el.remove();});
-const sw=document.getElementById('qrSwitch');if(sw){sw.style.marginInline='auto';sw.style.textAlign='center';}
-},500);})();</script><script>(function(){
 const css=document.createElement('style');css.textContent=`
 html,body{overflow-x:hidden}
 @media(max-width:1024px){
@@ -2158,8 +2150,6 @@ setInterval(()=>{
   if(!card)return;
   for(const k in map) if(card.textContent.includes(k)&&el.textContent.includes('田径新闻')) el.textContent=map[k];
  });
- const qi=document.getElementById('qrImg');
- if(qi&&!qi.src.includes('clean')) qi.src=qi.src.includes('alipay')?'/assets/qr-alipay-clean.png?v=2':'/assets/qr-wechat-clean.png?v=2';
 },800);
 // 移动搜索按钮
 const nav=document.getElementById('gnav');
