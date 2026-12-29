@@ -1230,17 +1230,21 @@ async function renderChangelog(root){
    +r.changes.map(c=>'<li>'+c+'</li>').join('')+'</ul></div></div>').join('');
 }
 function wrapText(ctx,text,x,y,maxW,lh,maxLines){
+  // 保留 U20、8GB 和小数，避免把句末标点挤到下一行。
+  const words=text.match(/[（「『《【“‘]*(?:[A-Za-z0-9]+(?:[./+-][A-Za-z0-9]+)*|.)[，。！？；：、…）」』》】”’％%,.!?]*/gu)||[];
   let line='',rows=1;
-  for(const ch of text){
-    if(ctx.measureText(line+ch).width<=maxW){line+=ch;continue;}
+  for(const word of words){
+    if(!line&&!word.trim())continue;
+    if(ctx.measureText(line+word).width<=maxW){line+=word;continue;}
     if(rows===maxLines){
-      const chars=[...line];
+      const chars=[...line.trimEnd()];
       while(chars.length&&ctx.measureText(chars.join('')+'…').width>maxW)chars.pop();
       line=chars.join('')+'…';break;
     }
-    ctx.fillText(line,x,y);y+=lh;rows++;line=ch;
+    if(line){ctx.fillText(line.trimEnd(),x,y,maxW);y+=lh;rows++;}
+    line=word.trimStart();
   }
-  if(line)ctx.fillText(line,x,y);
+  if(line)ctx.fillText(line.trimEnd(),x,y,maxW);
   return y+lh;
 }
 function drawQR(ctx,text,x,y,size){
@@ -1250,7 +1254,9 @@ function drawQR(ctx,text,x,y,size){
   ctx.fillStyle='#111';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect(x+c*cell,y+r*cell,cell+0.5,cell+0.5);
 }
+let posterRequest=0;
 async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
+  const request=++posterRequest;
   const cv=document.createElement('canvas');cv.width=1080;cv.height=1440;
   const x=cv.getContext('2d');
   x.fillStyle='#0A0A0A';x.fillRect(0,0,1080,1440);
@@ -1265,6 +1271,7 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
   /* Logo */
   try{const img=new Image();img.src='/assets/hlgdw-logo-transparent.png';await img.decode();
     x.drawImage(img,84,104,300,105);}catch(e){}
+  if(request!==posterRequest)return;
   x.fillStyle='#a1a1a6';x.font='600 30px sans-serif';
   x.fillText('个人工作室',410,168);
   x.fillStyle='#fff';x.font='700 34px sans-serif';
@@ -1290,19 +1297,21 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
   }else if(fieldNotes){
     const rec=fieldNotes.filter(n=>n.verdict==='强烈推荐').slice(0,3);
     const bad=fieldNotes.filter(n=>n.verdict==='直接劝退').slice(0,2);
-    y+=12;card(y,292);x.fillStyle='#3ddc84';x.font='800 40px sans-serif';
-    x.fillText('值得用 · 推荐',116,y+64);
-    rec.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 34px sans-serif';
-      x.fillText(n.name,116,y+118+i*68);
-      x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
-      wrapText(x,n.verdictText,116,y+156+i*68,840,34,1);});
-    y+=316;card(y,228);x.fillStyle='#ff6b6b';x.font='800 40px sans-serif';
-    x.fillText('避坑 · 劝退',116,y+64);
-    bad.forEach((n,i)=>{x.fillStyle='#fff';x.font='700 34px sans-serif';
-      x.fillText(n.name,116,y+118+i*68);
-      x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
-      wrapText(x,n.verdictText,116,y+156+i*68,840,34,1);});
-    y+=248;x.fillStyle='#a1a1a6';x.font='600 34px sans-serif';
+    y+=12;
+    const group=(items,heading,color,h)=>{
+      card(y,h);x.fillStyle=color;x.font='800 40px sans-serif';
+      x.fillText(heading,116,y+52);
+      items.forEach((n,i)=>{
+        x.fillStyle='#fff';x.font='700 34px sans-serif';
+        x.fillText(n.name,116,y+102+i*82,840);
+        x.fillStyle='#a1a1a6';x.font='400 28px sans-serif';
+        wrapText(x,n.verdictText,116,y+138+i*82,840,34,1);
+      });
+      y+=h+20;
+    };
+    group(rec,'值得用 · 推荐','#3ddc84',332);
+    group(bad,'避坑 · 劝退','#ff6b6b',244);
+    x.fillStyle='#a1a1a6';x.font='600 34px sans-serif';
     x.fillText('已亲测收录 '+fieldNotes.length+' 款工具',84,y+40);
   }else{
     y+=20;card(y,300);
@@ -1320,10 +1329,13 @@ async function makePoster({tag,date,title,lead,url,top5,fieldNotes}){
   drawQR(x,url,806,1170,170);
   const data=cv.toDataURL('image/png');
   $('posterImg').src=data;$('posterDl').href=data;
+  const id=new URL(url).hash.slice(2).replace(/[^a-z0-9_-]+/gi,'-');
+  $('posterDl').download='hlgdw-'+(id||'poster')+'.png';
   posterTrigger=document.activeElement;
   $('posterModal').classList.add('open');syncLayers();$('posterDl').focus({preventScroll:true});
 }
 function closePoster(){
+  ++posterRequest;
   if(!$('posterModal').classList.contains('open'))return;
   $('posterModal').classList.remove('open');syncLayers();
   posterTrigger?.focus({preventScroll:true});posterTrigger=null;
