@@ -370,7 +370,10 @@ section.chapter{padding-top:76px;padding-bottom:76px}
 .fn-spec dt{color:var(--muted)}.fn-spec dd{color:#e8e8ec}
 .dots{letter-spacing:3px;color:#ffb300}
 .verdict{font-weight:800}.v-推荐{color:#3ddc84}.v-慎用{color:#ffb300}.v-劝退{color:#ff6b6b}
-.disc{margin:0 auto 60px;max-width:1100px;padding:0 24px}
+.disc{margin:48px auto;max-width:1100px;overflow-wrap:anywhere}
+.disc-form>*{min-width:0}
+.poll-opt:disabled{cursor:default}
+@media(max-width:600px){.poll{padding:20px}.poll-opt .row{flex-direction:column;gap:6px}}
 .disc-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
 .disc-card{border:1px solid var(--line);border-radius:20px;padding:22px;background:#101012}
 .disc-card p{line-height:1.85;color:#e8e8ec;margin:12px 0}
@@ -692,7 +695,7 @@ const io=new IntersectionObserver(es=>{
     if(e.isIntersecting){
       e.target.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
       navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));
-      history.replaceState(null,'','#'+e.target.id);
+      // 滚动观察只负责显示动画，不能覆盖正在打开的栏目或文章地址。
     }
   });
 },{rootMargin:'-40% 0px -55% 0px'});
@@ -1035,48 +1038,71 @@ const POLL={id:'issue2',options:[
  {t:'AI Agent 实测：一个能直接落地的自动化用法',tag:'AI 技巧',color:'#1e90ff'},
  {t:'学生党与独立开发者：真正值回票价的免费云与 AI 工具',tag:'效率工具',color:'#ffb300'},
  {t:'我有其他想看的选题 →',tag:'建议',color:'#00b8a9'}]};
-function pollHTML(){return '<div class="poll"><p class="kicker" style="color:#ffb300">每周发布 · 下期选题投票</p>'
- +'<h3>第二期，你最想先看哪一篇？</h3><div class="poll-opts">'
- +POLL.options.map((o,i)=>'<button class="poll-opt" data-poll="'+i+'"><span class="bar" style="background:'+o.color+'"></span>'
- +'<span class="row"><span>'+o.t+' <span style="color:var(--muted);font-size:13px">'+o.tag+'</span></span><span class="pct"></span></span></button>').join('')
- +'</div><p class="poll-done"></p></div>';}
-async function pollSync(choice){
-  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
-    const r=await fetch('/api/poll',{method:choice==null?'GET':'POST',signal:ctl.signal,
-      headers:{'Content-Type':'application/json'},body:choice==null?undefined:JSON.stringify({poll:POLL.id,choice})});
-    if(r.ok)return await r.json();}catch(e){}
-  return null;
-}
-function renderPoll(root,counts,mine){
-  const total=counts.reduce((a,b)=>a+b,0)||1;
-  root.querySelectorAll('.poll-opt').forEach((el,i)=>{
-    const pct=Math.round(counts[i]/total*100);
-    el.querySelector('.bar').style.width=(mine==null?0:pct)+'%';
-    el.querySelector('.pct').textContent=mine==null?'':counts[i]+' 票 · '+pct+'%';
-    el.style.borderColor=i===mine?POLL.options[i].color:'';
-  });
-  root.querySelector('.poll-done').textContent=mine==null?'':'已投票 · 感谢参与';
-}
+const voteKey='hlgdw-poll-'+POLL.id;
+let myVote=null,votePending=false;
+try{
+  const saved=localStorage.getItem(voteKey);
+  if(saved!==null&&/^[012]$/.test(saved))myVote=Number(saved);
+}catch{}
+
 function mountPoll(root){
-  root.innerHTML=pollHTML();
-  let counts=JSON.parse(localStorage.getItem('hlgdw-poll-counts')||'[0,0,0,0]');
-  let mine=localStorage.getItem('hlgdw-poll-mine');mine=mine==null?null:+mine;
-  renderPoll(root,counts,mine);
-  pollSync(null).then(d=>{if(d&&d.counts){counts=d.counts;localStorage.setItem('hlgdw-poll-counts',JSON.stringify(counts));renderPoll(root,counts,mine);}});
-  root.querySelectorAll('.poll-opt').forEach(el=>el.onclick=async()=>{
-    const i=+el.dataset.poll;
-    if(i===3){location.hash='#contact';setTimeout(()=>{const f=$('contactForm');f.category.value='意见反馈';f.message.value='【下期选题建议】';f.scrollIntoView({behavior:'smooth'});},300);return;}
-    if(mine!=null)return;
-    mine=i;counts[i]++;localStorage.setItem('hlgdw-poll-mine',i);
-    localStorage.setItem('hlgdw-poll-counts',JSON.stringify(counts));renderPoll(root,counts,mine);
-    const d=await pollSync(i);
-    if(d&&d.counts){counts=d.counts;localStorage.setItem('hlgdw-poll-counts',JSON.stringify(counts));renderPoll(root,counts,mine);}
+  root.innerHTML='<div class="poll"><p class="kicker" style="color:#ffb300">每周发布 · 下期选题投票</p>'
+    +'<h3>第二期，你最想先看哪一篇？</h3><div class="poll-opts">'
+    +POLL.options.map((o,i)=>'<button class="poll-opt" data-poll="'+i+'" data-i="'+i+'"><span class="bar" style="background:'+o.color+'"></span>'
+    +'<span class="row"><span>'+o.t+'</span><span class="pct"></span></span></button>').join('')
+    +'</div><p role="status" class="poll-done"></p></div>';
+  const message=root.querySelector('.poll-done');
+  const options=[...root.querySelectorAll('[data-poll]')];
+  const enable=()=>options.slice(0,3).forEach(b=>b.disabled=votePending||myVote!==null);
+  function paint(counts){
+    if(!Array.isArray(counts)||counts.length<3)throw new Error('暂时无法读取票数。');
+    const total=counts.slice(0,3).reduce((a,b)=>a+b,0);
+    options.slice(0,3).forEach((b,i)=>{
+      const pct=total?Math.round(100*counts[i]/total):0;
+      b.querySelector('.bar').style.width=pct+'%';
+      b.querySelector('.pct').textContent=counts[i]+' 票 · '+pct+'%';
+      b.style.borderColor=i===myVote?POLL.options[i].color:'';
+    });
+    message.textContent=myVote===null?'':'已投票 · 感谢参与';
+    enable();
+  }
+  let version=0;
+  async function refresh(){
+    const id=++version;
+    try{
+      const data=await siteAPI('poll');
+      if(id===version)paint(data.counts);
+    }catch(error){
+      if(id!==version)return;
+      message.textContent=error.message+' ';
+      const retry=document.createElement('button');
+      retry.className='like-btn';retry.textContent='重试';retry.onclick=refresh;message.append(retry);
+    }
+  }
+  enable();
+  refresh();
+  options.forEach((button,choice)=>button.onclick=async()=>{
+    if(choice===3){openContact('选题建议','【下期选题建议】');return;}
+    if(myVote!==null||votePending)return;
+    ++version;
+    votePending=true;enable();
+    message.textContent='正在提交…';
+    try{
+      const {counts}=await siteAPI('poll',{poll:POLL.id,choice});
+      if(!counts?.[choice])throw new Error('未收到计票确认，请刷新后再试。');
+      myVote=choice;
+      try{localStorage.setItem(voteKey,String(choice));}catch{}
+      paint(counts);
+    }catch(error){message.textContent=error.message;}
+    finally{
+      votePending=false;enable();
+      if(!root.isConnected)document.querySelectorAll('.poll').forEach(el=>mountPoll(el.parentElement));
+    }
   });
 }
-const pollHome=document.createElement('div');$('weekly').appendChild(pollHome);mountPoll(pollHome);
 const _od2=openDetail;
 openDetail=function(a,pager,idx,total){_od2(a,pager,idx,total);
-  if(!pager){const ph=document.createElement('div');$('dBody').appendChild(ph);mountPoll(ph);}};
+  if(Object.values(ARTICLES).includes(a)){const ph=document.createElement('div');$('dBody').appendChild(ph);mountPoll(ph);}};
 
 
 /* ===== AI 大模型 Top 20 榜单 ===== */
@@ -1321,56 +1347,71 @@ async function renderFieldNotes(root){
   ai.appendChild(d);
 })();
 /* ===== 公开讨论墙 ===== */
-let DISC=null,discTopic='track',discLive=[];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function discSync(payload){
-  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
-    const r=await fetch('/api/discussions',{method:payload?'POST':'GET',signal:ctl.signal,
-      headers:{'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});
-    if(r.ok)return (await r.json()).items;}catch(e){}
-  return null;
+async function mountDiscussion(root){
+  root.innerHTML='<p class="kicker" style="color:#00b8a9">公开讨论墙</p>'
+    +'<h2 style="margin:12px 0">每期热点，聊聊你的看法</h2>'
+    +'<div class="lb-controls"></div><div class="disc-cards"></div>'
+    +'<form class="disc-form" hidden><input id="discNick" aria-label="称呼" placeholder="称呼（可选）" maxlength="20">'
+    +'<select id="discBadge" aria-label="身份"><option>读者</option><option>田径迷</option><option>AI 玩家</option><option>开发者</option><option>学生</option></select>'
+    +'<textarea id="discText" required maxlength="240" aria-label="观点" placeholder="写下你的看法（2–240 字）"></textarea>'
+    +'<span id="discCount">0 / 240</span><button type="submit" class="btn primary" id="discPost">发布观点</button></form>'
+    +'<p class="poll-done" role="status">正在读取讨论…</p>';
+  const form=root.querySelector('form'),status=root.querySelector('[role=status]');
+  const tabs=root.querySelector('.lb-controls'),cards=root.querySelector('.disc-cards');
+  const text=form.querySelector('textarea');
+  form.style.display='none';
+  let topics,state,active,busy=false;
+  function draw(){
+    tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.topic===active.id));
+    const seeds=active.seed.map((c,i)=>{
+      const id='seed:'+active.id+':'+i;
+      return {...c,id,likes:c.likes+(state.seedLikes?.[id]||0)};
+    });
+    const live=state.items.filter(c=>c.topic===active.id);
+    const entries=[...seeds,...live];
+    cards.innerHTML=entries.map((c,i)=>'<div class="disc-card"><b>'+esc(c.nick)+'</b> <span class="tag2">'+esc(c.badge)+'</span>'
+      +'<p>'+esc(c.text)+'</p><span style="color:var(--muted);font-size:13px">'+esc(c.date)+'</span> '
+      +'<button class="like-btn" data-like="'+i+'">+1 赞同 · <span>'+esc(c.likes)+'</span></button></div>').join('');
+    cards.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>send({like:entries[+b.dataset.like].id}));
+  }
+  async function send(payload){
+    if(busy)return;
+    busy=true;status.textContent='正在提交…';
+    for(const b of root.querySelectorAll('button'))b.disabled=true;
+    text.readOnly=true;
+    try{
+      const result=await siteAPI('discussions',payload);
+      if(!Array.isArray(result.items))throw new Error('未能确认保存结果，请刷新后再试。');
+      state=result;
+      draw();
+      if(!payload.like){text.value='';text.oninput();}
+      status.textContent=payload.like?'已赞同':'已发布';
+    }catch(error){status.textContent=error.message;}
+    finally{
+      busy=false;text.readOnly=false;
+      for(const b of root.querySelectorAll('button'))b.disabled=false;
+    }
+  }
+  try{
+    const [data,wall]=await Promise.all([fetch('/data/discussions.json').then(r=>r.json()),siteAPI('discussions')]);
+    topics=data.topics;state=wall;active=topics[0];
+    tabs.innerHTML=topics.map(t=>'<button data-topic="'+esc(t.id)+'">'+esc(t.tag)+' · '+esc(t.title)+'</button>').join('');
+    tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{active=topics[i];status.textContent='';draw();});
+    text.oninput=()=>root.querySelector('#discCount').textContent=text.value.length+' / 240';
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const body=text.value.trim();
+      if([...body].length<2){status.textContent='请填写 2 到 240 字的观点。';return;}
+      send({topic:active.id,nick:form.querySelector('#discNick').value.trim(),badge:form.querySelector('select').value,text:body});
+    };
+    draw();
+    form.hidden=false;form.style.display='';status.textContent='';
+  }catch{
+    status.innerHTML='讨论暂时无法读取。 <button class="like-btn">重试</button>';
+    status.querySelector('button').onclick=()=>mountDiscussion(root);
+  }
 }
-async function renderDisc(root){
-  if(!DISC)DISC=await (await fetch('/data/discussions.json')).json();
-  const topic=DISC.topics.find(t=>t.id===discTopic);
-  const local=JSON.parse(localStorage.getItem('hlgdw-disc')||'[]').filter(i=>i.topic===discTopic);
-  const live=discLive.filter(i=>i.topic===discTopic);
-  const mine=live.length?live:local;
-  const cards=[...topic.seed,...mine];
-  root.innerHTML='<p class="kicker" style="color:#00b8a9">公开讨论墙</p><h2 style="font-size:34px;margin:10px 0 20px">每期热点，聊聊你的看法</h2>'
-   +'<div class="lb-controls">'+DISC.topics.map(t=>'<button data-topic="'+t.id+'" class="'+(t.id===discTopic?'on':'')+'">'+t.tag+' · '+t.title+'</button>').join('')+'</div>'
-   +'<div class="disc-cards">'+cards.map((c,i)=>'<div class="disc-card"><b>'+esc(c.nick)+'</b> <span class="tag2">'+esc(c.badge)+'</span>'
-   +'<p>'+esc(c.text)+'</p><span style="color:var(--muted);font-size:13px">'+c.date+'</span> '
-   +'<button class="like-btn" data-like="'+i+'">+1 赞同 · <span>'+c.likes+'</span></button></div>').join('')+'</div>'
-   +'<div class="disc-form"><input id="discNick" placeholder="称呼（可选）" maxlength="20">'
-   +'<select id="discBadge"><option>读者</option><option>田径迷</option><option>AI 玩家</option><option>开发者</option><option>学生</option></select>'
-   +'<textarea id="discText" maxlength="240" placeholder="写下你的看法（10–240 字）"></textarea>'
-   +'<span style="color:var(--muted)" id="discCount">0 / 240</span>'
-   +'<button class="btn primary" id="discPost">发布观点</button></div>';
-  root.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{discTopic=b.dataset.topic;renderDisc(root);});
-  root.querySelectorAll('[data-like]').forEach(b=>b.onclick=async()=>{
-    const c=cards[+b.dataset.like];c.likes++;b.querySelector('span').textContent=c.likes;
-    if(c.id)discSync({like:c.id});});
-  const ta=root.querySelector('#discText');
-  ta.oninput=()=>root.querySelector('#discCount').textContent=ta.value.length+' / 240';
-  root.querySelector('#discPost').onclick=async()=>{
-    const text=ta.value.trim();if(text.length<2)return;
-    const item={id:String(Date.now()),topic:discTopic,nick:root.querySelector('#discNick').value.trim()||'匿名读者',
-      badge:root.querySelector('#discBadge').value,text,date:new Date().toISOString().slice(0,10),likes:0};
-    const arr=JSON.parse(localStorage.getItem('hlgdw-disc')||'[]');arr.push(item);
-    localStorage.setItem('hlgdw-disc',JSON.stringify(arr));
-    renderDisc(root);
-    const items=await discSync(item);
-    if(items){discLive=items;renderDisc(root);}
-  };
-}
-(function(){
-  const contact=$('contact');if(!contact)return;
-  const sec=document.createElement('section');sec.className='disc';sec.id='discuss';
-  contact.parentNode.insertBefore(sec,contact);
-  renderDisc(sec);
-  discSync(null).then(items=>{if(items){discLive=items;renderDisc(sec);}});
-})();
 /* 路由与命令面板 */
 const _route3=route;
 route=function(){
@@ -1626,7 +1667,7 @@ const css=document.createElement('style');css.textContent=`
 @media(max-width:820px){.wgrid{grid-template-columns:1fr}}
 .matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;text-align:center}
 .matrix div{cursor:pointer;padding:28px 8px}.matrix b{font-size:34px;display:block}.matrix span{color:#86868b;font-size:13px}
-#story,#track,#ai,#weekly,#join,#discuss,#contact,.manifesto,.eco-strip{display:none!important}
+#story,#track,#ai,#weekly,#join,#contact,.manifesto,.eco-strip{display:none!important}
 `;
 document.head.appendChild(css);
 const items=(typeof NEWS!=='undefined'?NEWS:[]).slice(0,5);
@@ -1972,18 +2013,11 @@ async function weeklyPage(){
  <p style="color:#a1a1aa;font-size:13px;line-height:1.7;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${a.lead||''}</p>
  <div style="margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between"><span style="color:#71717a;font-size:12px">2026-12-28 · 第一期</span><span>阅读全文 →</span></div>
  </div></div></a>`).join('')}</div>
- <div class="card2" style="margin-top:64px"><h2>第二期，你最想先看哪一篇？</h2><div id="pollBox" style="margin-top:16px"></div></div>`;
+ <div id="pollBox" style="scroll-margin-top:92px"></div>
+ <section id="discuss" class="disc" style="scroll-margin-top:92px"></section>`;
  page.classList.add('show');
- const opts=['田径冬训观察：塞维尔、汤普森与布森备战 2027','AI Agent 实测','学生党免费云与 AI 工具','其他选题'];
- const box=document.getElementById('pollBox');
- try{const d=await(await fetch('/api/poll')).json();const counts=d.counts||[0,0,0,0];
-  const total=Math.max(1,counts.reduce((a,b)=>a+b,0));
-  box.innerHTML=opts.map((o,i)=>`<button data-i="${i}" style="display:block;width:100%;text-align:left;margin:8px 0;${ghost};border-radius:10px;padding:12px 16px">${o} · ${Math.round(counts[i]/total*100)}%</button>`).join('');
-  box.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
-   if(b.dataset.i==='3'){location.hash='#/contact';return;}
-   await fetch('/api/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({option:+b.dataset.i})});
-   weeklyPage();});
- }catch(e){box.innerHTML=opts.map(o=>`<p style="margin:8px 0;color:#a1a1aa">${o}</p>`).join('');}
+ mountPoll(page.querySelector('#pollBox'));
+ mountDiscussion(page.querySelector('#discuss'));
 }
 async function storePage(){
  const s=await(await fetch('/data/store.json')).json();
