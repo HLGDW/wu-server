@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1521" height="534" viewBox="0 0 1521 534" role="img" aria-labelledby="name">
+  <title id="name">HLGDW</title>
+  <defs>
+    <!-- The strip edges, crossing windows and highlights share the same coordinates. -->
+    <linearGradient id="red" gradientUnits="userSpaceOnUse" x1="160" y1="78" x2="290" y2="494">
+      <stop stop-color="#B51635"/>
+      <stop offset=".25" stop-color="#E63946"/>
+      <stop offset=".38" stop-color="#F34C55"/>
+      <stop offset=".56" stop-color="#DA203B"/>
+      <stop offset=".83" stop-color="#E63946"/>
+      <stop offset="1" stop-color="#B71034"/>
+    </linearGradient>
+    <linearGradient id="scarlet" gradientUnits="userSpaceOnUse" x1="128" y1="386" x2="503" y2="209">
+      <stop stop-color="#BA1130"/>
+      <stop offset=".33" stop-color="#E63946"/>
+      <stop offset=".54" stop-color="#F75259"/>
+      <stop offset=".73" stop-color="#E63946"/>
+      <stop offset="1" stop-color="#B20F30"/>
+    </linearGradient>
+    <linearGradient id="orange" gradientUnits="userSpaceOnUse" x1="486" y1="102" x2="524" y2="514">
+      <stop stop-color="#E85B12"/>
+      <stop offset=".19" stop-color="#FF993C"/>
+      <stop offset=".30" stop-color="#FFAD56"/>
+      <stop offset=".45" stop-color="#F4842C"/>
+      <stop offset=".68" stop-color="#F27413"/>
+      <stop offset=".88" stop-color="#FF962E"/>
+      <stop offset="1" stop-color="#EA600E"/>
+    </linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="552" y1="147" x2="802" y2="461">
+      <stop stop-color="#DA8F0B"/>
+      <stop offset=".22" stop-color="#F2C230"/>
+      <stop offset=".36" stop-color="#FFDA57"/>
+      <stop offset=".48" stop-color="#F6C836"/>
+      <stop offset=".68" stop-color="#EDAA12"/>
+      <stop offset=".87" stop-color="#F9C834"/>
+      <stop offset="1" stop-color="#E39609"/>
+    </linearGradient>
+    <linearGradient id="teal" gradientUnits="userSpaceOnUse" x1="821" y1="98" x2="1098" y2="404">
+      <stop stop-color="#067876"/>
+      <stop offset=".23" stop-color="#1FB6A6"/>
+      <stop offset=".39" stop-color="#30D1BC"/>
+      <stop offset=".56" stop-color="#1FB6A6"/>
+      <stop offset=".79" stop-color="#069E99"/>
+      <stop offset="1" stop-color="#047778"/>
+    </linearGradient>
+    <linearGradient id="turn" gradientUnits="userSpaceOnUse" x1="780" y1="102" x2="914" y2="479">
+      <stop stop-color="#037879"/>
+      <stop offset=".18" stop-color="#0BA697"/>
+      <stop offset=".36" stop-color="#1FB6A6"/>
+      <stop offset=".52" stop-color="#3ED3BD"/>
+      <stop offset=".63" stop-color="#1FB6A6"/>
+      <stop offset=".86" stop-color="#08A49B"/>
+      <stop offset="1" stop-color="#037B7E"/>
+    </linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="1113" y1="110" x2="1247" y2="525">
+      <stop stop-color="#185FBE"/>
+      <stop offset=".20" stop-color="#2E7CD6"/>
+      <stop offset=".4" stop-color="#45A8FF"/>
+      <stop offset=".57" stop-color="#278CEE"/>
+      <stop offset=".80" stop-color="#2E7CD6"/>
+      <stop offset="1" stop-color="#114EA4"/>
+    </linearGradient>
+    <linearGradient id="reverse" gradientUnits="userSpaceOnUse" x1="1105" y1="439" x2="1256" y2="346">
+      <stop stop-color="#0C408D"/>
+      <stop offset=".47" stop-color="#227ADC"/>
+      <stop offset=".62" stop-color="#2D91FB"/>
+      <stop offset="1" stop-color="#104197"/>
+    </linearGradient>
+    <linearGradient id="finish" gradientUnits="userSpaceOnUse" x1="1311" y1="508" x2="1441" y2="104">
+      <stop stop-color="#103F89"/>
+      <stop offset=".28" stop-color="#1464BE"/>
+      <stop offset=".52" stop-color="#2E7CD6"/>
+      <stop offset=".72" stop-color="#339EFE"/>
+      <stop offset="1" stop-color="#1764CC"/>
+    </linearGradient>
+
+    <!-- Local colour shadows. No black outline, blur, filter or background. -->
+    <linearGradient id="hem" gradientUnits="userSpaceOnUse" x1="150" y1="252" x2="225" y2="380">
+      <stop stop-color="#790728" stop-opacity="0"/>
+      <stop offset=".42" stop-color="#790728" stop-opacity=".61"/>
+      <stop offset=".74" stop-color="#790728" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#790728" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hem2" gradientUnits="userSpaceOnUse" x1="352" y1="201" x2="362" y2="353">
+      <stop stop-color="#790728" stop-opacity="0"/>
+      <stop offset=".31" stop-color="#790728" stop-opacity=".53"/>
+      <stop offset=".68" stop-color="#790728" stop-opacity=".61"/>
+      <stop offset="1" stop-color="#790728" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="elbow" gradientUnits="userSpaceOnUse" x1="336" y1="441" x2="386" y2="474">
+      <stop stop-color="#790728" stop-opacity="0"/>
+      <stop offset="1" stop-color="#790728" stop-opacity=".52"/>
+    </linearGradient>
+    <linearGradient id="underH" gradientUnits="userSpaceOnUse" x1="370" y1="263" x2="419" y2="276">
+      <stop stop-color="#7C0928" stop-opacity="0"/>
+      <stop offset="1" stop-color="#7C0928" stop-opacity=".54"/>
+    </linearGradient>
+    <linearGradient id="underL" gradientUnits="userSpaceOnUse" x1="507" y1="475" x2="580" y2="434">
+      <stop stop-color="#B43B02" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B43B02" stop-opacity=".58"/>
+    </linearGradient>
+    <linearGradient id="underG" gradientUnits="userSpaceOnUse" x1="761" y1="334" x2="820" y2="347">
+      <stop stop-color="#A55604" stop-opacity="0"/>
+      <stop offset="1" stop-color="#A55604" stop-opacity=".56"/>
+    </linearGradient>
+    <linearGradient id="underD" gradientUnits="userSpaceOnUse" x1="846" y1="235" x2="948" y2="255">
+      <stop stop-color="#064458" stop-opacity=".66"/>
+      <stop offset=".48" stop-color="#064458" stop-opacity=".37"/>
+      <stop offset="1" stop-color="#064458" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="underCrown" gradientUnits="userSpaceOnUse" x1="726" y1="133" x2="748" y2="162">
+      <stop stop-color="#024858" stop-opacity=".47"/>
+      <stop offset="1" stop-color="#024858" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="underW" gradientUnits="userSpaceOnUse" x1="1039" y1="237" x2="1089" y2="239">
+      <stop stop-color="#024A66" stop-opacity="0"/>
+      <stop offset="1" stop-color="#024A66" stop-opacity=".65"/>
+    </linearGradient>
+
+    <!-- Construction curves also serve as clipping boundaries. -->
+    <path id="h-stems" d="M29 499 C77 493 106 462 120 419
+      L188 172 C202 123 235 92 280 87 Q289 86 286 95
+      L202 414 C182 490 121 522 29 506 Q18 503 29 499 Z
+      M518 32 C478 46 460 70 448 113 L377 384
+      C368 421 380 439 424 433 L470 482
+      C417 507 344 517 313 478 C291 452 293 420 303 381
+      L373 112 C391 44 444 17 517 26 Q528 27 518 32 Z"/>
+    <path id="h-cross" d="M119 429 C120 346 155 277 238 258
+      C321 239 417 240 521 244 Q530 244 526 252
+      C509 294 476 310 415 310 C345 310 262 319 216 340
+      C164 363 139 394 119 429 Z"/>
+    <path id="l-bend" d="M462 109 Q464 102 471 103
+      C518 109 527 143 512 201 L459 402
+      C451 432 468 443 501 436 C531 429 566 414 610 395
+      L641 453 C567 491 477 524 414 503
+      C379 491 369 459 382 411 Z"/>
+    <path id="g-bowl" d="M811 101 C739 124 695 163 663 211
+      C629 254 615 290 616 334 C617 392 642 426 686 427
+      C716 428 728 415 738 385 L755 332
+      C712 335 676 347 643 373 Q636 379 638 368
+      C647 287 735 243 833 267 L869 280 L835 397
+      C811 458 757 501 690 497 C598 492 545 426 545 328
+      C545 199 656 72 811 101 Z"/>
+    <path id="d-loop" d="M815 128 C913 82 1062 97 1084 203
+      C1119 366 1004 505 854 505 L826 437
+      C935 442 1010 373 1022 278 C1033 189 980 156 878 181 Z"/>
+    <path id="d-fold" d="M663 211 C675 163 746 108 810 101
+      C886 115 932 165 914 238 L857 477 Q852 497 857 505
+      C804 505 781 481 793 432 L844 224
+      C853 182 817 165 772 166 C725 166 690 188 663 211 Z"/>
+    <clipPath id="cut-turn"><use xlink:href="#d-fold"/></clipPath>
+    <clipPath id="cut-stems"><use xlink:href="#h-stems"/></clipPath>
+    <clipPath id="cut-cross"><use xlink:href="#h-cross"/></clipPath>
+    <clipPath id="cut-elbow"><use xlink:href="#l-bend"/></clipPath>
+    <clipPath id="cut-bowl"><use xlink:href="#g-bowl"/></clipPath>
+    <clipPath id="cut-loop"><use xlink:href="#d-loop"/></clipPath>
+  </defs>
+
+  <g id="H">
+    <use xlink:href="#h-stems" fill="url(#red)"/>
+    <g clip-path="url(#cut-stems)">
+      <path fill="url(#hem)" d="M80 155 H285 L258 515 H80 Z"/>
+      <path fill="url(#hem2)" d="M303 135 H453 V371 H284 Z"/>
+      <path fill="url(#elbow)" d="M280 310 L396 310 L456 470 V525 H280 Z"/>
+    </g>
+    <use xlink:href="#h-cross" fill="url(#scarlet)"/>
+    <path clip-path="url(#cut-cross)" fill="url(#underH)" d="M339 210 H490 L460 343 H338 Z"/>
+  </g>
+  <g id="L">
+    <use xlink:href="#l-bend" fill="url(#orange)"/>
+    <path clip-path="url(#cut-elbow)" fill="url(#underL)" d="M442 386 H669 V525 H442 Z"/>
+  </g>
+  <g id="D">
+    <use xlink:href="#d-loop" fill="url(#teal)"/>
+    <g clip-path="url(#cut-loop)">
+      <path fill="url(#underD)" d="M794 55 H1026 L965 530 H790 Z"/>
+      <path fill="url(#underW)" d="M1035 135 H1110 V410 H1024 Z"/>
+    </g>
+  </g>
+  <!-- D passes under the gold crown, then over the horizontal return of G. -->
+  <g id="D-crown">
+    <path clip-path="url(#cut-turn)" fill="url(#turn)" d="M633 90 H930 V222 H633 Z"/>
+    <path clip-path="url(#cut-turn)" fill="url(#underCrown)" d="M645 90 H838 V236 H645 Z"/>
+  </g>
+  <g id="G">
+    <use xlink:href="#g-bowl" fill="url(#gold)"/>
+    <path clip-path="url(#cut-bowl)" fill="url(#underG)" d="M713 234 H887 V510 H690 Z"/>
+  </g>
+  <g id="D-front">
+    <path clip-path="url(#cut-turn)" fill="url(#turn)" d="M766 220 H936 V510 H766 Z"/>
+  </g>
+  <g id="W">
+    <path fill="url(#finish)" d="M1278 413 C1308 348 1331 273 1358 212
+      C1384 153 1430 117 1491 117 Q1501 117 1493 123
+      C1453 153 1435 197 1411 256 L1316 485
+      Q1309 502 1299 502 L1266 494 Z"/>
+    <path fill="url(#reverse)" d="M1120 407 L1216 204
+      Q1223 189 1247 191 L1256 267 L1145 497 Q1141 505 1132 504 Z"/>
+    <path fill="url(#blue)" d="M1082 111 Q1082 104 1089 105
+      C1127 108 1148 131 1146 177 L1134 463
+      Q1132 500 1140 503 C1090 516 1068 490 1069 450 Z
+      M1221 197 C1231 187 1253 186 1267 190
+      Q1295 197 1295 238 L1299 471 Q1299 498 1307 499
+      C1265 522 1235 501 1234 459 L1231 218 Q1231 191 1221 197 Z"/>
+  </g>
+</svg>

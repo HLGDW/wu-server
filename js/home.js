@@ -309,7 +309,7 @@ function flagship() {
   return `<section class="gal home-case wrap" aria-labelledby="caseTitle">
     <div class="case-visual">
       <img src="/hero-relay.jpg" alt="运动员张开双臂冲过终点" loading="lazy" width="1200" height="800">
-      <img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" width="1521" height="534" loading="lazy">
+      <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="lazy">
     </div>
     <div class="case-story">
       <p class="home-kicker" lang="en">PERSONAL BEST</p>
@@ -607,7 +607,7 @@ function showIdentity() {
   const intro = document.createElement('div');
   intro.className = 'studio-intro';
   intro.setAttribute('aria-hidden', 'true');
-  intro.innerHTML = '<img src="/assets/hlgdw-logo-transparent.png" width="1521" height="534" alt="">';
+  intro.innerHTML = '<img src="/assets/hlgdw-logo.svg" width="1521" height="534" alt="">';
   const controller = new AbortController();
   const close = () => {
     controller.abort();

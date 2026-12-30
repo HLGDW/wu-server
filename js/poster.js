@@ -103,8 +103,10 @@ function masthead(ctx, logo, photo, height, date) {
     ctx.drawImage(photo, (photo.naturalWidth - w) / 2, (photo.naturalHeight - h) * focus, w, h, 0, 0, 1080, height);
     const shade = ctx.createLinearGradient(0, 0, 0, height);
     shade.addColorStop(0, 'rgba(0,0,0,.82)');
-    shade.addColorStop(.32, 'rgba(0,0,0,.03)');
-    shade.addColorStop(.56, 'rgba(0,0,0,0)');
+    shade.addColorStop(.2, 'rgba(0,0,0,.56)');
+    shade.addColorStop(.4, 'rgba(0,0,0,.03)');
+    shade.addColorStop(.5, 'rgba(0,0,0,0)');
+    shade.addColorStop(.7, 'rgba(7,7,8,.46)');
     shade.addColorStop(.82, 'rgba(7,7,8,.62)');
     shade.addColorStop(1, BLACK);
     ctx.fillStyle = shade;
@@ -116,10 +118,7 @@ function masthead(ctx, logo, photo, height, date) {
     ctx.fillText('SET THE PACE.', LEFT - 5, height * .54, WIDTH);
   }
   if (logo) {
-    ctx.save();
-    ctx.filter = 'grayscale(1) brightness(4) contrast(1.2)';
     ctx.drawImage(logo, LEFT - 4, 43, 222, 222 * logo.naturalHeight / logo.naturalWidth);
-    ctx.restore();
   } else {
     font(ctx, 54, 800);
     ctx.fillText('HLGDW', LEFT, 106);
@@ -301,7 +300,7 @@ export async function makePoster(data) {
   try {
     const { url, filename } = shareLink(data.url);
     const [brand, photo, { default: qrcode }] = await Promise.all([
-      loadPhoto('/assets/hlgdw-logo-transparent.png'),
+      loadPhoto('/assets/hlgdw-logo.png'),
       loadPhoto(cover(data, url)),
       import('./qr.js'),
     ]);

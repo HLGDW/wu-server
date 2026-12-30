@@ -300,7 +300,7 @@ export function initArticle() {
   pager.setAttribute('role', 'group');
   pager.setAttribute('aria-label', '文章翻页');
   const brand = new Image();
-  brand.src = '/assets/hlgdw-logo-transparent.png';
+  brand.src = '/assets/hlgdw-logo.svg';
   brand.alt = 'HLGDW';
   brand.className = 'reader-logo';
   const poster = document.createElement('button');

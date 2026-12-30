@@ -44,7 +44,7 @@
   transition: color .24s var(--ease);
 }
 #dBack { justify-self: start; font-size: 1rem; }
-#detailPage .reader-logo { width: 78px; max-height: 36px; object-fit: contain; filter: grayscale(1) brightness(4) contrast(1.2); }
+#detailPage .reader-logo { width: 78px; max-height: 36px; object-fit: contain; }
 #copyQuote, #copyLink { color: #d9d9de; white-space: nowrap; min-inline-size: 4em; }
 #detailPage #articlePoster {
   background: var(--text);

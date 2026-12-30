@@ -53,12 +53,12 @@
   width: 72%;
   height: 100%;
 }
-.store-cover { object-fit: cover; object-position: center 50%; filter: grayscale(1); }
+.store-cover { object-fit: cover; object-position: center 50%; }
 .store-feature::after {
   content: "";
   background: linear-gradient(90deg, #050505, rgb(5 5 5 / .65) 23%, transparent 72%);
 }
-.store-mark { width: clamp(68px, 7vw, 88px); height: auto; filter: grayscale(1) brightness(4) contrast(1.2); }
+.store-mark { width: clamp(68px, 7vw, 88px); height: auto; }
 .store-feature h2 {
   margin: 16px 0 6px;
   font-size: clamp(2rem, 3.5vw, 3.25rem);

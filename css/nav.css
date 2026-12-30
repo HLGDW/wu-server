@@ -42,7 +42,6 @@
   display: block;
   height: 34px;
   width: auto;
-  filter: grayscale(1) brightness(4) contrast(1.2);
 }
 
 #gnav .nav-back {

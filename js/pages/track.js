@@ -101,7 +101,7 @@ function stories() {
     <a class="track-lead" href="${esc(newsHref(featured))}" title="${esc(NEWS[featured].title)}">
       <img class="track-photo" src="/su-bingtian.jpg" width="1920" height="1280" loading="eager" fetchpriority="high"
            alt="身穿中国队红色队服的苏炳添在跑道上握拳庆祝">
-      <img class="track-mark" src="/assets/hlgdw-logo-transparent.png" alt="HLGDW">
+      <img class="track-mark" src="/assets/hlgdw-logo.svg" alt="HLGDW">
       <div class="track-lead-copy">
         <p>东京奥运会 · 男子百米半决赛</p>
         <h2><strong>9.83<small> 秒</small></strong>苏炳添在东京的那一枪</h2>

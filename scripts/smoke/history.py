@@ -45,15 +45,24 @@ def check_home(page, count=0):
     require(page.locator(".studio-intro").count() == 0, "intro still mounted")
 
 
+def check_color(image, *, logo=True):
+    # The feature photo and mark are lazy-loaded. Inspect CSS and the declared
+    # source without scrolling or requiring those images to have decoded.
+    path, filters = image.evaluate("""img =>
+      [new URL(img.src).pathname, getComputedStyle(img).filter]""")
+    if logo:
+        require(path == "/assets/hlgdw-logo.svg", f"unexpected brand asset {path}")
+    monochrome = ("grayscale(1)", "saturate(0)", "brightness(0)")
+    require(not any(rule in filters for rule in monochrome), f"{path} loses color: {filters}")
+
+
 def first_visit(page):
     open_page(page)
     intro = page.locator(".studio-intro")
-    logo = intro.locator('img[src="/assets/hlgdw-logo-transparent.png"]')
+    logo = intro.locator("img")
     logo.wait_for()
-    require(logo.evaluate("""async img => {
-      await img.decode();
-      return img.naturalWidth > 0 && getComputedStyle(img).filter !== 'none';
-    }"""), "brand image or its monochrome filter missing")
+    check_color(logo)
+    logo.evaluate("img => img.decode()")
     require(intro.evaluate("""el => {
       const box = el.getBoundingClientRect();
       return getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)' &&
@@ -62,6 +71,9 @@ def first_visit(page):
     page.keyboard.press("Escape")
     intro.wait_for(state="detached", timeout=450)
     check_home(page, 1)
+    check_color(page.locator("#gnav .brand img"))
+    check_color(page.locator(".case-visual img + img"))
+    check_color(page.locator(".case-visual img").first, logo=False)
     page.reload()
     check_home(page)
 

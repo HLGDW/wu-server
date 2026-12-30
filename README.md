@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hlgdw-logo-transparent.png" alt="HLGDW" width="240" />
+<img src="assets/hlgdw-logo.svg" alt="HLGDW" width="240" />
 
 **HLGDW · SET THE PACE.**
 
@@ -27,6 +27,8 @@
 > 五个字母也源自五位好友的姓氏——何 · 刘 · 郭 · 戴 · 吴。HLGDW 由一人主理，带着伙伴同行的精神持续向前。
 
 ## HLGDW 3.1
+
+五色丝带标志以 [SVG](assets/hlgdw-logo.svg) 为源稿，原始 `assets/hlgdw-logo-transparent.png` 保留供历史页面使用。用本机 Chrome、Playwright 和 Pillow 运行 `python scripts/export-logo.py`，可重导 [1521 × 534 透明 PNG](assets/hlgdw-logo.png)。可加 `--check` 检查源稿和当前 PNG。标志更新后按下方说明刷新分享图。
 
 首页直达时播放一次原标开场，键盘、点击、滚轮均可跳过。减少动效或从分享入口进入时跳过。用 `js/history.js` 按访问记录恢复滚动和焦点，保留多级返回。导航分为发现、田径、AI、工作室。保留五姓故事和模型排名变化。
 

@@ -50,7 +50,8 @@
 .track-lead::before {
   content: "";
   z-index: -1;
-  background: linear-gradient(0deg, rgba(3,3,5,.92), rgba(3,3,5,.45) 35%, transparent 67%),
+  background: radial-gradient(ellipse 32% 45% at top left, #040509bf, transparent),
+              linear-gradient(0deg, rgba(3,3,5,.92), rgba(3,3,5,.45) 35%, transparent 67%),
               linear-gradient(60deg, rgba(3,3,5,.76), transparent 62%);
 }
 .track-lead-copy { padding: clamp(24px, 3.1vw, 44px); }
@@ -66,7 +67,6 @@
   left: clamp(18px, 3.1vw, 44px);
   width: clamp(66px, 8vw, 100px);
   height: auto;
-  filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgb(0 0 0 / .4));
 }
 .track-lead-copy h2 {
   font-size: clamp(1.5rem, 2.6vw, 2.125rem);

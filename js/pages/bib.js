@@ -105,11 +105,15 @@ function typeset(canvas, data, images) {
     const shown = night ? 776 : 368;
     const sourceWidth = Math.min(photo.naturalWidth, photo.naturalHeight * width / shown);
     const sourceHeight = shown * sourceWidth / width;
-    ctx.save();
-    ctx.filter = night ? 'grayscale(1) contrast(1.14) brightness(.80)' : 'grayscale(1) contrast(1.14)';
     ctx.drawImage(photo, (photo.naturalWidth - sourceWidth) / 2, photo.naturalHeight - sourceHeight, sourceWidth, sourceHeight,
       0, night ? 0 : 674, width, shown);
-    ctx.restore();
+    if (night) {
+      const shade = ctx.createLinearGradient(0, 0, 0, shown * .76);
+      shade.addColorStop(0, 'rgba(0,0,0,.55)');
+      shade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, width, shown * .76);
+    }
   }
   // 缺图时把号码移到留白中心，保留锁屏上方的时钟空间。
   const { top, center, row } = night
@@ -117,10 +121,7 @@ function typeset(canvas, data, images) {
     : { top: 55, center: images.photo ? 405 : 600, row: images.photo ? 1206 : 1090 };
   if (images.logo) {
     const logo = images.logo;
-    ctx.save();
-    ctx.filter = 'grayscale(1) brightness(4) contrast(1.2)';
     ctx.drawImage(logo, pad, top, 254, 254 * logo.naturalHeight / logo.naturalWidth);
-    ctx.restore();
   } else line('HLGDW', pad, top + 69, 66, 305, sport);
   line('SET THE PACE.', width - pad, top + 60, 46, 493, sport, light, true);
 
@@ -390,7 +391,7 @@ export default async function bib(view, { params, signal }) {
     if (!form.reportValidity()) return;
     copyText('https://hlgdw.pages.dev/#/bib?' + new URLSearchParams(current()), event.currentTarget);
   }, { signal });
-  const [photo, logo] = await Promise.all(['/hero-start.jpg', '/assets/hlgdw-logo-transparent.png']
+  const [photo, logo] = await Promise.all(['/hero-start.jpg', '/assets/hlgdw-logo.png']
     .map(file => loadImage(file, signal)));
   if (signal.aborted) return;
   images = { photo, logo };

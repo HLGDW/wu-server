@@ -169,7 +169,7 @@ export function initNav() {
   const keyboard = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   header.innerHTML = `
     <a class="brand" href="#/home" aria-label="HLGDW 首页">
-      <img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
+      <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
     </a>
     <a class="nav-back" data-route-back href="#/home" hidden><span aria-hidden="true"></span>返回</a>
     <nav aria-label="主导航">${links(primary)}</nav>

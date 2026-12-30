@@ -85,7 +85,6 @@
 #gfoot img {
   width: clamp(126px, 12vw, 160px);
   height: auto;
-  filter: grayscale(1) brightness(4) contrast(1.2);
 }
 #gfoot nav {
   grid-area: links;

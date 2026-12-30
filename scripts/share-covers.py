@@ -74,14 +74,14 @@ body { margin:0; width:1200px; height:630px; overflow:hidden; background:#050505
 .template .photo { object-fit:contain; right:24px }
 .edge .photo { object-position:right center }
 .wallpaper .photo { object-position:left center }
-.story .photo { width:855px; filter:saturate(.84) }
+.story .photo { width:855px }
 .portrait .photo { width:664px; object-position:center 22% }
-.home .photo { width:100%; filter:saturate(.76) contrast(1.05) }
+.home .photo { width:100% }
 .shade { position:absolute; inset:0; background:linear-gradient(90deg,#050505 43%,transparent 57%) }
 .story .shade { background:linear-gradient(90deg,#050505 29%,#050505d8 40%,transparent 61%) }
 .portrait .shade { background:linear-gradient(90deg,#050505 45%,transparent 61%) }
-.home .shade { background:linear-gradient(90deg,#030303 0%,#030303ed 14%,#030303a8 33%,transparent 73%) }
-.logo { position:absolute; left:60px; top:54px; width:190px; filter:grayscale(1) brightness(3.1) contrast(2) }
+.home .shade { background:linear-gradient(90deg,#030303 0%,#030303ed 23%,#030303b3 39%,transparent 70%) }
+.logo { position:absolute; left:60px; top:54px; width:190px }
 h1 { position:absolute; top:223px; left:64px; margin:0; max-width:490px; line-height:1.13;
   font-size:85px; letter-spacing:-.05em; font-weight:800 }
 span { display:block; white-space:nowrap }
@@ -144,7 +144,7 @@ def run():
     items = json.loads(subprocess.check_output(
         ["node", "scripts/generate-share.mjs", "--covers"], cwd=ROOT))
     items.append({"key": "home", "img": "/hero-finish.jpg", "cover": "/og.jpg"})
-    logo = image_uri("/assets/hlgdw-logo-transparent.png")
+    logo = image_uri("/assets/hlgdw-logo.png")
     font = b64encode((ROOT / "assets/anton-latin.woff2").read_bytes()).decode("ascii")
     pending = {}
     with sync_playwright() as pw:

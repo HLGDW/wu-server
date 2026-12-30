@@ -11,7 +11,7 @@ const letters = [
 export function mountProfile(root) {
   root.innerHTML = `
     <div class="matrix-heading">
-      <h2><img src="/assets/hlgdw-logo-transparent.png" width="1521" height="534" alt="HLGDW" loading="lazy" decoding="async"><span class="sr-only">名字的由来</span></h2>
+      <h2><img src="/assets/hlgdw-logo.svg" width="1521" height="534" alt="HLGDW" loading="lazy" decoding="async"><span class="sr-only">名字的由来</span></h2>
       <p>五个字母，来自五位好友的姓。<br>这是我的网名，也是工作室的名字。</p>
     </div>
     <div class="matrix-story">
@@ -43,7 +43,7 @@ export function initFooter() {
   footer.innerHTML = `
     <div class="wrap foot-inner">
       <a class="foot-brand" href="#/home" aria-label="HLGDW 个人工作室首页">
-        <img src="/assets/hlgdw-logo-transparent.png" width="1521" height="534"
+        <img src="/assets/hlgdw-logo.svg" width="1521" height="534"
           alt="HLGDW" loading="lazy" decoding="async">
         <span lang="en">SET THE PACE.</span>
       </a>

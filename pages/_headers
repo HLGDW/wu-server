@@ -25,6 +25,12 @@
 /assets/hlgdw-logo-transparent.png
   Cache-Control: public, max-age=0, must-revalidate
 
+/assets/hlgdw-logo.svg
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/hlgdw-logo.png
+  Cache-Control: public, max-age=0, must-revalidate
+
 /hero-*
   Cache-Control: public, max-age=0, must-revalidate
 

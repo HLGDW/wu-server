@@ -250,6 +250,8 @@ STATIC_FILES = {
     "/data/field-notes.json": ("data/field-notes.json", "application/json; charset=utf-8"),
     "/data/discussions.json": ("data/discussions.json", "application/json; charset=utf-8"),
     "/assets/hlgdw-logo-transparent.png": ("assets/hlgdw-logo-transparent.png", "image/png"),
+    "/assets/hlgdw-logo.svg": ("assets/hlgdw-logo.svg", "image/svg+xml"),
+    "/assets/hlgdw-logo.png": ("assets/hlgdw-logo.png", "image/png"),
     "/data/labs.json": ("data/labs.json", "application/json"),
     "/data/store.json": ("data/store.json", "application/json"),
     "/data/sponsors.json": ("data/sponsors.json", "application/json"),

@@ -82,7 +82,7 @@ function catalogue(items) {
   return `${tabs(false)}
     ${feature ? `<section class="store-feature" aria-label="本期推荐">
       <img class="store-cover" src="/track-start.jpg" width="1600" height="937" fetchpriority="high" alt="">
-      <img class="store-mark" src="/assets/hlgdw-logo-transparent.png" width="1521" height="534" alt="HLGDW">
+      <img class="store-mark" src="/assets/hlgdw-logo.svg" width="1521" height="534" alt="HLGDW">
       <h2>训练记录表 2.0</h2>
       <p>自动汇总周跑量，追踪四项短跑 PB。</p>
       <div>
