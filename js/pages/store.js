@@ -1,7 +1,8 @@
 import { getData } from '../api.js';
 import { getCatalogue } from '../catalogue.js';
-import { publicLink, copyText, esc, toast } from '../utils.js';
+import { publicLink, copyText, esc, toast, reducedMotion } from '../utils.js';
 import { openContact } from './contact.js';
+import { matchesSearch, searchTokens, compactSearch } from '../search.js';
 
 function tabs(labs) {
   return `<nav class="store-tabs" aria-label="好物与实验室">
@@ -46,6 +47,34 @@ const groups = {
   free: ['免费下载', item => item.mode === 'download'],
 };
 
+const suggestions = ['训练记录表', 'XLSX', '壁纸', '周边', 'AI 评分表'];
+
+function aliasList(item) {
+  if (Array.isArray(item.aliases)) return item.aliases.filter(value => typeof value === 'string');
+  return typeof item.aliases === 'string' ? [item.aliases] : [];
+}
+
+function searchFields(item) {
+  return [
+    item.title, item.name, item.short, item.desc, item.story, item.spec,
+    item.cat, item.format, item.price, item.file, ...aliasList(item),
+  ];
+}
+
+// 精确别名/名称优先，其次是名称或别名命中全部词，最后是简介等字段命中。
+function searchRank(item, query) {
+  const full = compactSearch(query);
+  if (!full) return 0;
+  const aliases = aliasList(item).map(compactSearch).filter(Boolean);
+  if (aliases.includes(full)) return 5;
+  const names = [item.title, item.name, item.short].map(compactSearch).filter(Boolean);
+  if (names.includes(full)) return 4;
+  if (compactSearch(item.format) === full) return 3;
+  const tokens = searchTokens(query);
+  const primary = compactSearch([item.title, item.name, item.short, ...aliasList(item)].join(' '));
+  return tokens.every(token => primary.includes(token)) ? 3 : 1;
+}
+
 function catalogue(items) {
   const feature = items.find(item => item.id === 'mat');
   return `${tabs(false)}
@@ -64,7 +93,7 @@ function catalogue(items) {
           ${Object.entries(groups).map(([key,[name]]) =>
             `<button type="button" aria-controls="storeShelf" data-group="${key}">${name}</button>`).join('')}
         </div>
-        <input type="search" id="storeSearch" placeholder="搜索好物或文件格式" aria-label="搜索好物或文件格式" maxlength="64" autocomplete="off">
+        <input type="search" id="storeSearch" placeholder="搜索训练表、壁纸或文件格式" aria-label="搜索好物名称、用途或文件格式" maxlength="64" autocomplete="off">
         <select id="storeMode" aria-label="获取方式">
           <option value="">获取方式</option><option value="download">直接下载</option>
           <option value="online">在线使用</option><option value="interest">登记意向</option>
@@ -91,6 +120,7 @@ function bindCatalogue(page, items, signal) {
   const mode = find('#storeMode');
   const sort = find('#storeSort');
   const tray = find('.store-tray');
+  const total = find('.store-total');
   const state = history.state?.store;
   let group = Object.hasOwn(groups, state?.group) ? state.group : 'all';
   const chosen = new Set(items.filter(i => Array.isArray(state?.ids) && state.ids.includes(i.id)).slice(0, 3).map(i => i.id));
@@ -99,6 +129,7 @@ function bindCatalogue(page, items, signal) {
   if (state?.sort) sort.value = state.sort;
   if (mode.selectedIndex < 0) mode.selectedIndex = 0;
   if (sort.selectedIndex < 0) sort.selectedIndex = 0;
+  let scrolled = false;
 
   const mark = () => {
     for (const button of result.querySelectorAll('[data-compare]')) {
@@ -110,32 +141,56 @@ function bindCatalogue(page, items, signal) {
     tray.querySelector('span').textContent = chosen.size === 1 ? '再选一件对比' : '已选 ' + chosen.size + ' / 3 件';
     tray.querySelector('[data-review]').disabled = chosen.size < 2;
   };
-  function refresh() {
-    const query = search.value.trim().toLowerCase();
+  function rank(list, query) {
+    return list
+      .map((item, index) => ({ item, index, rank: searchRank(item, query) }))
+      .sort((a, b) => b.rank - a.rank || a.index - b.index)
+      .map(row => row.item);
+  }
+  function scrollToResults() {
+    total.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+  }
+  function refresh({ scroll = false } = {}) {
+    const query = search.value;
+    const needle = query.trim();
     const matches = items.filter(item =>
       groups[group][1](item) && (!mode.value || item.mode === mode.value) &&
-      [item.short, item.name, item.desc, item.spec, item.format, item.cat, item.price]
-        .join(' ').toLowerCase().includes(query));
+      matchesSearch(query, searchFields(item)));
     if (sort.value === 'name') matches.sort((a, b) => a.short.localeCompare(b.short, 'zh-CN', { numeric: true }));
     if (sort.value === 'mode') {
       const methods = ['download', 'online', 'interest'];
       matches.sort((a, b) => methods.indexOf(a.mode) - methods.indexOf(b.mode));
     }
+    const ordered = needle ? rank(matches, query) : matches;
     for (const button of page.querySelectorAll('[data-group]')) {
       button.setAttribute('aria-pressed', String(group === button.dataset.group));
     }
-    find('.store-total span').textContent = matches.length + ' 件好物';
-    find('[data-reset]').hidden = !query && !mode.value && sort.value === 'new' && group === 'all';
-    result.innerHTML = matches.length ? matches.map(entry).join('') :
-      '<div class="store-empty"><h2>没有匹配的好物</h2><p>换个关键词，或重置上方筛选。</p></div>';
+    page.classList.toggle('store-searching', Boolean(needle));
+    find('.store-total span').textContent = ordered.length + ' 件好物';
+    find('[data-reset]').hidden = !needle && !mode.value && sort.value === 'new' && group === 'all';
+    result.innerHTML = ordered.length ? ordered.map(entry).join('') : `<div class="store-empty">
+      <h2>没有匹配的好物</h2>
+      <p>没有找到与「<strong>${esc(needle)}</strong>」相关的结果。换一个关键词，或点下面的建议直接查看：</p>
+      <div class="store-suggest" role="group" aria-label="搜索建议">
+        ${suggestions.map(term => `<button type="button" data-suggest="${esc(term)}">${esc(term)}</button>`).join('')}
+      </div>
+      <p>也可以重置上方筛选，查看全部 ${items.length} 件好物。</p>
+    </div>`;
     mark();
+    if (scroll && needle) scrollToResults();
   }
   refresh();
   if (Number.isFinite(state?.top) && state.top > 0) requestAnimationFrame(() => {
     if (!signal.aborted) scrollTo({ top: state.top, behavior: 'instant' });
   });
-  search.addEventListener('input', refresh, { signal });
-  for (const control of [mode, sort]) control.addEventListener('change', refresh, { signal });
+  search.addEventListener('input', () => {
+    const hasQuery = Boolean(search.value.trim());
+    const shouldScroll = hasQuery && !scrolled;
+    scrolled = hasQuery;
+    refresh({ scroll: shouldScroll });
+  }, { signal });
+  for (const control of [mode, sort]) control.addEventListener('change', () => refresh(), { signal });
+  signal.addEventListener('abort', () => page.classList.remove('store-searching'), { once: true });
 
   page.addEventListener('click', event => {
     const el = event.target.closest('button,a');
@@ -152,7 +207,13 @@ function bindCatalogue(page, items, signal) {
       group = 'all';
       search.value = mode.value = '';
       sort.value = 'new';
+      scrolled = false;
       refresh();
+      search.focus({ preventScroll: true });
+    } else if (el.dataset.suggest) {
+      search.value = el.dataset.suggest.slice(0, 64);
+      scrolled = true;
+      refresh({ scroll: true });
       search.focus({ preventScroll: true });
     } else if (el.dataset.compare) {
       const id = el.dataset.compare;
@@ -217,7 +278,9 @@ function compare(page, items, signal) {
 function media(item) {
   const merch = item.mode === 'interest';
   const slides = [[item.image, merch ? '概念效果图' : '封面效果图']];
-  if (merch) slides.push(['/assets/detail-' + item.id + '.webp', '设计细节 · 概念图']);
+  if (merch) {
+    slides.push([item.detailImage || '/assets/detail-' + item.id + '.webp', '设计细节 · 概念图']);
+  }
   item.preview?.forEach((caption, i) => slides.push(['/assets/preview-' + item.id + '-' + (i + 1) + '.webp', caption]));
   return slides;
 }
@@ -289,43 +352,277 @@ function bindGallery(page, item, signal) {
 
 function primaryAction(item) {
   if (item.download) {
-    return `<a class="btn primary" download href="${item.download}">免费下载 ${item.format}</a>`;
+    return `<a class="btn primary" download href="${esc(item.download)}">免费下载 ${esc(item.format)}</a>`;
   }
-  if (item.route) return `<a class="btn primary" href="${item.route}">打开工作流库</a>`;
-  return `<button type="button" class="btn primary" data-intent="${item.id}">登记意向</button>`;
+  if (item.route) return `<a class="btn primary" href="${esc(item.route)}">${item.route === '#/workflows' ? '打开工作流库' : '在线打开'}</a>`;
+  return `<button type="button" class="btn primary" data-intent="${esc(item.id)}">登记意向</button>`;
 }
 
 function fileSize(bytes) {
   return bytes >= 1048576 ? (bytes / 1048576).toFixed(2) + ' MiB' : (bytes / 1024).toFixed(1) + ' KiB';
 }
 
+function mergeMeta(...values) {
+  const seen = new Set();
+  return values
+    .flatMap(value => String(value || '').split(' · '))
+    .map(part => part.trim())
+    .filter(part => {
+      if (!part || seen.has(part)) return false;
+      seen.add(part);
+      return true;
+    })
+    .join(' · ');
+}
+
+function fileLabel(item) {
+  if (typeof item.file === 'string' && item.file.trim()) return item.file.trim();
+  const tail = typeof item.download === 'string' ? item.download.split('/').pop() || '' : '';
+  try { return decodeURIComponent(tail); } catch { return tail; }
+}
+
+function lineList(value) {
+  const list = Array.isArray(value) ? value : value == null ? [] : [value];
+  return list.flatMap(entry => {
+    if (typeof entry === 'string') return entry.trim() ? [entry.trim()] : [];
+    if (typeof entry === 'number') return [String(entry)];
+    if (entry && typeof entry === 'object') {
+      const text = entry.text ?? entry.desc ?? entry.label ?? entry.name ?? '';
+      return typeof text === 'string' && text.trim() ? [text.trim()] : [];
+    }
+    return [];
+  });
+}
+
+const digitalUse = '供个人学习、训练与创作使用。商业使用或转发完整资源包，请先联系工作室。';
+const merchUse = '仅作概念设计参考，尚未量产；外观、材质与工艺以最终打样为准。';
+
+function fitBlock(item) {
+  const merch = item.mode === 'interest';
+  const online = item.mode === 'online';
+  const good = lineList(item.suitable);
+  const bad = lineList(item.notSuitable);
+  const fallbackGood = merch
+    ? '愿意先留下配色、尺码或使用偏好，等打样与开团后再决定的人。'
+    : online
+      ? '想按现成步骤完成任务，并愿意把自己的材料替换进去的人。'
+      : '需要可直接使用的模板或素材，愿意按自己的内容替换修改的人。';
+  const fallbackBad = merch
+    ? '现在就需要下单收货，或希望先看到明确材质、尺码和价格的人。'
+    : online
+      ? '期待打开即自动完成，或不愿核对示例与来源的人。'
+      : '想要定制设计、成品服务或长期售后支持的人。';
+  const positive = good.length ? good : [fallbackGood];
+  const negative = bad.length ? bad : [fallbackBad];
+  return `<section class="store-section store-fit" aria-labelledby="storeFitTitle">
+    <div>
+      <h2 id="storeFitTitle">适合谁</h2>
+      <ul>${positive.map(text => `<li>${esc(text)}</li>`).join('')}</ul>
+    </div>
+    <div>
+      <h2>不适合谁</h2>
+      <ul>${negative.map(text => `<li>${esc(text)}</li>`).join('')}</ul>
+    </div>
+  </section>`;
+}
+
+function stepRows(item) {
+  const raw = Array.isArray(item.steps) ? item.steps : item.steps ? [item.steps] : [];
+  const rows = raw.map((step, index) => {
+    if (typeof step === 'string' && step.trim()) return { title: `第 ${index + 1} 步`, text: step.trim() };
+    if (step && typeof step === 'object') {
+      const title = String(step.title ?? step.label ?? step.name ?? '').trim();
+      const text = String(step.text ?? step.desc ?? step.body ?? step.detail ?? '').trim();
+      if (title || text) return { title: title || `第 ${index + 1} 步`, text };
+    }
+    return null;
+  }).filter(Boolean);
+  if (rows.length) return rows;
+  if (item.mode === 'interest') return [
+    { title: '看设计', text: '查看概念图与设计说明，记下喜欢的款式、配色或尺码。' },
+    { title: '留意向', text: '点击「登记意向」，写下配色、尺码或使用偏好；无需付款，也不会生成订单。' },
+    { title: '等打样', text: '意向用于评估是否打样与开团，后续进展会在站内更新。' },
+  ];
+  if (item.route || item.mode === 'online') return [
+    { title: '打开', text: '进入在线页面，先浏览分类与示例，选一个接近自己任务的条目。' },
+    { title: '替换', text: '把示例材料和交付要求换成自己的内容，复制前先移除个人信息、账号与密钥。' },
+    { title: '核对', text: '按步骤执行，交付前对照自己的要求逐项检查结果。' },
+  ];
+  const file = fileLabel(item);
+  if (item.format === 'ICS') return [
+    { title: '下载', text: `点击「免费下载」保存 ${file || '日历文件'}。` },
+    { title: '导入', text: '用系统日历或支持的日历应用打开文件，选择要导入的目标日历。' },
+    { title: '核对', text: '导入后核对赛事日期与名称；具体开赛时间以赛事官网为准。' },
+  ];
+  if (item.format === 'ZIP') return [
+    { title: '下载解压', text: `点击「免费下载」保存 ${file || '压缩包'}，解压到本地文件夹。` },
+    { title: '选用文件', text: '按文件名或尺寸说明，挑选自己需要的那一份。' },
+    { title: '替换使用', text: '用作模板或素材时，按自己的内容调整；原文件可留作备份。' },
+  ];
+  if (item.format === 'PDF') return [
+    { title: '下载', text: `点击「免费下载」保存 ${file || 'PDF 文件'}。` },
+    { title: '阅读', text: '用 PDF 阅读器打开，可以先挑与当前任务相关的一节。' },
+    { title: '练习', text: '照着例子写清自己的目标、限制和交付形式，再配合在线工作流练习。' },
+  ];
+  return [
+    { title: '下载', text: `点击「免费下载」保存 ${file || '文件'}。` },
+    { title: '打开', text: '用对应软件打开，建议先另存一份副本再编辑。' },
+    { title: '替换', text: '按自己的内容替换示例信息，核对无误后再使用。' },
+  ];
+}
+
+function includedRows(item) {
+  const raw = Array.isArray(item.included) ? item.included : item.included ? [item.included] : [];
+  const rows = raw.map(entry => {
+    if (typeof entry === 'string' && entry.trim()) return { name: entry.trim(), meta: '' };
+    if (entry && typeof entry === 'object') {
+      const name = String(entry.name ?? entry.file ?? entry.title ?? entry.label ?? '').trim();
+      const meta = String(entry.meta ?? entry.note ?? entry.desc ?? '').trim();
+      const format = String(entry.format ?? '').trim();
+      const bytes = Number(entry.bytes);
+      const size = Number.isFinite(bytes) && bytes > 0 ? fileSize(bytes) : '';
+      const info = [format, size, meta].filter(Boolean).join(' · ');
+      if (name || info) return { name: name || '文件', meta: info };
+    }
+    return null;
+  }).filter(Boolean);
+  if (item.mode === 'download' || item.download) {
+    const merged = [];
+    const file = fileLabel(item);
+    if (file) {
+      const bytes = Number(item.bytes);
+      const size = Number.isFinite(bytes) && bytes > 0 ? fileSize(bytes) : '';
+      merged.push({ name: file, meta: [item.format, size].filter(Boolean).join(' · ') });
+    }
+    for (const row of rows) {
+      const same = merged.find(existing => compactSearch(existing.name) === compactSearch(row.name));
+      if (same) same.meta = mergeMeta(same.meta, row.meta);
+      else merged.push(row);
+    }
+    if (!merged.length) merged.push({ name: item.name, meta: item.format || '' });
+    return merged;
+  }
+  if (rows.length) return rows;
+  if (item.mode === 'interest') return [
+    { name: '概念效果图与设计说明', meta: '仅作设计参考' },
+    { name: '意向登记记录', meta: '不生成订单 · 无需付款' },
+  ];
+  return [
+    { name: item.spec || item.name, meta: item.format && item.format !== '在线' ? item.format : '在线使用' },
+    { name: '在线页面直接使用，无需下载安装', meta: '' },
+  ];
+}
+
+function faqRows(item) {
+  const raw = Array.isArray(item.faq) ? item.faq : [];
+  const rows = raw.map(entry => {
+    if (Array.isArray(entry) && entry.length >= 2) {
+      return { q: String(entry[0] ?? '').trim(), a: String(entry[1] ?? '').trim() };
+    }
+    if (entry && typeof entry === 'object') {
+      return {
+        q: String(entry.q ?? entry.question ?? entry.title ?? '').trim(),
+        a: String(entry.a ?? entry.answer ?? entry.text ?? entry.body ?? '').trim(),
+      };
+    }
+    return null;
+  }).filter(row => row && row.q && row.a);
+  if (rows.length) return rows;
+  if (item.mode === 'interest') return [
+    { q: '现在可以购买或发货吗？', a: '暂时不能。周边仍是概念设计，尚未量产；登记意向不会生成订单，也不需要付款。' },
+    { q: '登记意向后会发生什么？', a: '意向会通过联系页提交给主理人，用来评估是否打样与开团；材质、尺码和价格待打样后确认。' },
+  ];
+  if (item.route || item.mode === 'online') return [
+    { q: '需要安装软件或登录吗？', a: '不需要。页面在浏览器中直接打开即可使用，复制内容后可粘贴到自己的工具里。' },
+    { q: '示例内容可以直接照搬吗？', a: '建议先换成自己的任务和材料；复制前请移除个人信息、账号与密钥。' },
+  ];
+  return [
+    { q: '下载需要付费或申请吗？', a: '不需要。数字资源可直接下载，无需注册或申请。' },
+    { q: '可以用于商业项目或二次分发吗？', a: digitalUse },
+  ];
+}
+
+function questionBlock(item) {
+  const rows = faqRows(item);
+  return `<section class="store-section store-faq" aria-labelledby="storeFaqTitle">
+    <h2 id="storeFaqTitle">常见问题</h2>
+    ${rows.map(row => `<details><summary>${esc(row.q)}</summary><p>${esc(row.a)}</p></details>`).join('')}
+  </section>`;
+}
+
+function sourceText(value) {
+  if (value == null || value === '' || (Array.isArray(value) && !value.length)) return 'HLGDW 工作室整理';
+  const list = Array.isArray(value) ? value : [value];
+  const parts = list.map(entry => {
+    if (typeof entry === 'string') return entry.trim() ? esc(entry.trim()) : '';
+    if (!entry || typeof entry !== 'object') return '';
+    const name = String(entry.name ?? entry.title ?? entry.label ?? entry.publisher ?? '').trim();
+    const raw = typeof entry.url === 'string' ? entry.url.trim() : '';
+    const url = /^https?:\/\//i.test(raw) ? raw : '';
+    const checked = String(entry.checkedAt ?? '').trim();
+    const date = String(entry.date ?? '').trim();
+    const label = esc(name || url);
+    const link = url
+      ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}<span class="sr-only">（外部网站，新窗口打开）</span></a>`
+      : (name ? esc(name) : '');
+    if (!link) return '';
+    const tailDate = checked || date;
+    const tail = tailDate ? `（核实于 ${esc(tailDate)}）` : '';
+    return link + tail;
+  }).filter(Boolean);
+  return parts.length ? parts.join('；') : 'HLGDW 工作室整理';
+}
+
+function provenanceBlock(item) {
+  const merch = item.mode === 'interest';
+  const updated = typeof item.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.updatedAt) ? item.updatedAt : '2026-12-30';
+  const license = lineList(item.licenseNote ?? item.license);
+  const source = sourceText(item.sources ?? item.source);
+  return `<section class="store-section store-provenance" aria-labelledby="storeSourceTitle">
+    <h2 id="storeSourceTitle">来源与授权</h2>
+    <dl>
+      <div><dt>来源</dt><dd>${source}</dd></div>
+      <div><dt>更新</dt><dd><time datetime="${esc(updated)}">${esc(updated)}</time></dd></div>
+      <div><dt>授权</dt><dd>${license.length ? license.map(esc).join('<br>') : esc(merch ? merchUse : digitalUse)}</dd></div>
+    </dl>
+  </section>`;
+}
+
 function specs(item) {
   const merch = item.mode === 'interest';
-  const rows = [[merch ? '设计元素' : '内容规格', item.spec]];
-  if (item.format === 'ZIP') {
+  const rows = [];
+  if (item.spec) rows.push([merch ? '设计元素' : '内容规格', item.spec]);
+  const wallpaper = item.format === 'ZIP' && /壁纸/.test([item.title, item.name, item.short, item.desc, item.cat].join(' '));
+  if (wallpaper) {
     rows.push(['桌面版', '3840 × 2160、2560 × 1440'], ['手机版', '1440 × 3120、1080 × 1920'],
       ['画面处理', '原稿为 1448 × 1086 和 1086 × 1448，裁切后等比放大。4K 为输出尺寸。']);
   }
   if (item.download) rows.push(['文件', item.format + (item.bytes ? ' · ' + fileSize(item.bytes) : '')]);
-  rows.push(['版本', (merch ? '概念稿' : 'v1.0') + ' · 2026.12.30']);
+  rows.push(['版本', item.version || (merch ? '概念稿' : 'v1.0')]);
   if (item.download) rows.push(['本次更新', item.isNew ? '首版发布' : '开放完整文件直接下载，无需申请。']);
-  rows.push(merch
-    ? ['当前进度', '尚未量产。外观为设计示意，材质、尺寸和价格待定。']
-    : ['使用范围', '供个人学习、训练与创作。商业使用或转发完整资源包，请先联系工作室。']);
+  if (merch) rows.push(['当前进度', item.progress || '尚未量产。外观为设计示意，材质、尺寸和价格待定。']);
   return rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
 }
 
 function detail(item, items, contents) {
-  const recommendations = item.related.map(id => items.find(other => id === other.id)).filter(Boolean);
+  const recommendations = (Array.isArray(item.related) ? item.related : [])
+    .map(id => items.find(other => id === other.id)).filter(Boolean);
   const merch = item.mode === 'interest';
+  const steps = stepRows(item);
+  const included = includedRows(item);
+  const includedTitle = item.mode === 'download' || item.download ? '包含文件' : merch ? '包含清单' : '包含内容';
+  const stepsTitle = steps.length === 3 ? '三步使用' : `使用步骤（${steps.length} 步）`;
+  const readHref = Array.isArray(item.read) ? String(item.read[0] ?? '') : '';
+  const readLabel = Array.isArray(item.read) ? String(item.read[1] ?? '') : '';
+  const externalRead = /^https?:\/\//i.test(readHref);
   return `<div class="store-back">
-      <a href="#/store">返回全部好物</a><span>${item.cat}</span>
+      <a href="#/store">返回全部好物</a><span>${esc(item.cat || '')}</span>
     </div>
     <article class="store-focus selected-product">
       ${gallery(item, media(item))}
       <div class="store-info">
         <h1>${esc(item.name)}</h1>
-        <p class="store-blurb">${esc(item.desc)}</p>
+        <p class="store-blurb">${esc(item.desc || '')}</p>
         ${item.id === 'tee' ? `<div class="store-colors">
           <label for="storeColor">配色意向</label>
           <select id="storeColor">
@@ -340,9 +637,24 @@ function detail(item, items, contents) {
         </div>
         ${merch ? '<p class="store-note">周边仅为概念设计。提交意向无需付款，也不会生成订单。</p>' : ''}
         <h2>${merch ? '设计想法' : '打开之后'}</h2>
-        <p class="store-story">${esc(item.story)}</p>
-        ${item.read ? `<a class="store-read" href="${item.read[0]}">${esc(item.read[1])}</a>` : ''}
-        ${contents}<dl>${specs(item)}</dl>
+        <p class="store-story">${esc(item.story || item.desc || '')}</p>
+        ${readHref ? `<a class="store-read" href="${esc(readHref)}"${externalRead ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(readLabel || readHref)}</a>` : ''}
+        ${fitBlock(item)}
+        <section class="store-section store-steps" aria-labelledby="storeStepsTitle">
+          <h2 id="storeStepsTitle">${stepsTitle}</h2>
+          <ol>${steps.map(step => `<li><strong>${esc(step.title)}</strong>${step.text ? `<p>${esc(step.text)}</p>` : ''}</li>`).join('')}</ol>
+        </section>
+        <section class="store-section store-included" aria-labelledby="storeIncludedTitle">
+          <h2 id="storeIncludedTitle">${includedTitle}</h2>
+          <ul class="store-list">${included.map(row => `<li><span>${esc(row.name)}</span>${row.meta ? `<small>${esc(row.meta)}</small>` : ''}</li>`).join('')}</ul>
+          ${contents}
+        </section>
+        <section class="store-section store-specs" aria-labelledby="storeSpecsTitle">
+          <h2 id="storeSpecsTitle">规格与文件</h2>
+          <dl>${specs(item)}</dl>
+        </section>
+        ${questionBlock(item)}
+        ${provenanceBlock(item)}
       </div>
     </article>
     <section class="store-others">

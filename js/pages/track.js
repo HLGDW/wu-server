@@ -1,5 +1,6 @@
 import { NEWS, newsHref } from '../content.js';
 import { esc } from '../utils.js';
+import { TRACK_EVENTS } from '../track-desk.js';
 
 const datesURL = 'https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calendar/';
 const eventsURL = 'https://www.diamondleague.com/wp-content/uploads/2026/10/WDL-2027-allocation-of-disciplines.pdf';
@@ -130,6 +131,11 @@ function stories() {
 function meetRow(meet, index) {
   const start = meet.startDate.slice(5).replace('-', '.');
   const end = meet.endDate === meet.startDate ? '' : `–<time datetime="${meet.endDate}">${meet.endDate.slice(-2)}</time>`;
+  // 专题详情按赛事名称匹配；缺少专题数据时不影响原赛历与 .ics。
+  const detailEvent = (TRACK_EVENTS || []).find(item => item.calendarName === meet.name && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug));
+  const detail = detailEvent
+    ? `<a class="track-detail-link" href="#/track/event/${esc(detailEvent.slug)}" aria-label="查看${esc(meet.name)}赛事详情">详情 <span aria-hidden="true">→</span></a>`
+    : '';
   return `<li class="track-meet" tabindex="-1" id="meet-${index}" aria-labelledby="meet-title-${index}">
     <div class="track-date"><time datetime="${meet.startDate}">${start}</time>${end}</div>
     <div class="track-meet-title"><h3 id="meet-title-${index}"><a href="#/track?event=${index}">${esc(meet.name)}</a></h3><span>${esc(meet.location)}</span></div>
@@ -139,6 +145,7 @@ function meetRow(meet, index) {
       <button type="button" class="ics-btn" data-ics="${index}" aria-label="下载${esc(meet.name)}日历（.ics）" title="下载日历文件">
         <span aria-hidden="true">↓</span> .ics
       </button>
+      ${detail}
     </div>
   </li>`;
 }
@@ -201,6 +208,8 @@ export default function render(page, { signal, params }) {
     <header class="track-heading">
       <h1>田径频道</h1>
       <nav class="track-shortcuts" aria-label="田径应用">
+        <a href="#/track-desk">田径资料台</a>
+        <a href="#/region/hefei">合肥地区</a>
         <a href="#/pb">个人成绩</a>
         <a href="#/bib">纪念号码布</a>
         <a href="#/tools">田径工具箱</a>

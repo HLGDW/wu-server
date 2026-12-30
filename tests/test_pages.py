@@ -18,7 +18,8 @@ class SiteManifestTest(unittest.TestCase):
                       and any(getattr(t, "id", None) == "STATIC_FILES" for t in n.targets))
         public = PACK["manifest"](root)
         for pattern, mime in [("js/**/*.js", "text/javascript"), ("css/**/*.css", "text/css"),
-                              ("model-notes.json", "application/json"), ("assets/product-*.webp", "image/webp")]:
+                              ("model-notes.json", "application/json"), ("assets/product-*.webp", "image/webp"),
+                              ("assets/detail-*.webp", "image/webp"), ("assets/preview-*.webp", "image/webp")]:
             paths = list(root.glob(pattern))
             self.assertTrue(paths, pattern)
             for path in paths:
@@ -27,11 +28,46 @@ class SiteManifestTest(unittest.TestCase):
                     self.assertEqual(public.get(name), name)
                     self.assertEqual(routes["/" + name][1].split(";")[0], mime)
 
+    def test_all_static_entries_exist_and_new_site_files_are_registered(self):
+        root = Path(__file__).resolve().parents[1]
+        tree = ast.parse((root / "server.py").read_text(encoding="utf-8-sig"))
+        routes = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                      and any(getattr(t, "id", None) == "STATIC_FILES" for t in n.targets))
+        public = PACK["manifest"](root)
+        for route, (source, mime) in routes.items():
+            with self.subTest(route=route):
+                self.assertEqual(route, "/" + source)
+                self.assertTrue((root / source).is_file(), source)
+                self.assertTrue(mime and "/" in mime, mime)
+        for name in ["js/search.js", "js/regions.js", "js/track-desk.js", "js/ai-desk.js", "js/trust-data.js",
+                     "js/pages/region.js", "js/pages/track-desk.js", "js/pages/ai-desk.js", "js/pages/trust.js",
+                     "downloads/rules-card.pdf", "downloads/training-pro.xlsx", "downloads/wallpaper-3.zip"]:
+            self.assertEqual(public.get(name), name, name)
+        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark"]:
+            for name in [f"assets/product-{slug}.webp", f"share/store-{slug}.html"]:
+                self.assertEqual(public.get(name), name, name)
+        for slug in ["pcb-ruler", "bib-pocket", "brass-bookmark"]:
+            name = f"assets/detail-{slug}.webp"
+            self.assertEqual(public.get(name), name, name)
+        for name in ["assets/preview-rules-card-1.webp", "assets/preview-rules-card-2.webp",
+                     "assets/preview-training-pro-1.webp", "assets/preview-training-pro-2.webp",
+                     "assets/preview-wallpaper-3-1.webp", "assets/preview-wallpaper-3-2.webp"]:
+            self.assertEqual(public.get(name), name, name)
+
     def test_share_and_drop_paths(self):
         root = Path(__file__).resolve().parents[1]
         public = PACK["manifest"](root)
         for path in ["offline.js", "share/store-mat.html", "downloads/calendar.ics"]:
             self.assertEqual(public.get(path), path)
+        shares = sorted(name for name in public if name.startswith("share/") and name.endswith(".html"))
+        self.assertEqual(len(shares), 30)
+        self.assertEqual(sum(name.startswith("share/store-") for name in shares), 22)
+        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark"]:
+            self.assertIn(f"share/store-{slug}.html", shares)
+            self.assertTrue((root / "share" / f"store-{slug}.html").is_file())
+        sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
+        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark"]:
+            self.assertIn(f"https://hlgdw.pages.dev/share/store-{slug}", sitemap)
         for bad in ["draft.js", "downloads/key.txt", "downloads/private.json",
                     "share/../draft.html", "share/draft.js", "downloads/private/note.pdf"]:
             self.assertIsNone(PACK["PUBLIC"].fullmatch(bad), bad)
@@ -164,6 +200,20 @@ class PagesTest(unittest.TestCase):
         (self.target / "data/store.json").unlink()
         with self.assertRaisesRegex(ValueError, "store.json.*extra.txt"):
             PACK["verify"](self.target, PACK["manifest"](self.root))
+
+    def test_real_repository_builds_complete_pages_package(self):
+        root = Path(__file__).resolve().parents[1]
+        files = PACK["manifest"](root)
+        target = self.root / "release"
+        count = PACK["build"](root, target)
+        self.assertEqual(count, len(files))
+        PACK["verify"](target, files)
+        for name in ["index.html", "_worker.js", "_routes.json", "_headers", "offline.js",
+                     "js/search.js", "js/pages/region.js", "js/pages/track-desk.js", "js/pages/ai-desk.js",
+                     "js/pages/trust.js", "downloads/rules-card.pdf", "downloads/training-pro.xlsx",
+                     "downloads/wallpaper-3.zip", "assets/product-pcb-ruler.webp",
+                     "share/store-brass-bookmark.html"]:
+            self.assertTrue((target / name).is_file(), name)
 
 
 if __name__ == "__main__":

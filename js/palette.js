@@ -22,6 +22,12 @@ const routes = [
   ['联系反馈', 'contact', '提交建议、问题或合作意向。', '联系我'],
   ['赞助与合作 Sponsor', 'sponsor', '了解支持工作室和品牌合作的方式。', '赞赏'],
   ['更新日志', 'changelog', '查看网站的版本记录和近期变化。', 'Changelog'],
+  ['地区·合肥', 'region', '查看合肥地区资料：场馆、赛事、体育局与田径协会来源。', '合肥 安徽 场馆 体育局 田径协会 地区'],
+  ['田径资料台', 'track-desk', '查询田径规则、赛事资料与资讯，附来源与核实日期。', '田径知识 风速 规则 起跑 接力 全名 赛事 资讯'],
+  ['AI 动态', 'ai-desk', '查看 AI 新闻、模型发布与任务组合，附原始来源。', 'AI 动态 新闻 模型 发布'],
+  ['隐私与数据说明', 'privacy', '了解本站收集哪些数据、如何使用与如何清除。', '隐私 数据 本机存储 清除'],
+  ['内容准则与披露', 'standards', '查看内容准则、来源核实、纠错与 AI 使用披露。', '内容准则 披露 来源 核实 纠错'],
+  ['制作手记', 'notes', '阅读本站制作过程的手记与复盘。', '制作手记 幕后 复盘'],
 ];
 
 const tools = [
@@ -42,6 +48,28 @@ const tools = [
 const normalize = text => text.normalize('NFKC').toLowerCase().trim();
 const compact = text => normalize(text).replace(/[^\p{L}\p{N}]+/gu, '');
 const plain = value => typeof value === 'string' ? value.trim() : '';
+const textOf = (...values) => {
+  for (const value of values) {
+    const text = plain(value);
+    if (text) return text;
+  }
+  return '';
+};
+const listOf = value => Array.isArray(value)
+  ? value.map(item => typeof item === 'string' ? plain(item) : textOf(item?.name, item?.title, item?.label, item?.text)).filter(Boolean).join(' ')
+  : plain(value);
+const bodyOf = value => Array.isArray(value)
+  ? value.map(part => typeof part === 'string' ? part : listOf(part)).join(' ')
+  : plain(value);
+const htmlText = value => bodyOf(value).replace(/<[^>]*>/g, ' ');
+const withBody = (item, ...values) => {
+  const body = htmlText(values);
+  if (body) {
+    item.body = body;
+    item.detail += compact(body);
+  }
+  return item;
+};
 
 function entry(group, title, target, summary, keywords = '', meta = '') {
   return {
@@ -116,12 +144,77 @@ const sources = new Map([
       [meet.startDate, meet.location].join(' · ')))],
   ['实验室', async () => (await getData('labs')).items.filter(item => plain(item?.name) && !['track-lab', 'agent-hub'].includes(item.id))
     .map(item => entry('未来实验室', item.name, '#/labs', item.desc, item.id, item.status))],
+  ['地区', async () => (await import('./regions.js')).REGIONS.map(region => {
+    const slug = textOf(region.slug, region.id);
+    const name = textOf(region.name, region.title, slug);
+    const venues = Array.isArray(region.venues) ? region.venues.map(venue => [textOf(venue?.name, venue?.title), textOf(venue?.kind), textOf(venue?.operator), textOf(venue?.athleticsEvidence), textOf(venue?.note)].filter(Boolean).join(' ')).filter(Boolean) : [];
+    const official = Array.isArray(region.official) ? region.official.map(item => [textOf(item?.name, item?.title), textOf(item?.type), textOf(item?.note)].filter(Boolean).join(' ')).filter(Boolean) : [];
+    const keywords = ['合肥', '安徽', '场馆', '体育局', '田径协会', textOf(region.province), name, ...venues, ...official, listOf(region.events), listOf(region.notes)].filter(Boolean).join(' ');
+    return entry('地区', name + '地区', '#/region/' + encodeURIComponent(slug),
+      textOf(region.intro, region.summary, region.desc), keywords,
+      [textOf(region.province), textOf(region.code)].filter(Boolean).join(' · '));
+  })],
+  ['田径规则', async () => (await import('./track-desk.js')).TRACK_RULES.map(rule => {
+    const slug = textOf(rule.slug, rule.id);
+    const title = textOf(rule.title, rule.name, rule.question);
+    const keywords = ['风速', '规则', '起跑', '接力', '全名', listOf(rule.tags), listOf(rule.keywords), listOf(rule.aliases), listOf(rule.terms), listOf(rule.keyPoints), listOf(rule.basis), textOf(rule.category), textOf(rule.summary), textOf(rule.desc)].filter(Boolean).join(' ');
+    const item = entry('田径知识', title, '#/track-desk/' + encodeURIComponent(slug),
+      textOf(rule.summary, rule.desc, rule.intro, rule.excerpt), keywords,
+      [textOf(rule.category), textOf(rule.sourceName), textOf(rule.verifiedAt, rule.updatedAt)].filter(Boolean).join(' · '));
+    return withBody(item, rule.body, rule.answer, rule.keyPoints, rule.points, rule.basis, rule.content, rule.notes);
+  })],
+  ['田径赛事', async () => (await import('./track-desk.js')).TRACK_EVENTS.map(event => {
+    const slug = textOf(event.slug, event.id);
+    const title = textOf(event.title, event.name);
+    const keywords = [listOf(event.tags), listOf(event.keywords), textOf(event.category), textOf(event.summary), textOf(event.highlightNote), textOf(event.englishName), textOf(event.calendarName), textOf(event.level), textOf(event.cycle), textOf(event.location), textOf(event.zone), listOf(event.highlights), listOf(event.schedule), listOf(event.sources), listOf(event.disciplines)].filter(Boolean).join(' ');
+    const item = entry('赛事', title, '#/track/event/' + encodeURIComponent(slug),
+      textOf(event.summary, event.desc, event.highlightNote, event.note), keywords,
+      [textOf(event.date, event.startDate, event.dates), textOf(event.level), textOf(event.location, event.city, event.venue)].filter(Boolean).join(' · '));
+    return withBody(item, event.body, event.details, event.highlights, event.schedule, event.points, event.history);
+  })],
+  ['田径资讯', async () => (await import('./track-desk.js')).TRACK_NEWS.map(article => {
+    const id = textOf(article.id, article.slug);
+    const item = entry('文章检索', textOf(article.title, article.name), '#/track-desk/news/' + encodeURIComponent(id),
+      textOf(article.summary, article.desc, article.intro, article.excerpt),
+      [textOf(article.tag), listOf(article.tags), listOf(article.keywords), listOf(article.points), textOf(article.category), textOf(article.sourceName)].filter(Boolean).join(' '),
+      [textOf(article.date, article.publishedAt), textOf(article.sourceName, article.source), textOf(article.tag, article.category)].filter(Boolean).join(' · '));
+    return withBody(item, article.body, article.content, article.text, article.points);
+  })],
+  ['AI 动态', async () => (await import('./ai-desk.js')).AI_NEWS.map(article => {
+    const id = textOf(article.id, article.slug);
+    const item = entry('AI 动态', textOf(article.title, article.name), '#/ai-desk/' + encodeURIComponent(id),
+      textOf(article.summary, article.desc, article.intro),
+      [listOf(article.tags), textOf(article.category), textOf(article.sourceName), listOf(article.points), textOf(article.why), listOf(article.relatedModels)].filter(Boolean).join(' '),
+      [textOf(article.date, article.publishedAt), textOf(article.sourceName, article.source), textOf(article.category)].filter(Boolean).join(' · '));
+    return withBody(item, article.points, article.why, article.body, article.content);
+  })],
+  ['AI 模型雷达', async () => (await import('./ai-desk.js')).AI_MODELS.map(model => {
+    const id = textOf(model.id, model.slug);
+    const name = textOf(model.name, model.title, id);
+    const maker = textOf(model.maker, model.provider, model.developer, model.org);
+    const bestFor = listOf(model.bestFor);
+    const keywords = [name, maker, bestFor, listOf(model.tags), listOf(model.modalities), textOf(model.context), textOf(model.summary), textOf(model.license)].filter(Boolean).join(' ');
+    const item = entry('AI 模型', name, '#/ai-desk/model/' + encodeURIComponent(id),
+      textOf(model.summary, bestFor), keywords,
+      [maker, textOf(model.context), textOf(model.publishedAt), textOf(model.license)].filter(Boolean).join(' · '));
+    return withBody(item, model.summary, bestFor, model.notes);
+  })],
+  ['制作手记', async () => (await import('./trust-data.js')).NOTES.map(note => {
+    const slug = textOf(note.slug, note.id);
+    const item = entry('制作手记', textOf(note.title, note.name), '#/notes/' + encodeURIComponent(slug),
+      textOf(note.summary, note.desc, note.intro),
+      [textOf(note.tag), listOf(note.tags), textOf(note.date)].filter(Boolean).join(' '),
+      [textOf(note.date), textOf(note.tag)].filter(Boolean).join(' · '));
+    return withBody(item, note.body, note.content);
+  })],
 ]);
 const loaded = new Map();
 const pending = new Set();
 const categories = {
   '快速跳转': '栏目', '实用工具': '工具', '快捷操作': '工具', '未来实验室': '工具',
-  '文章检索': '文章', 'AI 模型': '模型', '灵感好物': '好物', '工作流': '工作流', '赛事': '赛事', '踩坑档案': '档案'
+  '文章检索': '文章', 'AI 模型': '模型', '灵感好物': '好物', '工作流': '工作流', '赛事': '赛事', '踩坑档案': '档案',
+  '地区': '地区', '田径': '田径', '田径知识': '田径', '田径资讯': '文章', '文章': '文章',
+  'AI 动态': 'AI 动态', '制作手记': '文章'
 };
 const historyKey = localKey('search');
 let palette, input, list, preview, status, trigger, filters, historyBar;
@@ -417,7 +510,7 @@ export function initPalette() {
   filters = element('div', 'palette-filters');
   filters.setAttribute('role', 'group');
   filters.setAttribute('aria-label', '按类型筛选');
-  for (const name of ['全部', '工具', '文章', '好物', '工作流', '模型', '赛事', '档案', '栏目']) {
+  for (const name of ['全部', '工具', '文章', '好物', '工作流', '模型', '赛事', '档案', '栏目', '地区', '田径', 'AI 动态']) {
     const button = element('button', '', name);
     button.type = 'button';
     button.dataset.filter = name;

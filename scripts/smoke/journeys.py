@@ -21,10 +21,10 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 if __package__:
-    from .downloads import DOWNLOADS, PRODUCTS, require
+    from .downloads import DOWNLOADS, MERCH, PRODUCTS, require
     from .routes import HEIGHTS, ROOT, local_site
 else:
-    from downloads import DOWNLOADS, PRODUCTS, require
+    from downloads import DOWNLOADS, MERCH, PRODUCTS, require
     from routes import HEIGHTS, ROOT, local_site
 
 
@@ -59,11 +59,11 @@ def shop(page):
     cards = page.locator("#page .store-entry:visible")
     require(cards.count() == len(PRODUCTS), "missing catalogue items")
     page.locator('[data-group="merch"]').click()
-    require(cards.count() == 6, "expected six merchandise designs")
+    require(cards.count() == len(MERCH), "expected nine merchandise designs")
     page.locator('[data-group="digital"]').click()
-    require(cards.count() == 10, "expected ten digital items")
+    require(cards.count() == len(DOWNLOADS) + 1, "expected thirteen digital items")
     page.locator('[data-group="free"]').click()
-    require(cards.count() == 9, "expected nine direct downloads")
+    require(cards.count() == len(DOWNLOADS), "expected twelve direct downloads")
     page.locator('[data-group="all"]').click()
     page.locator('[data-compare="training"]').click()
     page.locator('[data-compare="scores"]').click()
@@ -90,6 +90,11 @@ def shop(page):
     page.locator('[data-intent="mat"]').first.click()
     rendered(page, "#cform")
     require("桌垫" in page.locator("#cform textarea").input_value(), "intent missing product")
+    visit(page, "store", "#storeSearch")
+    page.locator("#storeSearch").fill("训练表")
+    training = page.locator("#page .store-entry:visible").locator('[href="#/store/training"]').first
+    training.wait_for()
+    require(page.locator("#page .store-entry:visible").count() >= 1, "training search returned nothing")
 
 
 def files(page):
@@ -107,6 +112,13 @@ def files(page):
         data = download(page, link)
         require(data == (ROOT / "downloads" / filename).read_bytes(), "wrong download " + filename)
         require(len(data) == sizes[name], f"catalogue {filename}: {sizes[name]} vs {len(data)} bytes")
+        require(page.locator(f'.selected-product img[src="/assets/product-{name}.webp"]').first.evaluate(
+            "img => img.complete && img.naturalWidth > 0"), "product image not loaded " + name)
+        if name in ("rules-card", "training-pro", "wallpaper-3"):
+            require(page.locator("[data-spot]").count() >= 3, "missing preview controls " + name)
+            page.locator('[data-spot="1"]').click()
+            page.locator(f'#storeZoom img[src="/assets/preview-{name}-1.webp"]').wait_for()
+            require(page.locator("[data-spot]").nth(1).get_attribute("aria-pressed") == "true", "preview not selected")
 
 
 def space(page):
@@ -182,9 +194,9 @@ def records(page):
 
 def models(page):
     visit(page, "ai-assistant", '#assistMatches [data-recommend]')
-    page.locator('[data-task="image"]').click()
+    page.locator('.as-tasks [data-task="image"]').click()
     page.locator('#assistMatches [data-recommend]').first.wait_for()
-    page.locator('[data-task="code"]').click()
+    page.locator('.as-tasks [data-task="code"]').click()
     page.locator('#assistMatches .save-item[data-kind="模型"]').first.click()
     page.locator('#assistMatches .save-item[aria-pressed="true"]').first.wait_for()
     visit(page, "ai", "#modelRows .ai-row")
@@ -276,6 +288,92 @@ def workflows(page):
     visit(page, "space", '#spaceSaved a[href="#/workflows?id=exam-plan"]')
 
 
+def pb_bib(page):
+    visit(page, "pb", "#pbForm")
+    page.locator('#pbForm [name="seconds"]').fill("11.98")
+    page.locator('#pbForm [name="date"]').fill("2025-03-25")
+    page.locator('#pbForm [type="submit"]').click()
+    page.locator("#pbRows li").first.wait_for()
+    link = page.locator(".pb-bib").first
+    link.wait_for()
+    href = link.get_attribute("href")
+    require(href == "#/bib?event=100&pb=11.98&from=pb", "unexpected PB to bib link " + str(href))
+    link.click()
+    rendered(page, "#bibName")
+    require(page.locator("#bibName").input_value() == "", "PB link prefilled a sample nickname")
+    require(page.locator("#bibNumber").input_value() == "", "PB link prefilled a sample number")
+    require(page.locator("#bibCity").input_value() == "", "PB link shows a sample city")
+    require(page.locator("#bibPB").input_value() == "11.98", "PB link lost the mark")
+    page.locator("#bibNotice").filter(has_text="11.98").wait_for()
+    require(page.locator("#bibExport").is_disabled(), "empty nickname must disable export")
+    page.locator("#bibName").fill("夏山")
+    require(page.locator("#bibExport").is_disabled(), "empty number must disable export")
+    page.locator("#bibNumber").fill("0035")
+    page.locator("#bibExport:not([disabled])").wait_for()
+    page.locator("#bibCity").fill("合肥")
+    require(png(download(page, "#bibExport")) == (1080, 1440), "wrong PB bib dimensions")
+
+
+def assistant(page):
+    visit(page, "ai-assistant", "#assistMatches [data-recommend]")
+    page.locator('.as-tasks [data-task="code"]').click()
+    link = page.locator('#assistWorkflows a[href^="#/workflows?id="]').first
+    link.wait_for()
+    href = link.get_attribute("href") or ""
+    require(href.startswith("#/workflows?id="), "missing assistant to workflow entry")
+    flow_id = href.split("id=", 1)[1]
+    link.click()
+    rendered(page, ".wf-detail")
+    page.locator(f'[data-wf-copy="{flow_id}"]').first.wait_for()
+
+
+def content_pages(page):
+    visit(page, "track-desk", ".td-page")
+    require(page.locator(".td-rule-card").count() >= 8, "expected at least eight track rules")
+    require(page.locator(".td-event-card").count() >= 6, "expected at least six track events")
+    require(page.locator(".td-news-item").count() >= 8, "expected at least eight track news items")
+    require(page.locator(".td-auth-item").count() >= 10, "expected at least ten official links")
+    require(page.locator('.td-ext[target="_blank"]').count() > 0, "missing external source links")
+    require(page.locator('a[target="_blank"]:not([rel~="noopener"]), a[target="_blank"]:not([rel~="noreferrer"])').count() == 0,
+            "external links need noopener noreferrer")
+    visit(page, "track-desk/wind-legal", ".td-detail")
+    event_slug = page.evaluate("async () => (await import('/js/track-desk.js')).TRACK_EVENTS[0].slug")
+    visit(page, "track/event/" + event_slug, ".td-detail")
+    news_id = page.evaluate("async () => (await import('/js/track-desk.js')).TRACK_NEWS[0].id")
+    visit(page, "track-desk/news/" + news_id, ".td-detail")
+    # Three-segment detail routes must be remembered by js/library.js.
+    visit(page, "space", "#spaceRecent")
+    page.locator(f'#spaceRecent a[href="#/track-desk/news/{news_id}"]').first.wait_for()
+    visit(page, "privacy", ".trust")
+    require("隐私" in page.locator(".trust h1").inner_text(), "privacy heading")
+    visit(page, "standards", ".trust")
+    visit(page, "notes", ".trust-notes")
+    visit(page, "notes/pb-to-bib", ".trust-note")
+    visit(page, "notes/zero-build-release", ".trust-note")
+    visit(page, "region", ".region-page")
+    require(page.locator(".region-city-card").count() == 1, "expected only Hefei in region index")
+    region_slug = page.evaluate("async () => (await import('/js/regions.js')).REGIONS[0].slug")
+    require(region_slug == "hefei", "region slug must be hefei")
+    page.locator('.region-city-card a[href="#/region/hefei"]').first.click()
+    rendered(page, ".region-page")
+    require("合肥" in page.locator("#page h1").inner_text(), "region heading")
+    require(page.locator(".region-org").count() > 0, "missing region official entries")
+    require(page.locator(".region-venue").count() > 0, "missing region venues")
+    require(page.locator(".region-event").count() > 0, "missing region events")
+    require(page.locator('a[target="_blank"]:not([rel~="noopener"]), a[target="_blank"]:not([rel~="noreferrer"])').count() == 0,
+            "region external links need noopener noreferrer")
+    visit(page, "ai-desk", ".ai-desk")
+    require(page.locator(".aid-card").count() >= 12, "expected at least twelve AI news items")
+    require(page.locator(".aid-model").count() >= 6, "expected at least six AI models")
+    require(page.locator(".aid-bundle").count() == 8, "expected eight AI bundles")
+    page.locator("#aid-search").fill("开")
+    page.locator("#aid-search").fill("")
+    ai_news_id = page.evaluate("async () => (await import('/js/ai-desk.js')).AI_NEWS[0].id")
+    visit(page, "ai-desk/" + ai_news_id, ".ai-desk")
+    ai_model_id = page.evaluate("async () => (await import('/js/ai-desk.js')).AI_MODELS[0].id")
+    visit(page, "ai-desk/model/" + ai_model_id, ".ai-desk")
+
+
 def tools(page):
     page.goto("/#/missing-page", wait_until="domcontentloaded")
     page.locator("#page .lost h1").filter(has_text="跑错赛道了").wait_for()
@@ -360,7 +458,8 @@ def case(browser, base, width, test):
 
 
 def main():
-    tests = (shop, files, space, reading, records, models, palette, bib, workflows, tools)
+    tests = (shop, files, space, reading, records, models, palette, bib, workflows,
+             pb_bib, assistant, content_pages, tools)
     names = {test.__name__: test for test in tests}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", default="chrome")

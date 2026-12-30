@@ -261,21 +261,55 @@ async function contact(request, env, ctx, body, fail) {
   return reply(request, { ok: true, id: record.id, total: record.total }, 201)
 }
 
-async function serviceStatus(request, db, upstream, fail) {
+// Bound deployments answer health checks at the edge, so a sleeping Render
+// instance cannot turn them into 502s. Only GET/HEAD reach this path. D1 is
+// checked with read-only queries (SELECT 1 plus an aggregate count); no contact
+// fields, messages, or other business record content are selected or exposed.
+async function edgeStatus(request, db) {
+  let dbState = "unavailable"
+  let messagesReceived
   try {
-    const [result] = await db.batch([db.prepare("SELECT count(*) AS total FROM contacts")])
-    if (request.method === "HEAD") return reply(request, null)
-    const status = await upstream.json()
-    return reply(request, { ...status, messages_received: result.results[0].total })
+    const [, counts] = await db.batch([
+      db.prepare("SELECT 1 AS ok"),
+      db.prepare("SELECT count(*) AS total FROM contacts"),
+    ])
+    dbState = "connected"
+    const total = counts?.results?.[0]?.total
+    if (Number.isInteger(total)) messagesReceived = total
   } catch {
-    return fail(500, "留言统计暂时无法读取。")
+    dbState = "unavailable"
   }
+  const data = {
+    ok: true,
+    status: "online",
+    service: "hlgdw-edge",
+    edge: true,
+    region: "Hefei (China)",
+    runtime: "Cloudflare Pages Functions",
+    db: dbState,
+    server_time: new Date().toISOString().slice(0, 19).replace("T", " ") + " UTC",
+  }
+  if (messagesReceived !== undefined) data.messages_received = messagesReceived
+  return reply(request, data)
 }
 
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
-    if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request)
+    if (!pathname.startsWith("/api/")) {
+      try {
+        return await env.ASSETS.fetch(request)
+      } catch {
+        return new Response(request.method === "HEAD" ? null : "服务暂时不可用，请稍后重试。", {
+          status: 502,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        })
+      }
+    }
     const { method } = request
     const head = method === "HEAD"
     const fail = (status, error, headers = {}) => new Response(
@@ -285,6 +319,16 @@ export default {
     const allowed = ALLOW.get(pathname)
     if (!allowed) return fail(404, "not found")
     if (!allowed.includes(method)) return fail(405, "method not allowed", { Allow: allowed.join(", ") })
+
+    // Edge-local health checks when D1 is bound. Unbound deployments keep the
+    // Render fallback below. Only GET/HEAD are allowed on these two routes.
+    if (env.HLGDW_DB && (pathname === "/api/status" || pathname === "/api/ping")) {
+      if (method !== "GET" && method !== "HEAD") {
+        return fail(405, "method not allowed", { Allow: "GET, HEAD" })
+      }
+      if (pathname === "/api/ping") return reply(request, { pong: true, ts: Date.now() / 1000, edge: true })
+      return edgeStatus(request, env.HLGDW_DB)
+    }
 
     // server.py uses paths and JSON only. Never copy queries, cookies,
     // Authorization, or arbitrary forwarding headers to the backend.
@@ -330,9 +374,6 @@ export default {
       if ((response.status >= 300 && response.status < 400) ||
           !/^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") || "")) {
         return fail(502, "服务暂时不可用，请稍后重试。")
-      }
-      if (pathname === "/api/status" && env.HLGDW_DB && response.ok) {
-        return serviceStatus(request, env.HLGDW_DB, response, fail)
       }
       return new Response(head ? null : response.body, { status: response.status, headers: JSON_HEADERS })
     } catch {

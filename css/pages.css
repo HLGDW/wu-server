@@ -41,8 +41,19 @@ img[data-fallback] { object-fit: contain !important; background: var(--bg0); }
 }
 .privacy-note { max-width: 42em; color: var(--muted); font-size: .8125rem; line-height: 1.65; }
 .race-next { display: flex; gap: 5px 18px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
-.race-next a { color: var(--text); font-size: .875rem; border-bottom: 1px solid var(--line); }
-.race-next a:hover { border-color: var(--accent); }
+.race-next a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 4px;
+  color: var(--text);
+  font-size: .875rem;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.race-next a:hover { text-decoration-color: var(--accent); }
 .lost { padding-block: clamp(60px,10vw,128px); text-align: left; }
 .lost p:first-child { font-size: clamp(6rem,17vw,14rem); font-weight: 880; font-style: italic;
   line-height: .9; letter-spacing: -.075em; color: var(--accent); margin-left: -.04em; }
@@ -52,4 +63,110 @@ img[data-fallback] { object-fit: contain !important; background: var(--bg0); }
   .btn:where(:not(:disabled, [aria-disabled="true"])):active { transform: translateY(1px) scale(.975); transition-duration: 90ms; }
   @keyframes photo-ready { from { opacity: .65; } }
   img.photo-ready:not([data-fallback]) { animation: photo-ready .22s var(--ease); }
+}
+
+/* 3.0 · 可用性与可读性底线
+   页面专属样式在本文件之后加载，因此这里用 :is(#page, #detailPage) 作用域保证命中；
+   只约束热区、字号和详情面包屑，不重写各页面的视觉语言。 */
+:is(#page, #detailPage) :is(
+  .track-actions,
+  .track-download,
+  .ai-actions,
+  .ai-picked,
+  .ai-filters,
+  .pb-links,
+  .space-links,
+  .wf-top,
+  .wf-actions,
+  .wf-buttons,
+  .store-lab-links
+) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+}
+
+:is(#page, #detailPage) :is(
+  .track-actions,
+  .track-download,
+  .track-shortcuts,
+  .ai-actions,
+  .ai-picked,
+  .ai-filters,
+  .ai-tabs,
+  .ai-empty,
+  .pb-links,
+  .space-links,
+  .wf-top,
+  .wf-actions,
+  .wf-buttons,
+  .wf-field,
+  .wf-categories,
+  .store-lab-links
+) button {
+  min-height: var(--touch-min, 44px);
+}
+
+:is(#page, #detailPage) :is(.track-meet-title a, .track-sources a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+}
+
+/* 田径实验室、选模型来源与联系页里的独立操作链接也补足 44px 热区（行内正文链接保持原样） */
+:is(#page, #detailPage) :is(.race-back, .race-notes > div a, .as-source a, .contact-links a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+}
+
+:is(#page, #detailPage) .track-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 详情/列表面包屑：可换行、每个链接 44px 热区 */
+.store-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.store-breadcrumb :is(ol, ul) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.store-breadcrumb li { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.store-breadcrumb a { color: var(--muted); overflow-wrap: anywhere; }
+.store-breadcrumb [aria-current="page"] { color: var(--text); }
+:is(#page, #detailPage) .store-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+  padding-inline: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .store-breadcrumb a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+}
+
+/* 元数据 / 标签字号不低于 12px（覆盖各模块里更小的局部值） */
+body .matrix-letters span[lang] { font-size: clamp(.75rem, 2.9vw, .9375rem); }
+:is(#page, #detailPage) .td-fact-grid dt { font-size: .75rem; }
+@media (max-width: 600px) {
+  :is(#page, #detailPage) .wk-byline { font-size: .75rem; }
+}
+@media (max-width: 360px) {
+  :is(#page, #detailPage) .race-name span { font-size: .75rem; }
 }

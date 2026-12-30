@@ -43,13 +43,16 @@ export function initFooter() {
       <a class="foot-brand" href="#/home" aria-label="HLGDW 个人工作室首页">
         <img src="/assets/hlgdw-logo-transparent.png" width="1521" height="534"
           alt="HLGDW" loading="lazy" decoding="async">
-        <span>从跑道，到科技。</span>
+        <span>跑出速度，算出未来。· 从跑道，到科技。</span>
       </a>
       <nav aria-label="页脚导航">
         <a href="#/changelog">更新日志</a>
-        <a href="/rss.html" target="_blank" rel="noopener">RSS 订阅</a>
+        <a href="#/notes">制作手记</a>
+        <a href="#/standards">内容准则</a>
+        <a href="#/privacy">隐私与数据</a>
+        <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS 订阅</a>
         <a href="#/sponsor">赞助与合作</a>
-        <a href="https://github.com/HLGDW" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/HLGDW" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
       <a href="#/contact" id="footMail" title="复制邮箱并前往联系反馈">
         <span>联系与投稿</span>

@@ -42,6 +42,21 @@ export function toast(message) {
   toastTimer = setTimeout(() => node.classList.remove('show'), 3200);
 }
 
+export function clearToast() {
+  clearTimeout(toastTimer);
+  toastTimer = undefined;
+  if (typeof document === 'undefined') return;
+  const node = document.getElementById('toast');
+  if (!node) return;
+  node.classList.remove('show');
+  node.textContent = '';
+}
+
+// Route changes should not carry a stale toast into the next page.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('hashchange', clearToast);
+}
+
 const copyTimers = new WeakMap();
 export async function copyText(text, button) {
   try {

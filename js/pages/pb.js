@@ -190,7 +190,7 @@ function recordMarkup() {
         <label>场地（选填）<input type="text" name="venue" maxlength="60" placeholder="例如校田径场"></label>
         <label>风速（米/秒）<input name="wind" type="text" inputmode="text" placeholder="选填，逆风填负值" maxlength="5"></label>
         <div class="pb-actions"><button class="btn primary" type="submit">保存成绩</button><button type="button" id="pbCancel" hidden>取消修改</button></div>
-        <p role="status" id="pbStatus"></p>
+        <p role="alert" class="pb-form-error" id="pbFormError"></p>
       </form>
       <p class="pb-note">只保存在当前浏览器。清除站点数据前，请到<a href="#/space">我的空间</a>导出备份。</p>
     </section>
@@ -199,6 +199,7 @@ function recordMarkup() {
         <h2 id="pbLogTitle">我的成绩</h2>
         <button type="button" id="pbExport">全部导出 Excel</button>
       </div>
+      <p role="status" aria-live="polite" id="pbStatus"></p>
       <div class="pb-filters">
         <select aria-label="筛选计时方式" id="pbTiming"><option value="">全部计时</option><option value="auto">电子计时</option><option value="hand">手计时</option></select>
         <select aria-label="筛选场次" id="pbKind"><option value="">全部场次</option><option value="race">正式比赛</option><option value="training">训练</option></select>
@@ -210,15 +211,24 @@ function recordMarkup() {
   </div>`;
 }
 
+export function bibLink(distance, best) {
+  return {
+    href: `#/bib?event=${distance}&pb=${format(best)}&from=pb`,
+    label: `用当前最佳成绩制作号码布（${distance} 米 ${format(best)} 秒）`
+  };
+}
+
 function trend(rows) {
   if (!rows.length) return '<p class="pb-empty">暂无匹配的成绩。保存两次同项目成绩后，就能回放自己的比赛。</p>';
+  const distance = rows[0].distance;
   const best = Math.min(...rows.map(r => r.cs));
+  const link = bibLink(distance, best);
   const recent = rows.slice(0,6).reverse();
   const max = Math.max(...recent.map(r => r.cs));
   const span = max - Math.min(...recent.map(r => r.cs));
   return `<p class="pb-best">个人最佳（PB） <strong>${format(best)} 秒</strong> <span>${rows.length} 条记录</span></p>
+    <a class="pb-bib" href="${esc(link.href)}">${esc(link.label)}</a>
     <p class="pb-note">按当前筛选统计，包含所选条件下的所有风速。</p>
-    <a class="pb-bib" href="#/bib?event=${rows[0].distance}&amp;pb=${format(best)}">用这次最佳成绩制作号码布</a>
     ${rows.length === 1 ? '' : `<figure class="pb-chart">
       <figcaption>最近 ${recent.length} 次，柱越高用时越短</figcaption>
       <div>${recent.map(r => `<span aria-label="${r.date}，${format(r.cs)} 秒">
@@ -256,7 +266,7 @@ export default function render(view, {signal, params}) {
       <a href="#/track-lab">百米实验室</a><a href="#/tools">田径工具箱</a><a href="#/bib">纪念号码布</a>
     </nav></div>`;
   const race = setupRace(view, signal);
-  const form = $('Form'), field = form.elements, status = $('Status');
+  const form = $('Form'), field = form.elements, status = $('Status'), formError = $('FormError');
   const dates = () => records.filter(r => r.distance === distance).sort(newest);
   const filters = [$('Timing'), $('Kind')];
   function showLog() {
@@ -279,7 +289,7 @@ export default function render(view, {signal, params}) {
     form.reset();
     $('Cancel').hidden = true;
     $('FormTitle').textContent = '记下这一次';
-    status.textContent = '';
+    formError.textContent = '';
   }
   function save(next, message) {
     if (corrupt || original !== snapshot()) {
@@ -310,16 +320,17 @@ export default function render(view, {signal, params}) {
     event.preventDefault();
     const cs = parsePB(field.seconds.value, distance);
     if (!cs) {
-      status.textContent = `请输入 ${format(distance * 5)} 至 599.99 秒，最多两位小数。`;
+      formError.textContent = `请输入 ${format(distance * 5)} 至 599.99 秒，最多两位小数。`;
       field.seconds.focus();
       return;
     }
     const raw = field.wind.value.trim().replace(',', '.').replace('−','-');
     if (raw && (!/^[+-]?\d{1,2}(\.\d)?$/.test(raw) || Math.abs(Number(raw)) > 50)) {
-      status.textContent = '风速请填 −50 至 50，最多一位小数。';
+      formError.textContent = '风速请填 −50 至 50，最多一位小数。';
       field.wind.focus();
       return;
     }
+    formError.textContent = '';
     const entry = {
       id: editing || crypto.getRandomValues(new Uint32Array(3)).join('-'), distance, cs,
       date: field.date.value, kind: field.kind.value, timing: field.timing.value,
@@ -345,7 +356,7 @@ export default function render(view, {signal, params}) {
     for (const name of ['kind','timing','wind','venue','date']) field[name].value = row[name] ?? '';
     $('FormTitle').textContent = '修改记录';
     $('Cancel').hidden = false;
-    status.textContent = '';
+    formError.textContent = '';
     field.seconds.focus({preventScroll:true});
     form.scrollIntoView({block:'center', behavior:reducedMotion() ? 'instant' : 'smooth'});
   });

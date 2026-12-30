@@ -212,6 +212,7 @@ export default async function render(page, { hash, params, signal }) {
       <div><h1>AI 实验室</h1><p>大模型 Top 20 双榜，综合能力与人类偏好并排看。</p></div>
       <nav class="ai-actions" aria-label="AI 工具">
         <a href="#/ai-assistant" class="btn ghost">帮我选模型</a>
+        <a href="#/ai-desk" class="ai-link">AI 动态</a>
         <a href="#/workflows" class="ai-link">工作流库</a>
         <a href="#/field-notes" class="ai-link">真实踩坑档案</a>
       </nav>

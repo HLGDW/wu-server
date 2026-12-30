@@ -2,9 +2,11 @@
 
 <img src="assets/hlgdw-logo-transparent.png" alt="HLGDW" width="240" />
 
-**从跑道，到科技。保持视野，持续向前。**
+**HLGDW：跑出速度，算出未来。**
 
-[在线访问](https://hlgdw.pages.dev) · [AI Top 20 双榜](https://hlgdw.pages.dev/#/ai) · [田径与 2027 赛历](https://hlgdw.pages.dev/#/track) · [每周发布](https://hlgdw.pages.dev/#/weekly) · [真实踩坑档案](https://hlgdw.pages.dev/#/field-notes) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
+从跑道，到科技。 Run the speed. Compute the future.
+
+[在线访问](https://hlgdw.pages.dev) · [田径资料台](https://hlgdw.pages.dev/#/track-desk) · [AI 动态](https://hlgdw.pages.dev/#/ai-desk) · [合肥地区](https://hlgdw.pages.dev/#/region/hefei) · [AI Top 20 双榜](https://hlgdw.pages.dev/#/ai) · [田径与 2027 赛历](https://hlgdw.pages.dev/#/track) · [每周发布](https://hlgdw.pages.dev/#/weekly) · [真实踩坑档案](https://hlgdw.pages.dev/#/field-notes) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
 
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-18181B?style=flat-square&labelColor=09090B)
 ![Render Singapore](https://img.shields.io/badge/Render-Singapore-18181B?style=flat-square&labelColor=09090B)
@@ -24,7 +26,23 @@
 
 > 五个字母也源自五位好友的姓氏——何 · 刘 · 郭 · 戴 · 吴。HLGDW 由一人主理，带着伙伴同行的精神持续向前。
 
-## HLGDW 2.5
+## HLGDW 3.0
+
+主标语 **HLGDW：跑出速度，算出未来。** 定位副标 **从跑道，到科技。** 英文辅助 **Run the speed. Compute the future.** 首页按五章叙事展开，采用「五色分道 · 注释系统」；不设独立的「关于我」页。
+
+3.0 在 2.5 基础上新增以下入口与能力，旧入口全部保留；同时修复 `/api/status` 与 `/api/ping` 冷启动、好物空态、个人成绩到号码布示例态，并把 AI 选型结果接入工作流：
+
+| 入口 | 用法 |
+| --- | --- |
+| [田径资料台](https://hlgdw.pages.dev/#/track-desk) | 查看规则卡、赛事详情、官方入口与导读。赛事详情地址为 `#/track/event/<slug>`。 |
+| [AI 动态](https://hlgdw.pages.dev/#/ai-desk) | 阅读 AI 动态、模型雷达与需求组合。模型详情地址为 `#/ai-desk/model/<id>`。 |
+| [合肥地区](https://hlgdw.pages.dev/#/region/hefei) | 地区首期只收录合肥（Hefei），入口为 `#/region`，列出的事实逐条标注来源与核实日期（2026-12-30）。 |
+| [隐私与数据说明](https://hlgdw.pages.dev/#/privacy) · [内容准则](https://hlgdw.pages.dev/#/standards) · [制作手记](https://hlgdw.pages.dev/#/notes) | 说明本机数据与隐私、内容与来源准则、制作过程；手记支持 `#/notes/<slug>`。 |
+| [好物](https://hlgdw.pages.dev/#/store) | 从 16 件增至 22 件：12 项数字资源直接下载、1 套在线工作流、9 款概念周边登记意向。新增田径规则速查卡、HLGDW 训练记录表 2.0、五色分道线 · 壁纸第三辑、Circuit × Track PCB 参考尺、Bib Pocket 号码布收藏夹与 Track Tick 黄铜刻度书签。 |
+| [我的空间](https://hlgdw.pages.dev/#/space) | 加入关注模型的排名变化摘要；收藏、续读、本机历史与备份继续保留。 |
+| 全站 | 共用搜索（Ctrl / ⌘ + K）并修复好物空态；模型排名变化、五姓故事保留。 |
+
+## HLGDW 2.5（旧入口仍可用）
 
 | 入口 | 用法 |
 | --- | --- |
@@ -32,7 +50,7 @@
 | [百米实验室](https://hlgdw.pages.dev/#/track-lab) | 输入成绩，查看 60 米和冲线瞬间的距离差。页面列出原始计时、视频分析和插值方法，链接保留成绩与选中的时刻。 |
 | [AI 双榜](https://hlgdw.pages.dev/#/ai) | 查看 Artificial Analysis 与 Arena Text，选 2–3 个模型跨榜对比。链接中的 `?compare=` 保存模型 ID。另有 [15 篇踩坑档案](https://hlgdw.pages.dev/#/field-notes)。 |
 | [每周发布](https://hlgdw.pages.dev/#/weekly) | 读文章、复制选段、下载海报、参与选题投票和讨论，或用 [RSS](https://hlgdw.pages.dev/rss.html) 订阅。 |
-| [好物](https://hlgdw.pages.dev/#/store) · [未来实验室](https://hlgdw.pages.dev/#/labs) | 9 项数字资源直接下载、1 套在线工作流、6 款周边登记意向。概念设计未量产。催更状态保存在本机。田径页和实验室页签共用一个百米模拟器。 |
+| [好物](https://hlgdw.pages.dev/#/store) · [未来实验室](https://hlgdw.pages.dev/#/labs) | 3.0 共 22 件：12 项数字资源直接下载、1 套在线工作流、9 款概念周边登记意向（2.5 时为 16 件）。概念设计未量产。催更状态保存在本机。田径页和实验室页签共用一个百米模拟器。 |
 | [个人成绩](https://hlgdw.pages.dev/#/pb) · [号码布](https://hlgdw.pages.dev/#/bib) · [工具箱](https://hlgdw.pages.dev/#/tools) | 对比两次成绩并导出 XLSX，制作两种尺寸的 PNG。比赛对比中的身位是估算，号码布仅用于纪念。 |
 | [模型选择助手](https://hlgdw.pages.dev/#/ai-assistant) · [工作流库](https://hlgdw.pages.dev/#/workflows) | 按任务和预算偏好筛选，参考自己测出的首字耗时。查看 12 套指令范例并填入自己的材料。 |
 | [我的空间](https://hlgdw.pages.dev/#/space) | 续读、保存收藏和本机历史，导出或导入备份。清除浏览器存储前请先导出。双榜趋势最多保存 26 期本机快照，首次访问不显示虚构名次变化。 |
@@ -42,14 +60,17 @@
 
 运行 `python server.py`，访问 `http://localhost:10000`。可用环境变量 `PORT` 更换端口。前端使用原生 ES Modules 和 CSS，无框架和编译步骤。后端只需 Python 标准库。
 
-- `index.html` 提供入口、SEO 元信息和弹层外壳。唯一的 hash 路由在 `js/main.js`，按需加载 `js/pages/`。样式从 `css/base.css` 到 `css/mobile.css` 依次加载。共用请求、搜索、动效、海报分别在 `js/api.js`、`js/palette.js`、`js/motion.js`、`js/poster.js`。
+- `index.html` 提供入口、SEO 元信息和弹层外壳。唯一的 hash 路由在 `js/main.js`，按需加载 `js/pages/`。样式从 `css/base.css` 到 `css/mobile.css` 依次加载，3.0 新增 `css/brand.css`、`css/region.css`、`css/track-desk.css`、`css/ai-desk.css`、`css/trust.css`。共用请求、搜索、动效、海报分别在 `js/api.js`、`js/search.js`、`js/motion.js`、`js/poster.js`；命令面板在 `js/palette.js`。
+- 3.0 页面与共享模块：`#/track-desk`（赛事详情 `#/track/event/<slug>`）对应 `js/pages/track-desk.js`，`#/ai-desk`（模型详情 `#/ai-desk/model/<id>`）对应 `js/pages/ai-desk.js`，`#/region` 与 `#/region/<slug>` 对应 `js/pages/region.js`，`#/privacy`、`#/standards`、`#/notes`（`#/notes/<slug>`）共用 `js/pages/trust.js`。
+- 3.0 内容数据放在 `js/` 模块：`js/track-desk.js`（规则卡、赛事与田径资讯）、`js/ai-desk.js`（AI 动态、模型雷达与需求组合）、`js/regions.js`（地区资料）、`js/trust-data.js`（隐私、内容准则与制作手记）；共享搜索逻辑在 `js/search.js`。新数据不改 `data/*.json`。外部事实逐条标注来源名称、真实 URL 与核实日期（本轮为 2026-12-30），外链统一 `target="_blank" rel="noopener noreferrer"`，渲染时转义或使用 `textContent`；未核实的内容不写或明确标注。
 - `js/content.js` 中的 NEWS 和 ARTICLES 供阅读器与 `scripts/generate-rss.py` 共用。新稿使用固定 id 或周刊键，设置 pubDate。旧稿保留 legacyIndex 和 RSS GUID，不按新排序重编号。支持 `#/news/:id`、`#/weekly/:id`、`#/post/:slug`。
 - `data/llm-top20.json` 保留两榜原始数据。人工核验综合榜，Actions 在北京时间周一 10 点计划同步 Arena 榜及订阅源。可在 Update LLM Top 20 Ranking 手动触发。根目录 `model-notes.json` 按 model_id 保存点评，缺少固定 ID 的旧数据按 slug 或规范化模型名匹配，缺评显示“待补充点评”。重新发布 Pages 后线上才使用新数据。
-- `data/` 中的档案、实验室、赞助、讨论种子和历史版本由各页读取。新版本信息在 `js/pages/changelog.js`。赛历和计时研究来源见 `js/pages/track.js` 与 `js/pages/track-lab.js`。
-- 好物目录以 `js/catalogue.js` 为准，`data/store.json` 保留旧版四条记录。调整下载文件时一同核对字节数、授权、主图及预览。两套壁纸的 4K 是输出规格。作品效果图仅作设计参考。
-- 修改首页外壳、商品或文章后运行 `node scripts/generate-share.mjs` 同步公开分享页与站点地图。静态页含独立标题、简介、图片及结构化数据，进入后恢复主站 hash 路由。更改记录数量时同步维护白名单。原文章链接和 RSS GUID 保持不变。
+- `data/` 中的档案、实验室、赞助、讨论种子和历史版本由各页读取。新版本信息在 `js/pages/changelog.js`。赛历和计时研究来源见 `js/pages/track.js` 与 `js/pages/track-lab.js`；3.0 新内容数据见上一节的 `js/` 模块。
+- 好物目录以 `js/catalogue.js` 为准，`data/store.json` 保留旧版四条记录。调整下载文件时一同核对字节数、授权、主图及预览。壁纸系列（第一至第三辑）的 4K 是输出规格。作品效果图仅作设计参考。
+- 修改首页外壳、商品或文章后运行 `node scripts/generate-share.mjs` 生成公开分享页与站点地图，并用 `node scripts/generate-share.mjs --check` 校验。3.0 好物增至 22 件后分享页由 24 页增至 30 页（5 篇新闻、3 篇周刊、22 件好物），新增页面需同步登记 `server.py` 的 `STATIC_FILES` 白名单。静态页含独立标题、简介、图片及结构化数据，进入后恢复主站 hash 路由。原文章链接和 RSS GUID 保持不变。
 - 页面运行不依赖打包器。主站通过 `offline.js` 优先取网络资源，断网时读取已看过的公开内容。API、下载文件、带查询参数的请求以及禁止存储的响应不入此缓存。直接运行 Python 时原有 `no-store` 规则仍然生效。
 - 新增公开资源必须登记在 `server.py` 的 `STATIC_FILES`。打包脚本解析该字典，只复制允许的公开路径及 Pages 配置。禁止直接上传整个仓库。
+- 常见改动需要同步核对：路由或栏目改 `js/main.js`、`js/nav.js`、`js/search.js`、对应 `js/pages/` 模块与 `index.html`；新增公开文件登记 `server.py` 的 `STATIC_FILES`，涉及缓存时同步 `pages/_headers`，路径规则由 `scripts/build-pages.py` 校验；3.0 内容改 `js/track-desk.js`、`js/ai-desk.js`、`js/regions.js`、`js/trust-data.js`；好物改 `js/catalogue.js` 及对应 `downloads/`、`assets/product-*`、`assets/preview-*`；文章与订阅改 `js/content.js`、`scripts/generate-rss.py`、`scripts/generate-share.mjs`、`rss.xml`、`rss.html`。
 
 ## 验证
 
@@ -58,6 +79,7 @@
 ```sh
 python -m unittest discover -s tests -v
 node --test tests/*.test.mjs
+node scripts/verify-content.mjs
 node scripts/generate-share.mjs --check
 python scripts/smoke/downloads.py --output ../download-check.json
 python scripts/smoke/journeys.py --widths 390,768,1024,1440 --output ../journeys.json
@@ -66,7 +88,7 @@ git diff --check
 git diff -- data/
 ```
 
-烟测自行启动回环地址服务，隔离运行数据并阻止写入。检查 390、768、1024、1440 四种宽度的路由、控制台、图片、横向溢出和唯一页脚，在 AI、赞助、档案和旧新闻链接上强刷。单测会在内存核对 RSS。投票、发帖、点赞、提交表单的交互测试请隔离文件并停用邮件转发。
+基线为 34+ 项 Python 单测与 Node 测试；3.0 新增 `tests/content.test.mjs` 与 `tests/search.test.mjs`，并更新现有路由、D1、页面打包与烟测清单（22 件好物、30 个分享页与新页面），实际数量与结果以在本机运行输出为准。`scripts/verify-content.mjs` 零依赖，用于校验新增内容数据、来源链接与核实日期等约定，失败时以非零状态码退出。`git diff -- data/` 应无输出，确认 `data/*.json` 未被改动。烟测自行启动回环地址服务，隔离运行数据并阻止写入。检查 390、768、1024、1440 四种宽度的路由、控制台、图片、横向溢出和唯一页脚，在 AI、赞助、档案和旧新闻链接上强刷。单测会在内存核对 RSS。投票、发帖、点赞、提交表单的交互测试请隔离文件并停用邮件转发。
 
 ## 发布与维护
 
@@ -80,11 +102,11 @@ git diff -- data/
 2. `pages/_headers` 让首页、`/js/*`（包含 `/js/pages/*`）、`/css/*`、数据和概念图每次重新验证。完整上传同一版本，避免单独替换入口或手工拼版本号。新窗口检查入口与深层模块的响应类型、Cache-Control 和内容，已打开的页面需刷新。
 3. Pages 高级模式的 `_worker.js` 接管 Functions，`/functions` 不会叠加执行。路由配置只匹配 `/api/*`，其他请求走静态资源，进入 Worker 的非 API 请求交由 `env.ASSETS.fetch(request)`。接口白名单与 Render 保持一致。
 4. Render 使用 `wu-server`，启动命令 `python server.py`，使用平台提供的 `PORT`。重新部署前核对并备份实例内的留言、投票和讨论，免费实例重启可能丢失这些 JSON。确认自动部署的提交或手动部署同一提交。表单确认代表服务端保存成功，邮件投递另需核对。
-5. 核对主站与 Render 的首页、`/js/pages/ai.js`、`/css/base.css`、`/rss.xml`、`/rss.html`、`/api/status`、`/api/poll` 和 `/api/discussions`。预览环境也可能连到生产后端，线上验证仅发 GET / HEAD。
+5. 核对主站与 Render 的首页、`/js/pages/ai.js`、`/js/search.js`、`/css/base.css`、`/rss.xml`、`/rss.html`、`/api/status`、`/api/poll` 和 `/api/discussions`。预览环境也可能连到生产后端，线上验证仅发 GET / HEAD。
 
 ### 讨论、留言和投票存储
 
-未绑定时，Pages 同源转发到 Render。直接运行 Python 使用本地文件。启用 D1 时，在有权限的 Cloudflare 账户核对库名并执行 `wrangler d1 execute hlgdw-discussions --remote --file schema.sql`。先备份、迁移并核对原讨论和种子点赞，再在 Pages 生产环境绑定 **HLGDW_DB** 到该库并重新部署。两套存储没有自动同步，预览环境使用独立测试库。
+未绑定时，Pages 同源转发到 Render。直接运行 Python 使用本地文件。启用 D1 时，在有权限的 Cloudflare 账户核对库名并执行 `wrangler d1 execute hlgdw-discussions --remote --file schema.sql`。先备份、迁移并核对原讨论和种子点赞，再在 Pages 生产环境绑定 **HLGDW_DB** 到该库并重新部署。两套存储没有自动同步，预览环境使用独立测试库。3.0 未改动 D1 表结构。
 
 绑定后 `/api/discussions` 使用 D1。限制正文 2–240 字，检查蜜罐，同一 IP 每 10 分钟最多发 5 条，管理时可将 hidden 设为 1 隐藏帖子。D1 故障时明确报告失败，避免把新帖写到另一套存储。
 

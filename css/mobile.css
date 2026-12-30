@@ -9,11 +9,25 @@
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
+  /* ≤1024 抽屉始终不透明、不模糊，避免与页面内容叠影。 */
+  #drawer.open {
+    background-color: #0b0b0e;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
 }
 
 @media (max-width: 768px) {
   #page { padding-block: 88px 72px; }
   :where(input, select, textarea) { font-size: max(1rem, 16px); }
+  /* 小屏注释块与来源块不贴边、不撑破版心。 */
+  .annotation { margin-block: 14px; }
+  .detail-source { margin-inline: 0; }
+}
+
+@media (pointer: coarse) {
+  #drawer a { min-height: 48px; }
+  .subnav :is(a, button) { min-height: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

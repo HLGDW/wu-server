@@ -9,7 +9,7 @@ const limits = { saved: 500, reading: 100, recent: 30 };
 const selector = 'button.save-item[data-save]';
 const titleOK = value => typeof value === 'string' && !!value.trim() && value.length <= 240;
 const hrefOK = href => typeof href === 'string' && href.length <= 420 &&
-  /^#\/[a-z0-9-]+(?:\/[a-zA-Z0-9._-]+)?(?:\?[a-zA-Z0-9_.~%=&,+-]+)?$/.test(href);
+  /^#\/[a-z0-9-]+(?:\/(?!\.{1,2}(?:[/?#]|$))[a-zA-Z0-9._-]+){0,2}(?:\?[a-zA-Z0-9_.~%=&,+-]+)?$/.test(href);
 const unique = rows => new Set(rows.map(r => r.href)).size === rows.length;
 const integer = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const dated = row => integer(row.at, 0, 8640000000000000);

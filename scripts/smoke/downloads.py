@@ -26,8 +26,11 @@ DOWNLOADS = {
     "slides": "slides.pptx", "posters": "posters.pptx", "calendar": "calendar.ics",
     "training": "training.xlsx", "scores": "scores.xlsx", "lab-notes": "lab-notes.docx",
     "wallpaper-2": "wallpaper-2.zip",
+    "rules-card": "rules-card.pdf", "training-pro": "training-pro.xlsx",
+    "wallpaper-3": "wallpaper-3.zip",
 }
-MERCH = ("tee", "badge", "cap", "towel", "mat", "bottle")
+MERCH = ("tee", "badge", "cap", "towel", "mat", "bottle",
+         "pcb-ruler", "bib-pocket", "brass-bookmark")
 PRODUCTS = (*DOWNLOADS, "workflows", *MERCH)
 OFFICE = "application/vnd.openxmlformats-officedocument."
 MIME = {
@@ -83,7 +86,8 @@ def check_archive(data, ext):
             if entry.startswith("ppt/slides/slide") or entry == "word/document.xml":
                 counts["text"] += sum(bool(t.text) for t in root.findall(".//{*}t"))
         if ext == ".xlsx":
-            for key in ("sheets", "charts", "formulas"):
+            # 工作簿至少要有工作表和可计算公式；图表按需存在（training-pro.xlsx 无图表）。
+            for key in ("sheets", "formulas"):
                 require(counts[key], "missing " + key)
         else:
             require(counts["text"], "expected editable content")

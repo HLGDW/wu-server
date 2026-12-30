@@ -12,7 +12,30 @@ const validNumber = value => /^\d{1,6}$/.test(value);
 const validPB = value => value === '' || (/^\d{1,4}(?:\.\d{1,2})?$/.test(value) && Number(value) > 0);
 const clean = value => value.replace(/[\u0000-\u001f\u007f\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
 
-function readLink(params) {
+export function readLink(params) {
+  const known = ['name', 'number', 'city', 'event', 'pb', 'ink', 'format'];
+  const hasKnown = known.some(key => params.has(key));
+  const fromPB = params.get('from') === 'pb';
+  const pbIntent = fromPB || ((params.has('event') || params.has('pb')) && !params.has('name') && !params.has('number'));
+  // No meaningful parameters: show the sample, but mark it so export asks first.
+  if (!hasKnown && !fromPB) return { values: { ...sample }, invalid: false, mode: 'sample', isSample: true, imported: null };
+  // Links from a PB record carry only the event, the mark and an optional format.
+  if (pbIntent) {
+    const event = params.has('event') ? clean(params.get('event')) : sample.event;
+    const pb = params.has('pb') ? clean(params.get('pb')) : '';
+    const format = params.has('format') ? clean(params.get('format')) : sample.format;
+    if (!events.includes(event) || !validPB(pb) || !['track', 'night'].includes(format)) {
+      return { values: { ...sample }, invalid: true, mode: 'sample', isSample: true, imported: null };
+    }
+    return {
+      values: { ...sample, name: '', number: '', city: '', event, pb, ink: 'white', format },
+      invalid: false,
+      mode: 'pb',
+      isSample: false,
+      imported: { event, pb }
+    };
+  }
+  // Existing share links stay compatible; invalid fields fall back to the sample.
   const values = { ...sample };
   const rules = {
     name: value => Boolean(value) && value.length <= 18,
@@ -30,7 +53,7 @@ function readLink(params) {
     if (validate(value)) values[key] = value;
     else invalid = true;
   }
-  return { values, invalid };
+  return { values, invalid, mode: invalid ? 'sample' : 'share', isSample: invalid, imported: null };
 }
 
 function loadImage(path, signal) {
@@ -122,10 +145,14 @@ export default async function bib(view, { params, signal }) {
           <button type="button" data-format="track" aria-pressed="true">号码布</button>
           <button type="button" data-format="night" aria-pressed="false">手机壁纸</button>
         </div>
-        <div class="bib-preview"><canvas id="bibPreview" role="img" width="1080" height="1440">纪念号码布预览</canvas></div>
+        <div class="bib-preview">
+          <canvas id="bibPreview" role="img" width="1080" height="1440">纪念号码布预览</canvas>
+          <span class="bib-sample-badge" id="bibSampleBadge" hidden>示例预览</span>
+        </div>
         <figcaption><span id="bibSize"></span><span>个人纪念设计</span></figcaption>
       </figure>
       <form class="bib-editor" autocomplete="off" novalidate>
+        <p id="bibNotice" role="status" aria-live="polite"></p>
         <div class="bib-fields">
           <label>昵称<input id="bibName" name="name" maxlength="18" required placeholder="你的昵称"></label>
           <label>号码<input id="bibNumber" name="number" maxlength="16" inputmode="numeric" required pattern="[0-9]{1,6}" placeholder="1 至 6 位数字"></label>
@@ -142,7 +169,6 @@ export default async function bib(view, { params, signal }) {
             <input type="radio" name="ink" value="${key}"><span><i style="background-color:${color}"></i>${name}</span>
           </label>`).join('')}
         </fieldset>
-        <p id="bibNotice" role="status"></p>
         <div class="bib-downloads">
           <button type="button" class="btn primary" id="bibExport" disabled>下载号码布</button>
           <button type="button" class="btn ghost" id="bibWallpaper" disabled>下载手机壁纸</button>
@@ -159,9 +185,14 @@ export default async function bib(view, { params, signal }) {
   const fields = form.elements;
   const preview = get('#bibPreview');
   const notice = get('#bibNotice');
-  const { values, invalid } = readLink(params);
+  const badge = get('#bibSampleBadge');
+  const { values, invalid, mode: initialMode, imported: initialImported } = readLink(params);
+  let mode = initialMode;
+  let imported = initialImported;
   let format = values.format;
   let images = {};
+  let loaded = false;
+  let linkWarning = invalid ? '分享链接中有无效内容，相关字段已恢复示例。' : '';
 
   function apply(data) {
     for (const key of ['name', 'number', 'event', 'city', 'pb', 'ink']) fields.namedItem(key).value = data[key];
@@ -172,35 +203,62 @@ export default async function bib(view, { params, signal }) {
     for (const key of ['name', 'number', 'event', 'city', 'pb', 'ink']) data[key] = clean(fields.namedItem(key).value);
     return data;
   }
-  function refresh() {
-    const data = current();
-    const issues = {
+  const stillSample = data => data.name === sample.name || data.number === sample.number;
+  function issuesOf(data) {
+    return {
       name: !data.name && '请填写昵称',
       number: !validNumber(data.number) && '号码需为 1 至 6 位数字',
       pb: !validPB(data.pb) && '成绩请填 0.01 到 9999.99 秒，最多两位小数'
     };
+  }
+  function importedMessage(data) {
+    const lead = '已带入 ' + imported.event + ' 米' + (imported.pb ? ' PB ' + Number(imported.pb).toFixed(2) + ' 秒' : '项目');
+    const missing = [];
+    if (!data.name) missing.push('昵称');
+    if (!validNumber(data.number)) missing.push(data.number ? '号码（1 至 6 位数字）' : '号码');
+    if (!validPB(data.pb)) missing.push('个人最好成绩（0.01 到 9999.99 秒）');
+    if (!missing.length) return lead + '，信息已填写完整，可下载纪念号码布。';
+    return lead + '，请填写' + missing.join('与');
+  }
+  function refresh() {
+    const data = current();
+    const issues = issuesOf(data);
     for (const [key, message] of Object.entries(issues)) {
       const input = fields.namedItem(key);
       input.setCustomValidity(message || '');
       input.setAttribute('aria-invalid', String(Boolean(message)));
     }
-    notice.textContent = Object.values(issues).find(Boolean) || (images[format] === null ? '背景载入失败，将使用纯色底。' : '');
+    const issueText = Object.values(issues).filter(Boolean).join('；');
+    const pbHint = mode === 'pb' && imported ? importedMessage(data) : '';
+    const failed = loaded && images[format] === null ? '背景载入失败，将使用纯色底。' : '';
+    const sampleHint = stillSample(data) && mode !== 'pb' && !issueText
+      ? '示例预览：昵称、号码为示例内容，下载前请替换为你的信息。' : '';
+    notice.textContent = pbHint || issueText || linkWarning || failed || sampleHint;
+    notice.dataset.mode = mode;
+    badge.hidden = !stillSample(data);
     for (const button of view.querySelectorAll('[data-format]')) {
       button.setAttribute('aria-pressed', String(button.dataset.format === format));
     }
     get('#bibSize').textContent = 'PNG  /  1080 × ' + (format === 'night' ? '1920' : '1440');
     typeset(preview, { ...data, number: issues.number ? '' : data.number, pb: issues.pb ? '' : data.pb }, images);
+    const ready = loaded && !Object.values(issues).some(Boolean);
+    for (const selector of ['#bibExport', '#bibWallpaper']) get(selector).disabled = !ready;
   }
 
   apply(values);
   refresh();
-  if (invalid) notice.textContent = '分享链接中有无效内容，相关字段已恢复示例。';
-  form.addEventListener('input', refresh, { signal });
+  form.addEventListener('input', () => { linkWarning = ''; refresh(); }, { signal });
   form.addEventListener('submit', event => event.preventDefault(), { signal });
   for (const button of view.querySelectorAll('[data-format]')) {
     button.addEventListener('click', () => { format = button.dataset.format; refresh(); }, { signal });
   }
-  get('#bibReset').addEventListener('click', () => { apply(sample); refresh(); }, { signal });
+  get('#bibReset').addEventListener('click', () => {
+    apply(sample);
+    mode = 'sample';
+    imported = null;
+    linkWarning = '';
+    refresh();
+  }, { signal });
   get('#bibShare').addEventListener('click', event => {
     if (!form.reportValidity()) return;
     copyText('https://hlgdw.pages.dev/#/bib?' + new URLSearchParams(current()), event.currentTarget);
@@ -209,14 +267,20 @@ export default async function bib(view, { params, signal }) {
     .map(file => loadImage('/assets/' + file, signal)));
   if (signal.aborted) return;
   images = { track, night, logo };
-  const message = notice.textContent;
+  loaded = true;
   refresh();
-  if (!notice.textContent) notice.textContent = message;
   for (const [selector, selected] of [['#bibExport', 'track'], ['#bibWallpaper', 'night']]) {
     const button = get(selector);
-    button.disabled = false;
     button.addEventListener('click', () => {
-      if (!form.reportValidity()) return;
+      const data = current();
+      const issues = issuesOf(data);
+      const missing = ['name', 'number', 'pb'].filter(key => issues[key]);
+      if (missing.length) {
+        refresh();
+        fields.namedItem(missing[0]).focus();
+        return;
+      }
+      if (stillSample(data) && !window.confirm('当前昵称或号码仍是示例内容（' + sample.name + ' / ' + sample.number + '），确定要导出示例号码布吗？')) return;
       format = selected;
       refresh();
       saveImage(preview, current(), signal);

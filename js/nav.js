@@ -3,7 +3,7 @@ import { openPalette } from './palette.js';
 import { reducedMotion, syncLayers } from './utils.js';
 
 const primary = [
-  ['home', '首页'], ['track', '田径'], ['ai', 'AI'],
+  ['home', '首页'], ['track', '田径'], ['ai', 'AI'], ['region', '地区'],
   ['weekly', '每周发布'], ['store', '好物'], ['contact', '联系反馈']
 ];
 const mobileLinks = [
@@ -11,12 +11,14 @@ const mobileLinks = [
   ['field-notes', '真实踩坑档案'], ['sponsor', '赞助与合作'], ['changelog', '更新日志']
 ];
 const shortcuts = [
-  ['track-lab', '百米实验室'], ['pb', '个人 PB 档案'], ['bib', '纪念号码布'], ['tools', '田径工具箱'],
-  ['ai-assistant', '选模型'], ['workflows', '工作流库']
+  ['track-desk', '田径资料台'], ['track-lab', '百米实验室'], ['pb', '个人 PB 档案'], ['bib', '纪念号码布'], ['tools', '田径工具箱'],
+  ['ai-desk', 'AI 动态'], ['ai-assistant', '选模型'], ['workflows', '工作流库']
 ];
 const sections = {
   story: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
-  'ai-assistant': 'ai', workflows: 'ai',
+  'track-desk': 'track', 'track-event': 'track',
+  'ai-assistant': 'ai', workflows: 'ai', 'ai-desk': 'ai',
+  region: 'region',
   'ai-ranking': 'ai', poll: 'weekly', discuss: 'weekly', labs: 'store', join: 'contact'
 };
 
@@ -104,33 +106,37 @@ function bindStatus() {
   const nodes = document.querySelectorAll('#gnav .nav-status, #drawer .nav-status');
   let lastCheck = 0;
   let request = 0;
-  function show(message, online = false) {
+  function show(label, online = false, detail = label) {
     for (const node of nodes) {
       node.classList.toggle('online', online);
-      node.title = message;
-      node.querySelector('.sr-only').textContent = ` · ${message}`;
+      node.title = detail;
+      const text = node.querySelector('.status-text');
+      if (text) text.textContent = label;
+      const sr = node.querySelector('.sr-only');
+      if (sr) sr.textContent = detail === label ? '' : ` · ${detail}`;
     }
   }
   async function check() {
     const id = ++request;
     if (!navigator.onLine) {
-      show('当前设备离线');
+      show('设备离线', false, '当前设备离线');
       return;
     }
     lastCheck = Date.now();
-    show('正在检查服务状态');
+    show('检查服务', false, '正在检查服务状态');
     try {
       const data = await siteAPI('status');
       if (id !== request) return;
-      if (data?.status === 'online' && /^Singapore\b/i.test(data.region)) {
+      const region = typeof data?.region === 'string' ? data.region : '';
+      if (data?.status === 'online' && (data?.service === 'hlgdw-edge' || /^Singapore\b/i.test(region))) {
         const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-        show(`${time} 检查时服务在线`, true);
+        show('服务在线', true, `${time} 检查时服务在线`);
         return;
       }
     } catch {
       // A failed status request does not prove that the server is offline.
     }
-    if (id === request) show('暂未确认服务状态');
+    if (id === request) show('暂未确认', false, '暂未确认服务状态');
   }
   addEventListener('offline', check);
   addEventListener('online', check);
@@ -143,7 +149,7 @@ function bindStatus() {
 export function initNav() {
   if (header) return;
   compact = matchMedia('(max-width: 1024px)');
-  const status = `<span class="nav-status" role="status"><span class="dot" aria-hidden="true"></span>Singapore<span class="sr-only"></span></span>`;
+  const status = `<span class="nav-status" role="status"><span class="dot" aria-hidden="true"></span><span class="status-text">检查服务</span><span class="sr-only"></span></span>`;
   header = document.createElement('header');
   header.id = 'gnav';
   const space = '<a href="#/space" data-extra="#/space">我的空间</a>';

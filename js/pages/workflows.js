@@ -1,4 +1,5 @@
 import { WORKFLOWS, workflowText } from '../flows.js';
+import { matchesSearch } from '../search.js';
 import { copyText, esc } from '../utils.js';
 
 const categories = ['全部', ...new Set(WORKFLOWS.map(item => item.cat))];
@@ -7,10 +8,22 @@ const number = item => String(WORKFLOWS.indexOf(item) + 4).padStart(2, '0');
 const save = item => `<button class="save-item" type="button" data-kind="工作流"
   data-title="${esc(item.title)}" data-save="${link(item)}">收藏</button>`;
 const book = '/downloads/handbook.pdf';
+const assistantTask = new Map([
+  ['exam-plan', 'study'], ['study-cards', 'study'], ['error-log', 'math'],
+  ['scope', 'code'], ['code-review', 'code'], ['fault-trace', 'code'],
+  ['deck-outline', 'write'], ['storyboard', 'image'], ['poster-brief', 'image'],
+  ['file-plan', 'budget'], ['source-check', 'long'], ['agent-team', 'agent']
+]);
+const assistantHref = item => '#/ai-assistant?task=' + encodeURIComponent(assistantTask.get(item.id) || 'code');
+const searchable = item => [item.title, item.cat, item.desc, item.need, item.example, ...(item.aliases || [])];
 
 function library(view, signal) {
   view.innerHTML = `<header class="wf-head">
     <div>
+      <nav class="wf-nav" aria-label="AI 工具">
+        <a href="#/ai-desk">AI 动态</a>
+        <a href="#/ai-assistant">选模型</a>
+      </nav>
       <h1>Agent 工作流库</h1>
       <p>选一件想做的事，填入材料，把指令复制到常用的 AI 工具。</p>
       <a class="wf-book" href="${book}" download>下载配套手册 <span>PDF · 16 页</span></a>
@@ -22,7 +35,7 @@ function library(view, signal) {
       ${categories.map((cat, i) => `<button type="button" data-wf-cat="${esc(cat)}"
         aria-pressed="${i === 0}">${esc(cat)}</button>`).join('')}
     </div>
-    <input type="search" id="wf-search" aria-label="搜索工作流" placeholder="搜索任务，如复习、排查、分镜" maxlength="100">
+    <input type="search" id="wf-search" aria-label="搜索工作流" placeholder="搜索任务，如复习、写代码、排查、分镜" maxlength="100">
   </div>
   <p id="wf-count" role="status"></p>
   <div class="wf-list">${WORKFLOWS.map(item => `<article class="wf-item">
@@ -44,15 +57,13 @@ function library(view, signal) {
   const search = view.querySelector('#wf-search');
   const rows = view.querySelectorAll('.wf-item');
   const tabs = view.querySelectorAll('[data-wf-cat]');
-  const normalize = text => text.normalize('NFKC').toLowerCase().trim();
+  const fields = WORKFLOWS.map(searchable);
   let category = categories[0];
   function update() {
-    const terms = normalize(search.value).split(/\s+/);
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(category === tab.dataset.wfCat));
     let count = 0;
     WORKFLOWS.forEach((item, i) => {
-      const content = normalize([item.title, item.cat, item.desc, item.need, item.example].join(' '));
-      const show = (category === categories[0] || category === item.cat) && terms.every(word => content.includes(word));
+      const show = (category === categories[0] || category === item.cat) && matchesSearch(search.value, fields[i]);
       rows[i].hidden = !show;
       if (show) count++;
     });
@@ -84,7 +95,10 @@ function detail(view, item, signal) {
   const page = number(item);
   view.innerHTML = `<div class="wf-top">
     <a href="#/workflows">‹ 全部工作流</a>
-    <a href="${book}#page=${Number(page)}" target="_blank" rel="noopener">查看手册第 ${Number(page)} 页 ↗</a>
+    <div class="wf-top-links">
+      <a class="wf-assist" href="${assistantHref(item)}">需要选模型？去选择助手<span aria-hidden="true"> →</span></a>
+      <a href="${book}#page=${Number(page)}" target="_blank" rel="noopener noreferrer">查看手册第 ${Number(page)} 页 ↗</a>
+    </div>
   </div>
   <article class="wf-detail">
     <div>

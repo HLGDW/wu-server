@@ -165,10 +165,61 @@ test("D1 failures roll writes back, never retry on Render; unbound and other rou
   assert.equal(head.status, 500)
   assert.equal(head.body, null)
   assert.equal(upstream.mock.callCount(), 0)
-  assert.equal((await (await api("GET", undefined, undefined, "ping")).json()).proxy, true)
+  const edgePing = await api("GET", undefined, undefined, "ping")
+  assert.equal(edgePing.status, 200)
+  assert.equal((await edgePing.json()).pong, true)
+  assert.equal(upstream.mock.callCount(), 0)
   delete env.HLGDW_DB
   assert.equal((await (await post({ text: "旧版" })).json()).proxy, true)
+  assert.equal(upstream.mock.callCount(), 1)
+  assert.equal((await (await api("GET", undefined, undefined, "ping")).json()).proxy, true)
   assert.equal(upstream.mock.callCount(), 2)
+})
+
+test("D1-bound status and ping answer at the edge without calling Render", async t => {
+  const { api, env, upstream } = fixture(t)
+  upstream.mock.mockImplementation(() => { throw Error("Render must not be called") })
+  for (const method of ["GET", "HEAD"]) {
+    for (const route of ["status", "ping"]) {
+      const response = await api(method, undefined, undefined, route)
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get("cache-control"), "no-store")
+      if (method === "HEAD") {
+        assert.equal(response.body, null)
+        continue
+      }
+      const data = await response.json()
+      assert.equal(data.edge, true)
+      assert.equal("proxy" in data, false)
+      if (route === "ping") {
+        assert.equal(data.pong, true)
+        assert.equal(typeof data.ts, "number")
+      } else {
+        assert.equal(data.ok, true)
+        assert.equal(data.status, "online")
+        assert.equal(data.service, "hlgdw-edge")
+        assert.equal(data.db, "connected")
+        assert.equal(data.region, "Hefei (China)")
+        assert.match(data.server_time, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/)
+      }
+    }
+  }
+  assert.equal(upstream.mock.callCount(), 0)
+  assert.equal((await api("POST", "{}", "192.0.2.10", "status")).status, 405)
+  assert.equal((await api("POST", "{}", "192.0.2.10", "ping")).status, 405)
+  assert.equal(upstream.mock.callCount(), 0)
+  const realDb = env.HLGDW_DB
+  env.HLGDW_DB = { prepare: () => ({}), batch: async () => { throw Error("D1 down") } }
+  const degraded = await api("GET", undefined, undefined, "status")
+  assert.equal(degraded.status, 200)
+  assert.equal(degraded.headers.get("cache-control"), "no-store")
+  const info = await degraded.json()
+  assert.equal(info.ok, true)
+  assert.equal(info.db, "unavailable")
+  assert.equal("messages_received" in info, false)
+  assert.equal("proxy" in info, false)
+  assert.equal(upstream.mock.callCount(), 0)
+  env.HLGDW_DB = realDb
 })
 
 test("D1 poll keeps four counts, validates issue and choices, and separates receipts from votes", async t => {
@@ -253,8 +304,24 @@ test("D1 contacts and legacy aliases share a receipt, send once, expose only cou
   assert.equal((await api("GET", undefined, undefined, "contact")).status, 405)
   assert.equal((await api("GET", undefined, undefined, "message")).status, 405)
   const status = await api("GET", undefined, undefined, "status")
-  assert.deepEqual(await status.json(), { ok: true, proxy: true, messages_received: 1 })
-  assert.equal((await api("HEAD", undefined, undefined, "status")).body, null)
+  const snapshot = await status.json()
+  assert.equal(status.status, 200)
+  assert.equal(status.headers.get("cache-control"), "no-store")
+  assert.equal(snapshot.ok, true)
+  assert.equal(snapshot.status, "online")
+  assert.equal(snapshot.service, "hlgdw-edge")
+  assert.equal(snapshot.edge, true)
+  assert.equal(snapshot.region, "Hefei (China)")
+  assert.equal(snapshot.runtime, "Cloudflare Pages Functions")
+  assert.equal(snapshot.db, "connected")
+  assert.equal("proxy" in snapshot, false)
+  assert.equal(snapshot.messages_received, 1)
+  assert.match(snapshot.server_time, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/)
+  assert.equal(upstream.mock.callCount(), 1)
+  const statusHead = await api("HEAD", undefined, undefined, "status")
+  assert.equal(statusHead.status, 200)
+  assert.equal(statusHead.body, null)
+  assert.equal(upstream.mock.callCount(), 1)
 })
 
 test("contacts validate lengths, controls and honeypots, rate limit distinct submissions, retain history", async t => {

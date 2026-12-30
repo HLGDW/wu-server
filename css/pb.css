@@ -86,7 +86,7 @@
 }
 .pb-write h2 { line-height: max(44px,1.3em); }
 #pbForm, .pb-filters { margin: 20px 0; }
-#pbForm .pb-actions, #pbStatus { grid-column: 1/-1; }
+#pbForm .pb-actions, #pbFormError { grid-column: 1/-1; }
 #pbForm input[type=date] {
   width: 100%;
   min-height: 44px;
@@ -95,8 +95,21 @@
   background: var(--bg1);
 }
 #pbForm .pb-actions { margin-top: 8px; }
-#pbStatus { color: var(--accent); font-size: .9rem; }
+#pbStatus {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  color: var(--accent);
+  font-size: .9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(255,179,0,.28);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(255,179,0,.08);
+}
 #pbStatus:empty { display: none; }
+#pbFormError { color: #ffc55b; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+#pbFormError:empty { display: none; }
 .pb-note a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 #pbExport, #pbMore { color: var(--accent); }
 .pb-empty { padding-block: 22px; border-top: 1px solid var(--line); }
@@ -105,7 +118,25 @@
   font-weight: 700; font-size: clamp(1.25rem, 2.2vw, 1.75rem);
   color: var(--text); padding-inline: 8px;
 }
-.pb-bib { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
+.pb-bib {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 6px 0 10px;
+  padding: 8px 14px;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(255,179,0,.42);
+  border-radius: 10px;
+  background: rgba(255,179,0,.08);
+}
+.pb-bib:hover { color: var(--accent); border-color: var(--accent); }
 .pb-chart { margin-top: 14px; }
 .pb-chart div { display: flex; gap: 6px; margin-block: 12px 22px; align-items: end; }
 .pb-chart span { flex: 1; text-align: center; font-size: .8rem; }

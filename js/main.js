@@ -24,7 +24,14 @@ const routes = new Map([
   ['sponsor', () => import('./pages/sponsor.js')],
   ['store', () => import('./pages/store.js')],
   ['field-notes', () => import('./pages/field-notes.js')],
-  ['changelog', () => import('./pages/changelog.js')]
+  ['changelog', () => import('./pages/changelog.js')],
+  ['region', () => import('./pages/region.js')],
+  ['track-desk', () => import('./pages/track-desk.js')],
+  ['track-event', () => import('./pages/track-desk.js')],
+  ['ai-desk', () => import('./pages/ai-desk.js')],
+  ['privacy', () => import('./pages/trust.js')],
+  ['standards', () => import('./pages/trust.js')],
+  ['notes', () => import('./pages/trust.js')]
 ]);
 const landing = new Map([['story','home'], ['join','contact'], ['discuss','weekly'], ['poll','weekly'], ['labs','store']]);
 const anchors = new Map([['story','.matrix'],['discuss','#discuss'],['poll','#pollBox']]);
@@ -33,13 +40,25 @@ const anchors = new Map([['story','.matrix'],['discuss','#discuss'],['poll','#po
 const entry = document.body.dataset.entry;
 if (entry) {
   history.replaceState(history.state, '', '/' + (location.hash || entry));
-  document.title = 'HLGDW 个人工作室 — 田径 × AI';
+  document.title = 'HLGDW：跑出速度，算出未来。｜从跑道，到科技。';
 }
 const root = document.documentElement;
 const home = document.querySelector('main');
 const defaultTitle = document.title;
 let controller, previous, screen, scrollBeforeArticle = 0, transition;
 let page = document.getElementById('page');
+
+function routeType(key) {
+  if (key === 'ai/arena') return 'ai';
+  if (/^store\/[a-z0-9-]+$/.test(key)) return 'store';
+  if (key === 'region' || /^region\/[a-z0-9-]+$/.test(key)) return 'region';
+  if (key === 'track-desk' || /^track-desk\//.test(key)) return 'track-desk';
+  if (/^track\/event\/[a-z0-9-]+$/.test(key)) return 'track-event';
+  if (key === 'ai-desk' || /^ai-desk\//.test(key)) return 'ai-desk';
+  if (key === 'privacy' || key === 'standards') return key;
+  if (key === 'notes' || /^notes\//.test(key)) return 'notes';
+  return landing.get(key) ?? key;
+}
 
 function resolve() {
   const raw = location.hash || '#/home';
@@ -48,7 +67,7 @@ function resolve() {
   const url = hash + (query ? '?' + query : '');
   if (raw !== url) history.replaceState(history.state, '', url);
   const key = hash.slice(2);
-  const type = key === 'ai/arena' ? 'ai' : /^store\/[a-z0-9-]+$/.test(key) ? 'store' : landing.get(key) ?? key;
+  const type = routeType(key);
   return { hash, key, url, type, params: new URLSearchParams(query) };
 }
 

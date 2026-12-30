@@ -84,6 +84,14 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
 }
 .space-links { margin-top: 10px; color: var(--text); }
 .space-links a { padding-block: 10px; }
+.space-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 8px;
+  font-size: .9375rem;
+}
+.space-quick a { display: inline-flex; align-items: center; min-height: 44px; }
 .space-filters { margin: -10px 0 10px; }
 .space-filters button {
   min-height: 44px;
@@ -139,17 +147,93 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
   border-left: 2px solid var(--accent);
 }
 #spacePrompt { margin: 0 0 14px; max-width: 52em; color: var(--text); }
+
+/* 关注模型排名摘要：名次取自最新双榜，变化只与本机更早的快照比较。 */
+.space-watch {
+  --watch-up: #67dbcb;
+  --watch-down: #ff8f92;
+  --watch-new: #ffca59;
+  margin-top: clamp(36px, 5vw, 68px);
+}
+.space-watch .space-title { flex-wrap: wrap; padding-block: 8px; row-gap: 0; }
+.space-watch-meta { margin-inline-start: auto; color: var(--muted); font-size: .8125rem; text-align: right; }
+.space-watch-empty { max-width: 42em; }
+.space-watch-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--watch-new);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.space-watch-status p { max-width: 40em; }
+.space-watch-status .btn { flex: none; padding-inline: 16px; font-size: .875rem; }
+.space-watch-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.space-watch-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px clamp(16px, 2.4vw, 32px);
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.space-watch-model { min-width: 0; }
+.space-watch-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.space-watch-model small { display: block; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.space-watch-board {
+  min-width: 0;
+  padding-inline-start: clamp(12px, 1.8vw, 20px);
+  border-inline-start: 1px solid var(--line);
+}
+.space-watch-label { display: block; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.space-watch-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-top: 2px; }
+.space-watch-rank { font-size: 1.125rem; font-weight: 600; line-height: 1.45; white-space: nowrap; }
+.space-watch-rank.is-out { color: var(--muted); font-size: .9375rem; font-weight: 500; white-space: normal; }
+.space-watch-move { color: var(--muted); font-size: .8125rem; line-height: 1.5; white-space: nowrap; }
+.space-watch-move.is-up { color: var(--watch-up); }
+.space-watch-move.is-down { color: var(--watch-down); }
+.space-watch-move.is-new { color: var(--watch-new); }
+.space-watch-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 18px;
+  margin-top: 10px;
+}
+.space-watch-foot p { max-width: 54em; color: var(--muted); font-size: .8125rem; line-height: 1.7; }
+.space-watch-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); }
 @media (hover: hover) {
   button.save-item:hover,
-  :is(.space-list, .space-links) a:hover, .space-pb:hover h2,
+  :is(.space-list, .space-links, .space-quick) a:hover, .space-pb:hover h2,
   .space-title button:hover, .space-lead:hover strong,
-  .space-filters button:hover { color: var(--accent); }
+  .space-filters button:hover, a.space-watch-name:hover, .space-watch-foot a:hover { color: var(--accent); }
 }
 @media (max-width: 880px) {
   .space-head, .space-data { grid-template-columns: 1fr; row-gap: 22px; }
   .space-lead { grid-template-columns: min(30%, 130px) minmax(0, 1fr) auto; }
   .space-columns { grid-template-columns: 1fr 1fr; gap: 30px; }
   .space-title, .space-pb { min-height: 70px; }
+  .space-watch-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 16px; row-gap: 12px; }
+  .space-watch-model { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
   .space-columns { grid-template-columns: 1fr; }
@@ -159,4 +243,22 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
   .space-list { max-height: min(60svh, 36rem); }
   .space-controls { column-gap: 12px; }
   .space-controls .btn { padding-inline: 12px; }
+}
+@media (max-width: 540px) {
+  .space-watch-row { grid-template-columns: 1fr; gap: 0; padding: 10px 14px 12px; }
+  .space-watch-model { padding-bottom: 4px; }
+  .space-watch-board {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 10px;
+    margin-top: 4px;
+    padding: 10px 0 2px;
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .space-watch-value { margin-top: 0; }
+  .space-watch-meta { font-size: .78rem; }
+  .space-watch-status .btn { width: 100%; }
 }

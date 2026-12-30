@@ -122,6 +122,51 @@ test("JSON status codes propagate, network errors, redirects and HTML fail safel
   assert.equal(upstream.mock.callCount(), 11)
 })
 
+test("D1-bound health endpoints answer at the edge without calling Render", async t => {
+  const upstream = t.mock.method(globalThis, "fetch", () => { throw Error("Render must not be called") })
+  const db = {
+    prepare: sql => ({ sql }),
+    batch: async () => [
+      { results: [{ ok: 1 }], meta: { changes: 0 } },
+      { results: [{ total: 3 }], meta: { changes: 0 } },
+    ],
+  }
+  const env = { HLGDW_DB: db }
+  for (const method of ["GET", "HEAD"]) {
+    for (const route of ["/api/status", "/api/ping"]) {
+      const response = await run(route, method, undefined, {}, env)
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get("cache-control"), "no-store")
+      if (method === "HEAD") {
+        assert.equal(response.body, null)
+        continue
+      }
+      const data = await response.json()
+      assert.equal(data.edge, true)
+      if (route === "/api/ping") {
+        assert.equal(data.pong, true)
+        assert.equal(typeof data.ts, "number")
+      } else {
+        assert.equal(data.ok, true)
+        assert.equal(data.status, "online")
+        assert.equal(data.db, "connected")
+        assert.equal(data.region, "Hefei (China)")
+        assert.equal(data.messages_received, 3)
+      }
+    }
+  }
+  for (const route of ["/api/status", "/api/ping"]) {
+    assert.equal((await run(route, "POST", "{}", {}, env)).status, 405)
+  }
+  assert.equal(upstream.mock.callCount(), 0)
+  const degraded = await run("/api/status", "GET", undefined, {}, {
+    HLGDW_DB: { prepare: () => ({}), batch: async () => { throw Error("D1 down") } },
+  })
+  assert.equal(degraded.status, 200)
+  assert.equal((await degraded.json()).db, "unavailable")
+  assert.equal(upstream.mock.callCount(), 0)
+})
+
 test("loopback only: fixed Content-Length matches UTF-8 bytes for all four POST routes", async t => {
   const realFetch = globalThis.fetch
   const received = []

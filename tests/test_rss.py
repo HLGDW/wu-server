@@ -27,6 +27,22 @@ class RssTest(unittest.TestCase):
         for item in items:
             self.assertEqual(item.findtext("link"), item.findtext("guid"))
 
+    def test_published_feed_keeps_eight_items_and_original_links(self):
+        items = ET.fromstring((ROOT / "rss.xml").read_text(encoding="utf-8")).findall("./channel/item")
+        self.assertEqual(len(items), 8)
+        self.assertEqual([(item.findtext("title"), item.findtext("link")) for item in items], [
+            ("亚洲人跑得最快的那一秒：苏炳添东京 9 秒 83 全记录", "https://hlgdw.pages.dev/#/news/0"),
+            ("塞维尔登顶世界第一，汤普森的 9 秒 75 还在等他", "https://hlgdw.pages.dev/#/news/1"),
+            ("20 岁布森 9 秒 90：泰国少年改写亚洲短跑格局", "https://hlgdw.pages.dev/#/news/2"),
+            ("17 岁陈妤颉 11 秒 06：亚运三金一银的「小孩姐」", "https://hlgdw.pages.dev/#/news/3"),
+            ("严子怡 71 米 74：18 岁第一投，投出亚洲纪录", "https://hlgdw.pages.dev/#/news/4"),
+            ("田径周报第一期：亚洲短跑改朝换代，世界百米双雄争霸", "https://hlgdw.pages.dev/#/weekly/w1"),
+            ("AI 技巧第一期：把大任务拆成三句话，返工率降一半", "https://hlgdw.pages.dev/#/weekly/w2"),
+            ("AI 周报第一期：模型发布快过新闻稿，开源冲进万亿参数", "https://hlgdw.pages.dev/#/weekly/w3"),
+        ])
+        for item in items:
+            self.assertEqual(item.findtext("link"), item.findtext("guid"))
+
     def test_generate_uses_content_module_and_keeps_published_bytes(self):
         generate = runpy.run_path(str(SCRIPT))["generate"]
         published = (ROOT / "rss.xml").read_bytes()

@@ -6,7 +6,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   height: 64px;
   padding-inline: clamp(20px, 4vw, 48px);
   color: var(--text);
@@ -50,12 +50,15 @@
 #gnav nav {
   position: relative;
   display: flex;
-  gap: clamp(24px, 2.15vw, 34px);
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: clamp(14px, 1.8vw, 30px);
 }
 
 #gnav nav a {
   display: inline-flex;
   align-items: center;
+  flex: none;
   min-height: 44px;
   color: #bcbcc2;
   font-size: 14px;
@@ -102,6 +105,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -117,7 +122,8 @@
 
 #gnav #gK {
   min-width: 56px;
-  height: 34px;
+  min-height: 44px;
+  height: 44px;
   font-size: 13px;
   letter-spacing: .06em;
 }
@@ -152,6 +158,7 @@
 #gnav .nav-tools { position: relative; }
 #gnav #gTools {
   min-height: 44px;
+  min-width: 44px;
   gap: 8px;
   padding-inline: 4px;
   font-size: .875rem;
@@ -194,8 +201,10 @@
 #gnav #gToolList a.on { color: var(--accent); }
 #gnav #gToolList a:focus-visible { outline-offset: -2px; }
 @media (min-width: 1025px) and (max-width: 1199px) {
+  #gnav { gap: 12px; }
   #gnav .right .nav-status { display: none; }
-  #gnav nav { gap: 20px; }
+  #gnav nav { gap: clamp(10px, 1.35vw, 18px); }
+  #gnav nav a { font-size: 13px; }
 }
 @media (max-width: 1024px) {
   #gnav {
@@ -240,6 +249,9 @@
     z-index: 1001;
     display: block;
     background: #0b0b0e;
+    background-color: #0b0b0e;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     padding: 12px max(24px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
     color: var(--text);
     overflow-y: auto;
@@ -248,7 +260,7 @@
   #drawer :is(.drawer-main, .drawer-group) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px 16px;
+    gap: 4px 16px;
     padding-block: 8px 18px;
     border-bottom: 1px solid var(--line);
   }
@@ -300,5 +312,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #gnav, #gnav nav a, #gbar, #gnav button, #topBtn { transition: none; }
+  #gnav, #gnav nav a, #gnav .brand, #gnav #gTools::after, #gbar, #gnav button, #topBtn { transition: none; }
 }

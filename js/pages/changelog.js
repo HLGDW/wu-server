@@ -2,6 +2,19 @@ import { getData } from '../api.js';
 import { esc } from '../utils.js';
 
 const current = {
+  version: 'v3.0', date: '2026-12-30', title: 'HLGDW：跑出速度，算出未来。',
+  changes: [
+    '主标语定为「跑出速度，算出未来。」，首页改为五章叙事，启用「五色分道 · 注释系统」与品牌海报。',
+    '新增田径资料台，收纳规则卡、赛事详情、官方入口与导读；AI 栏目新增 AI 动态、模型雷达与需求组合。',
+    '新增合肥地区页，以及隐私与数据说明、内容准则、制作手记页面。',
+    '全站共用搜索；修复好物空态与个人成绩到号码布的示例态，AI 选型结果可直接带入工作流。',
+    '修复 /api/status 与 /api/ping 的冷启动响应。',
+    '好物从 16 件增至 22 件，新增规则速查卡、训练记录表 2.0、壁纸第三辑、PCB 参考尺、号码布收藏夹和黄铜书签。',
+    '我的空间加入关注模型的排名变化摘要；模型排名变化与五姓故事保留，不设独立的「关于我」页。'
+  ]
+};
+
+const previous = {
   version: 'v2.5', date: '2026-12-30', title: '记下这次，再跑一次。',
   changes: [
     '记录个人最好成绩，回放两次表现，制作自己的号码布和手机壁纸。',
@@ -11,7 +24,7 @@ const current = {
   ]
 };
 
-const previous = {
+const earlier = {
   version: 'v2.0', date: '2026-12-30', title: '从跑道，到科技。',
   changes: [
     '田径频道加入百米实验室，可回看 60 米和冲线时的差距。',
@@ -21,15 +34,17 @@ const previous = {
   ]
 };
 
+const fixed = [current, previous, earlier];
+
 export default async function render(page) {
   const { releases } = await getData('changelog');
   page.innerHTML = `<p class="eyebrow2">HLGDW · 版本记录</p><h1>更新日志</h1>
-    <div id="changes">${[current, previous, ...releases.filter(r => ![current.version, previous.version].includes(r.version))].map((item, i) => `
+    <div id="changes">${[...fixed, ...releases.filter(r => !fixed.some(item => item.version === r.version))].map((item, i) => `
       <section class="release">
         <div><strong>${esc(item.version)}</strong><time>${esc(item.date)}</time></div>
         <div><h2>${esc(item.title)}</h2>
           <ul>${item.changes.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
-          ${i ? '' : '<a class="btn ghost" href="#/bib">制作纪念号码布</a>'}
+          ${i ? '' : '<a class="btn ghost" href="#/track-desk">打开田径资料台</a>'}
         </div>
       </section>`).join('')}
     </div>`;

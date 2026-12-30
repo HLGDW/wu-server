@@ -1,7 +1,9 @@
 import { getData } from '../api.js';
-import { esc } from '../utils.js';
+import { copyText, esc } from '../utils.js';
 import { followButton, makeCatalog, modelHref, modelId, sourceCredit } from './ai.js';
 import { recordRanks } from '../ranks.js';
+import { WORKFLOWS, workflowText } from '../flows.js';
+import { matchesSearch } from '../search.js';
 
 // 每个场景仅使用榜单已有的标签。弱关联项必须说明还需验证什么。
 export const tasks = new Map([
@@ -14,6 +16,61 @@ export const tasks = new Map([
   ['long', ['长文档处理', ['长上下文'], '标称窗口不能保证全文检索准确。用文首、文中和末尾的事实做对照。']],
   ['budget', ['低成本使用', ['性价比'], '性价比属于编辑标签。请用自己的输入和输出用量，按服务方现价估算开销。']]
 ]);
+
+// 每个任务对应的 1–3 套工作流，按推荐顺序排列。键与 URL ?task= 保持一致。
+const taskWorkflows = new Map([
+  ['code', ['scope', 'code-review']],
+  ['study', ['exam-plan', 'study-cards', 'error-log']],
+  ['write', ['deck-outline', 'source-check']],
+  ['image', ['poster-brief', 'storyboard']],
+  ['math', ['error-log']],
+  ['agent', ['agent-team']],
+  ['long', ['source-check']],
+  ['budget', ['file-plan', 'scope']]
+]);
+
+// 任务关键词与工作流别名共同参与匹配，补充映射之外的同类工作流。
+const taskKeywords = new Map([
+  ['code', ['写代码', '编程', '代码']],
+  ['study', ['学习', '论文', '复习', '错题', '课件']],
+  ['write', ['PPT', '演讲', '演示']],
+  ['image', ['海报', '设计', '赛事', '图片', '视频', '分镜']],
+  ['math', ['错题', '数学', '推理', '变式']],
+  ['agent', ['Agent', '自动化', '代理', '多代理']],
+  ['long', ['长文档', '研究', '核实', '查资料']],
+  ['budget', ['文件', '整理', '低成本', '效率']]
+]);
+
+const flowById = new Map(WORKFLOWS.map(item => [item.id, item]));
+
+export function workflowsFor(task) {
+  const mapped = (taskWorkflows.get(task) || []).map(id => flowById.get(id)).filter(Boolean);
+  const picked = mapped.slice(0, 3);
+  if (picked.length >= 3) return picked;
+  const keywords = taskKeywords.get(task) || [];
+  // 只用别名判断同类工作流，避免示例正文里的偶然字词把无关项排进来。
+  const matched = WORKFLOWS.filter(item => keywords.some(word => matchesSearch(word, item.aliases || [])));
+  for (const item of matched) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(item)) picked.push(item);
+  }
+  return picked;
+}
+
+function flowCard(item) {
+  const href = '#/workflows?id=' + encodeURIComponent(item.id);
+  return `<li class="as-flow" data-flow="${esc(item.id)}">
+    <div class="as-flow-main">
+      <p class="as-flow-meta">${esc(item.cat)}</p>
+      <h3>${esc(item.title)}</h3>
+      <p class="as-flow-desc">${esc(item.desc)}</p>
+    </div>
+    <div class="as-flow-actions">
+      <a class="as-flow-open" href="${href}">打开详情<span aria-hidden="true"> →</span><span class="sr-only">：${esc(item.title)}</span></a>
+      <button type="button" class="as-flow-copy" data-assist-copy="${esc(item.id)}">复制指令</button>
+    </div>
+  </li>`;
+}
 
 const capabilities = new Map([
   ['any', '不限能力'], ['coding', '编程'], ['reasoning', '推理'], ['writing', '写作'],
@@ -83,10 +140,12 @@ export default async function render(page, { signal, params }) {
   page.innerHTML = `<div class="ai-lab ai-assistant">
     <header class="ai-head">
       <div><h1>模型选择助手</h1><p>选一个任务，用双榜已有的能力标签缩小范围。</p></div>
-      <div class="ai-actions">
+      <nav class="ai-actions" aria-label="AI 工具">
         <button type="button" class="save-item" data-save="#/ai-assistant" data-kind="工具" data-title="模型选择助手">收藏</button>
+        <a class="ai-link" href="#/ai-desk">AI 动态</a>
+        <a class="ai-link" href="#/workflows">工作流库</a>
         <a class="ai-link" href="#/ai">回到双榜</a>
-      </div>
+      </nav>
     </header>
     <div class="as-columns">
       <section class="as-controls" aria-labelledby="asTaskHeading">
@@ -96,6 +155,7 @@ export default async function render(page, { signal, params }) {
         <div class="as-tasks" role="group" aria-label="选择用途">
           ${[...tasks].map(([id, [label]]) => `<button type="button" data-task="${id}" aria-pressed="${filters.task === id}">${label}</button>`).join('')}
         </div>
+        <div class="as-mobile-pick" id="assistMobilePick" aria-label="最匹配预览"></div>
         <label>预算<select id="assistBudget">${options(budgets, filters.budget)}</select></label>
         <label>速度<select id="assistSpeed">${options(speeds, filters.speed)}</select></label>
         <label>必需能力<select id="assistCapability">${options(capabilities, filters.ability)}</select></label>
@@ -124,6 +184,14 @@ export default async function render(page, { signal, params }) {
           <a class="btn primary" data-assist-compare hidden></a>
           <button type="button" id="assistMore" aria-controls="assistMatches" hidden></button>
         </div>
+        <section class="as-flows" id="assistWorkflows" aria-labelledby="assistFlowsHeading" hidden>
+          <div class="as-flows-head">
+            <h2 id="assistFlowsHeading">选好模型，接着做</h2>
+            <a class="ai-link" href="#/workflows">查看全部工作流 →</a>
+          </div>
+          <p class="as-flows-note" id="assistFlowsNote"></p>
+          <ul class="as-flow-list"></ul>
+        </section>
         <div class="as-caveat"><h3>试用时留意</h3><p id="assistCheck"></p></div>
       </section>
     </div>
@@ -180,6 +248,21 @@ export default async function render(page, { signal, params }) {
     find('#assistMeasured').textContent = timings.size ? `（${timings.size}）` : '';
     find('#assistSamples').innerHTML = [...timings].map(([id, value]) =>
       `<li>${esc(catalog.get(id).name)} · ${value} 秒 <button type="button" data-clear-time="${esc(id)}" aria-label="移除 ${esc(catalog.get(id).name)} 的耗时">移除</button></li>`).join('');
+    const mobilePick = find('#assistMobilePick');
+    const top = picks[0];
+    mobilePick.innerHTML = top
+      ? `<p class="as-mp-text">最匹配 <a href="${esc(modelHref(top.item.id))}">${esc(top.item.name)}</a><span>· ${picks.length} 款匹配</span></p>
+          <button type="button" class="as-mp-jump" data-assist-jump aria-controls="assistMatches">查看候选 ↓</button>`
+      : `<p class="as-mp-text">当前条件暂无匹配模型<span>· 0 款匹配</span></p>
+          <button type="button" class="as-mp-jump" data-assist-jump aria-controls="assistMatches">查看原因 →</button>`;
+    const panel = find('#assistWorkflows');
+    if (panel.dataset.task !== filters.task) {
+      panel.dataset.task = filters.task;
+      const flows = workflowsFor(filters.task);
+      find('#assistFlowsNote').textContent = `当前任务「${label}」可接着用这 ${flows.length} 套工作流。复制指令，补上材料后交给模型。`;
+      find('.as-flow-list').innerHTML = flows.map(flowCard).join('');
+      panel.hidden = flows.length === 0;
+    }
   }
 
   function change() {
@@ -191,7 +274,7 @@ export default async function render(page, { signal, params }) {
   page.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    const { task, clearTime } = button.dataset;
+    const { task, clearTime, assistCopy } = button.dataset;
     if (tasks.has(task)) {
       filters.task = task;
       change();
@@ -200,10 +283,13 @@ export default async function render(page, { signal, params }) {
       filters.task = 'code';
       change();
       buttonList[0].focus();
-    } else if (button.classList.contains('as-jump')) {
+    } else if (button.classList.contains('as-jump') || 'assistJump' in button.dataset) {
       const heading = find('#assistHeading');
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else if (assistCopy) {
+      const item = flowById.get(assistCopy);
+      if (item) copyText(workflowText(item), button);
     } else if (button.id === 'assistMore') {
       expanded = !expanded;
       draw();
