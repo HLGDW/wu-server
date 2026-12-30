@@ -173,7 +173,7 @@
   .track-news ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
   .track-meet { grid-template-columns: 108px 1fr auto; gap: 6px 20px; }
   .track-meet p { grid-column: 2; }
-  .track-meet .ics-btn { grid-column: 3; grid-row: 1/3; }
+  .track-meet .track-actions { grid-column: 3; grid-row: 1/3; }
   .track-meet-title span { display: inline-block; }
   .track-sources { align-items: flex-start; flex-direction: column; }
   .track-sources > span { margin: 8px 0 4px; }
@@ -196,6 +196,53 @@
   .track-meet { grid-template-columns: 1fr auto; row-gap: 10px; padding-block: 20px; }
   .track-meet-title { grid-column: 1; }
   .track-meet p { grid-column: 1/-1; font-size: .875rem; }
-  .track-meet .ics-btn { grid-column: 2; grid-row: 1/3; }
+  .track-meet .track-actions { grid-column: 2; grid-row: 1/3; }
   .track-meet-title h3 { font-size: 1.0625rem; }
+}
+.track-shortcuts, .track-actions, .track-download {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+.track-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+.track-shortcuts a:hover, .track-meet-title a:hover { color: var(--accent); }
+.track-actions { gap: 6px 10px; }
+.track-download {
+  font-size: .875rem;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.track-meet.is-target {
+  padding-inline: clamp(12px, 2vw, 22px);
+  background: var(--surface);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.track-meet .track-clock {
+  grid-column: 1/-1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  text-align: left;
+}
+.track-focus-time { color: var(--muted); }
+.track-meet .track-clock .track-clock-label { display: none; }
+@media (max-width: 760px) {
+  .track-actions { flex-direction: column; }
+}
+@media (max-width: 620px) {
+  .track-shortcuts {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    font-size: .9rem;
+  }
+  .track-shortcuts a { border-bottom: 1px solid var(--line); }
 }

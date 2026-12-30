@@ -1,0 +1,146 @@
+.ai-assistant .as-columns {
+  display: grid;
+  grid-template-columns: minmax(17rem, 32%) minmax(0, 1fr);
+  gap: clamp(30px, 6vw, 86px);
+  align-items: start;
+}
+.ai-assistant :is(h2, .as-pick h3) {
+  font-size: clamp(1.22rem, 1.9vw, 1.6rem);
+  line-height: 1.32;
+}
+.ai-assistant .as-controls {
+  padding: clamp(16px, 2.2vw, 26px);
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.ai-assistant .as-tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 20px 0 24px;
+  gap: 6px;
+}
+.ai-assistant .as-tasks button {
+  color: var(--secondary);
+  min-height: 46px;
+  border-radius: 8px;
+  font-size: .94rem;
+  background: var(--bg1);
+  padding: 8px 4px;
+}
+.ai-assistant .as-tasks [aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px currentColor;
+  background: rgb(255 179 0 / 6%);
+}
+.ai-assistant .as-controls label {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  color: var(--secondary);
+  font-size: .875rem;
+  margin-top: 12px;
+}
+.ai-assistant .as-controls :is(select, input) {
+  color: var(--text);
+  font-size: .9rem;
+  text-overflow: ellipsis;
+  padding: 9px 8px;
+}
+.ai-assistant :is(#assistTest, #assistRule, .as-evidence, .as-meta, .as-facts, #assistCount, .as-source) {
+  font-size: .87rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.ai-assistant :is(.as-reset, #assistMore, #assistSamples button, .as-controls .ai-link) {
+  min-height: 44px;
+  color: var(--sky);
+  font-size: .88rem;
+}
+.ai-assistant .as-reset { color: var(--secondary); margin-right: 18px; }
+.ai-assistant #assistTest {
+  margin: 18px 0 6px;
+  padding-block: 4px;
+  border-block: 1px solid var(--line);
+}
+.ai-assistant #assistTest summary {
+  cursor: pointer;
+  color: var(--secondary);
+  padding-block: 11px;
+}
+.ai-assistant #assistTiming {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 12px 0;
+}
+.ai-assistant #assistModel { grid-column: 1 / -1; }
+.ai-assistant #assistSamples button { margin-left: 6px; }
+.ai-assistant #assistRule { margin: 12px 0 18px; }
+.ai-assistant .as-warn { margin-bottom: 14px; color: var(--accent); font-size: .87rem; }
+.ai-assistant :is(#assistSamples, #assistMatches) { list-style: none; padding: 0; }
+.ai-assistant #assistMatches { border-top: 1px solid var(--line); }
+.ai-assistant .as-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 25%) auto;
+  gap: 10px clamp(12px, 2vw, 26px);
+  align-items: center;
+  padding-block: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.ai-assistant .as-pick h3 { margin-block: 4px 6px; }
+.ai-assistant .as-pick h3 span { color: var(--sky); font-size: .88em; }
+.ai-assistant .as-facts span { display: block; color: var(--secondary); margin-block: 2px; }
+.ai-assistant .as-evidence { color: var(--sky); }
+.ai-assistant .as-bottom { margin-top: 20px; }
+.ai-assistant .as-no-match { padding-block: 20px; color: var(--secondary); }
+.ai-assistant .as-no-match button { display: block; color: var(--sky); }
+.ai-assistant .as-caveat { border-left: 2px solid var(--accent); padding-left: 18px; margin: 32px 0 10px; }
+.ai-assistant .as-caveat h3 { font-size: 1rem; }
+.ai-assistant .as-caveat p { color: var(--secondary); margin-top: 6px; font-size: .93rem; }
+.ai-assistant .as-source { padding-top: 20px; margin-top: 48px; border-top: 1px solid var(--line); }
+.ai-assistant .as-source a { color: var(--sky); }
+.ai-assistant .as-source p + p { margin-top: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .ai-assistant .as-tasks button:hover { background: #232327; }
+  .ai-assistant :is(.as-pick h3 a, .as-reset, #assistMore, #assistSamples button, .as-source a):hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}
+@media (max-width: 1100px) {
+  .ai-assistant .as-pick { grid-template-columns: minmax(0, 1fr) auto; }
+  .ai-assistant .as-facts { grid-row: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 18px; }
+}
+@media (max-width: 820px) {
+  .ai-assistant .as-columns { grid-template-columns: minmax(0, 1fr); }
+  .ai-assistant .as-controls { padding: 0; border: 0; background: none; }
+  .ai-assistant .as-tasks { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0; }
+  .ai-assistant .as-tasks button { background-color: var(--surface); }
+  .ai-assistant .as-controls label { margin-top: 8px; }
+  .ai-assistant #assistTest { margin-top: 12px; }
+  .ai-assistant .as-source { margin-top: 28px; }
+  .ai-assistant .as-pick { padding-block: 16px; }
+}
+@media (max-width: 580px) {
+  .ai-assistant .as-tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-assistant .as-tasks button { font-size: .91rem; min-height: 44px; }
+  .ai-assistant .as-controls :is(select, input) { font-size: 1rem; }
+  .ai-assistant .as-controls label { font-size: .91rem; }
+  .ai-assistant .as-results .ai-line { gap: 6px 12px; }
+}
+
+.ai-assistant .as-jump { display: none; }
+.ai-assistant #assistHeading { scroll-margin-top: 96px; }
+@media (max-width: 820px) {
+  .ai-assistant .as-jump {
+    display: block;
+    min-height: 44px;
+    font-size: .875rem;
+    color: var(--sky);
+  }
+  .ai-assistant .as-controls .ai-line { gap: 0 6px; }
+  .ai-assistant .as-tasks { margin-top: 6px; }
+}

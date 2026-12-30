@@ -32,3 +32,24 @@ img[data-fallback] { object-fit: contain !important; background: var(--bg0); }
 @media (prefers-reduced-motion: reduce), (max-width: 1024px) {
   #ribbonMotion { display: none; }
 }
+
+.offline-note {
+  position: fixed; left: 50%; z-index: 800; transform: translateX(-50%);
+  bottom: max(8px, env(safe-area-inset-bottom)); border: 1px solid var(--line);
+  border-radius: 12px; background: #232327; padding: 8px 16px; font-size: .8125rem;
+  width: max-content; max-width: calc(100% - 2 * var(--gutter)); pointer-events: none;
+}
+.privacy-note { max-width: 42em; color: var(--muted); font-size: .8125rem; line-height: 1.65; }
+.race-next { display: flex; gap: 5px 18px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+.race-next a { color: var(--text); font-size: .875rem; border-bottom: 1px solid var(--line); }
+.race-next a:hover { border-color: var(--accent); }
+.lost { padding-block: clamp(60px,10vw,128px); text-align: left; }
+.lost p:first-child { font-size: clamp(6rem,17vw,14rem); font-weight: 880; font-style: italic;
+  line-height: .9; letter-spacing: -.075em; color: var(--accent); margin-left: -.04em; }
+.lost div { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 2rem; }
+:where(.btn, button):focus-visible { outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn:where(:not(:disabled, [aria-disabled="true"])):active { transform: translateY(1px) scale(.975); transition-duration: 90ms; }
+  @keyframes photo-ready { from { opacity: .65; } }
+  img.photo-ready:not([data-fallback]) { animation: photo-ready .22s var(--ease); }
+}

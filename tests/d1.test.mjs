@@ -43,10 +43,10 @@ function fixture(t) {
       },
     },
   }
-  const api = (method, body, ip = "192.0.2.10", route = "discussions") =>
+  const api = (method, body, ip = "192.0.2.10", route = "discussions", ctx) =>
     worker.fetch(new Request("https://example.invalid/api/" + route + "?ignore", {
       method, body, headers: { "CF-Connecting-IP": ip, "Content-Type": "application/json" },
-    }), env)
+    }), env, ctx)
   const post = (payload, ip) => api("POST", JSON.stringify(payload), ip)
   return { db, env, api, post, upstream }
 }
@@ -165,8 +165,160 @@ test("D1 failures roll writes back, never retry on Render; unbound and other rou
   assert.equal(head.status, 500)
   assert.equal(head.body, null)
   assert.equal(upstream.mock.callCount(), 0)
-  assert.equal((await (await api("GET", undefined, undefined, "poll")).json()).proxy, true)
+  assert.equal((await (await api("GET", undefined, undefined, "ping")).json()).proxy, true)
   delete env.HLGDW_DB
   assert.equal((await (await post({ text: "旧版" })).json()).proxy, true)
   assert.equal(upstream.mock.callCount(), 2)
+})
+
+test("D1 poll keeps four counts, validates issue and choices, and separates receipts from votes", async t => {
+  const { api, db, upstream } = fixture(t)
+  const poll = (method = "GET", body, ip) => api(method, JSON.stringify(body), ip, "poll")
+  const head = await poll("HEAD")
+  assert.equal(head.body, null)
+  assert.equal(head.status, 200)
+  assert.equal(head.headers.get("cache-control"), "no-store")
+  assert.deepEqual(await (await poll()).json(), { ok: true, counts: [0, 0, 0, 0] })
+  for (const body of [null, {}, "1", [], { choice: 3 }, { choice: "1" }, { choice: true },
+    { choice: -1 }, { choice: 0.5 }, { choice: null, option: 1 }, { choice: 1, website: "spam" }]) {
+    assert.equal((await poll("POST", body)).status, 400)
+  }
+  assert.equal((await poll("POST", { choice: 1, poll: "old" })).status, 409)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM poll_rate").get().n, 0)
+
+  // Simulate an import and a subsequent idempotent schema application.
+  db.exec("INSERT INTO poll_counts VALUES ('issue2', 2, 11), ('issue1', 0, 90)")
+  db.exec(schema)
+  const first = await poll("POST", { option: 2 })
+  assert.deepEqual(await first.json(), { ok: true, counts: [0, 0, 12, 0] })
+  assert.equal((await poll("POST", { choice: 0 })).status, 429)
+  const next = await poll("POST", { poll: "issue2", choice: 0 }, "192.0.2.11")
+  assert.deepEqual(await next.json(), { ok: true, counts: [1, 0, 12, 0] })
+  const rates = db.prepare("SELECT * FROM poll_rate").all()
+  assert.equal(rates.length, 2)
+  assert.ok(rates.every(row => !("choice" in row) && /^[a-f0-9]{64}$/.test(row.ip_hash)))
+  assert.equal(upstream.mock.callCount(), 0)
+})
+
+test("concurrent votes from one address count once, limits expire independently of totals", async t => {
+  const { api, db } = fixture(t)
+  let now = Date.now()
+  t.mock.method(Date, "now", () => now)
+  const send = () => api("POST", '{"choice":1}', undefined, "poll")
+  const replies = await Promise.all(Array.from({ length: 6 }, send))
+  assert.deepEqual(replies.map(r => r.status).sort(), [200, 429, 429, 429, 429, 429])
+  now += 599999
+  assert.equal((await send()).status, 429)
+  now++
+  assert.deepEqual((await (await send()).json()).counts, [0, 2, 0, 0])
+  assert.equal(db.prepare("SELECT count(*) AS n FROM poll_rate").get().n, 1)
+})
+
+const contactData = { name: "读者", email: "reader@example.invalid", category: "技术交流", message: "测试留言" }
+
+test("D1 contacts and legacy aliases share a receipt, send once, expose only counts", async t => {
+  const { api, db, upstream } = fixture(t)
+  const pending = []
+  const ctx = { waitUntil: task => pending.push(task) }
+  const send = (form, route) => api("POST", JSON.stringify(form), undefined, route, ctx)
+  const { email, ...rest } = contactData
+  const messages = await Promise.all([
+    send({ ...rest, contact: email, category: "合作", name: " 读者  " }, "message"),
+    send({ ...rest, email, category: "项目合作", id: 999, at: "ignored" }, "contact"),
+  ])
+  for (const response of messages) {
+    assert.equal(response.status, 201)
+    assert.equal(response.headers.get("cache-control"), "no-store")
+    assert.deepEqual(await response.json(), { ok: true, id: 1, total: 1 })
+  }
+  await Promise.all(pending)
+  assert.equal(upstream.mock.callCount(), 1)
+  const [url, init] = upstream.mock.calls[0].arguments
+  assert.ok(url.startsWith("https://formsubmit.co/ajax/"))
+  assert.equal(init.redirect, "manual")
+  assert.equal(init.credentials, "omit")
+  const mail = JSON.parse(init.body)
+  assert.equal(mail.留言, rest.message)
+  assert.equal(mail.类型, "项目合作")
+  assert.equal(mail.email, email)
+  assert.equal(mail.name, "读者")
+  assert.match(mail.时间, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/)
+  db.exec(schema)
+  const item = db.prepare("SELECT * FROM contacts").get()
+  assert.equal(item.id, 1)
+  assert.equal(item.at, mail.时间)
+  assert.equal(item.category, "项目合作")
+  assert.equal(item.email, email)
+  assert.ok(!("ip" in item) && !("ip_hash" in item))
+  assert.equal((await api("GET", undefined, undefined, "contact")).status, 405)
+  assert.equal((await api("GET", undefined, undefined, "message")).status, 405)
+  const status = await api("GET", undefined, undefined, "status")
+  assert.deepEqual(await status.json(), { ok: true, proxy: true, messages_received: 1 })
+  assert.equal((await api("HEAD", undefined, undefined, "status")).body, null)
+})
+
+test("contacts validate lengths, controls and honeypots, rate limit distinct submissions, retain history", async t => {
+  const { api, db, env, upstream } = fixture(t)
+  let now = Date.now()
+  t.mock.method(Date, "now", () => now)
+  env.DISABLE_CONTACT_EMAIL = "1"
+  const send = (changes = {}, ip) => api("POST", JSON.stringify({ ...contactData, ...changes }), ip, "contact",
+    { waitUntil() { assert.fail("test environment should not send email") } })
+  for (const bad of [
+    { name: " " }, { name: "abc\r\nxyz" }, { name: "🏃".repeat(41) }, { email: "bad" },
+    { email: "a".repeat(80) + "@test.org" }, { email: "x\n@y.z" }, { message: false },
+    { message: " " }, { message: "字".repeat(2001) }, { website: "spam" }, { honeypot: "spam" },
+  ]) assert.equal((await send(bad)).status, 400)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM contacts").get().n, 0)
+  const messages = Array.from({ length: 6 }, (_, i) => ({ message: "留言" + i, category: "未知" }))
+  const replies = await Promise.all(messages.map(msg => send(msg)))
+  assert.deepEqual(replies.map(r => r.status).sort(), [201, 201, 201, 201, 201, 429])
+  const saved = messages[replies.findIndex(r => r.status === 201)]
+  assert.equal((await send(saved)).status, 201)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM contacts WHERE category='其他'").get().n, 5)
+  assert.equal((await send({ message: "🏃".repeat(2000) }, "192.0.2.11")).status, 201)
+  now += 600000
+  assert.equal((await send(saved)).status, 201)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM contact_rate").get().n, 1)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM contacts").get().n, 7)
+  assert.equal(upstream.mock.callCount(), 0)
+})
+
+test("mail failure still confirms saved contact, repeated submission never retries relay", async t => {
+  const { api, db, upstream } = fixture(t)
+  const pending = []
+  upstream.mock.mockImplementation(() => { throw Error("relay unavailable") })
+  const send = () => api("POST", JSON.stringify(contactData), undefined, "contact",
+    { waitUntil: task => pending.push(task) })
+  assert.equal((await send()).status, 201)
+  await Promise.all(pending)
+  assert.equal((await send()).status, 201)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM contacts").get().n, 1)
+  assert.equal(upstream.mock.callCount(), 1)
+})
+
+test("D1 transaction failure rolls back both receipts and mutations, no fallback nor email", async t => {
+  const { api, db, env, upstream } = fixture(t)
+  db.exec(`CREATE TRIGGER block_contact BEFORE INSERT ON contact_rate
+    BEGIN SELECT RAISE(ABORT,'rollback'); END;
+    CREATE TRIGGER block_vote BEFORE INSERT ON poll_counts
+    BEGIN SELECT RAISE(ABORT,'rollback'); END;`)
+  for (const route of ["poll", "contact", "message"]) {
+    const body = JSON.stringify(route === "poll" ? { choice: 1 } : contactData)
+    const response = await api("POST", body, undefined, route, { waitUntil() { assert.fail() } })
+    assert.equal(response.status, 500)
+    assert.equal((await response.json()).ok, false)
+  }
+  for (const table of ["contacts", "contact_rate", "poll_counts", "poll_rate"]) {
+    assert.equal(db.prepare("SELECT count(*) AS n FROM " + table).get().n, 0)
+  }
+  assert.equal(upstream.mock.callCount(), 0)
+  db.exec("DROP TABLE poll_counts")
+  assert.equal((await api("GET", undefined, undefined, "poll")).status, 500)
+  const head = await api("HEAD", undefined, undefined, "poll")
+  assert.equal(head.status, 500)
+  assert.equal(head.body, null)
+  assert.equal(upstream.mock.callCount(), 0)
+  delete env.HLGDW_DB
+  assert.equal((await (await api("GET", undefined, undefined, "poll")).json()).proxy, true)
 })

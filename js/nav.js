@@ -10,13 +10,32 @@ const mobileLinks = [
   ...primary.map(([id, label]) => [id, id === 'store' ? '好物与实验室' : label]),
   ['field-notes', '真实踩坑档案'], ['sponsor', '赞助与合作'], ['changelog', '更新日志']
 ];
+const shortcuts = [
+  ['track-lab', '百米实验室'], ['pb', '个人 PB 档案'], ['bib', '纪念号码布'], ['tools', '田径工具箱'],
+  ['ai-assistant', '选模型'], ['workflows', '工作流库']
+];
 const sections = {
-  story: 'home', 'track-lab': 'track', news: 'track',
+  story: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
+  'ai-assistant': 'ai', workflows: 'ai',
   'ai-ranking': 'ai', poll: 'weekly', discuss: 'weekly', labs: 'store', join: 'contact'
 };
 
 let header, menu, bar, burger, drawer, topButton, compact;
+let toolButton, toolList;
 let home = true;
+
+function setTools(open, restoreFocus = false) {
+  if (!toolList) return;
+  toolList.hidden = !open;
+  toolButton.setAttribute('aria-expanded', String(open));
+  if (restoreFocus) toolButton.focus({ preventScroll: true });
+}
+
+function shortcutLinks() {
+  return shortcuts.map(([id, text]) =>
+    `<a href="#/${id}" data-extra="#/${id}">${text}</a>`
+  ).join('');
+}
 
 function links(items) {
   return items.map(([id, text]) =>
@@ -34,8 +53,8 @@ function positionBar() {
 }
 
 function markCurrent(container, id) {
-  for (const link of container.querySelectorAll('a[data-r]')) {
-    const match = link.dataset.r === `#/${id}`;
+  for (const link of container.querySelectorAll('a[data-r], a[data-extra]')) {
+    const match = (link.dataset.r || link.dataset.extra) === `#/${id}`;
     link.classList.toggle('on', match);
     if (match) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -53,7 +72,10 @@ export function updateNav(target = '#/home') {
   const section = Object.hasOwn(sections, page) ? sections[page] : page;
   home = section === 'home';
   markCurrent(menu, section === 'field-notes' ? 'ai' : section);
-  markCurrent(drawer, section);
+  const detail = shortcuts.some(([id]) => page === id);
+  markCurrent(drawer, detail ? page : section);
+  markCurrent(toolList, page);
+  setTools(false);
   positionBar();
   onScroll();
 }
@@ -124,14 +146,20 @@ export function initNav() {
   const status = `<span class="nav-status" role="status"><span class="dot" aria-hidden="true"></span>Singapore<span class="sr-only"></span></span>`;
   header = document.createElement('header');
   header.id = 'gnav';
+  const space = '<a href="#/space" data-extra="#/space">我的空间</a>';
+  const keyboard = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   header.innerHTML = `
     <a class="brand" href="#/home">
       <img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
       <small>个人工作室</small>
     </a>
-    <nav aria-label="主导航">${links(primary)}<span id="gbar" aria-hidden="true" hidden></span></nav>
+    <nav aria-label="主导航">${links(primary)}${space}<span id="gbar" aria-hidden="true" hidden></span></nav>
     <div class="right">
-      <button class="kbd" id="gK" type="button" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette">⌘K</button>
+      <div class="nav-tools">
+        <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">工具</button>
+        <div id="gToolList" hidden>${shortcutLinks()}</div>
+      </div>
+      <button class="kbd" id="gK" type="button" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette">${keyboard}</button>
       ${status}
     </div>
     <button id="burger" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false">☰</button>
@@ -139,7 +167,30 @@ export function initNav() {
   drawer = document.createElement('nav');
   drawer.id = 'drawer';
   drawer.setAttribute('aria-label', '移动导航');
-  drawer.innerHTML = links(mobileLinks) + status;
+  drawer.innerHTML = `<div class="drawer-main">${links(mobileLinks.slice(0, primary.length))}${space}</div>
+    <div class="drawer-group"><h2>常用工具</h2>${shortcutLinks()}</div>
+    <div class="drawer-group"><h2>更多</h2>${links(mobileLinks.slice(primary.length))}</div>${status}`;
+  toolButton = header.querySelector('#gTools');
+  toolList = header.querySelector('#gToolList');
+  toolButton.addEventListener('click', () => setTools(toolList.hidden));
+  toolButton.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    setTools(true);
+    toolList.querySelector('a').focus();
+  });
+  const tools = toolButton.parentElement;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !toolList.hidden) {
+      event.preventDefault();
+      setTools(false, true);
+    }
+  });
+  function dismiss(event) {
+    if (!toolList.hidden && !tools.contains(event.target)) setTools(false);
+  }
+  document.addEventListener('pointerdown', dismiss);
+  document.addEventListener('focusin', dismiss);
   menu = header.querySelector('nav');
   bar = menu.querySelector('#gbar');
   burger = header.querySelector('#burger');
@@ -166,7 +217,10 @@ export function initNav() {
   }
   for (const root of [header, drawer]) {
     root.addEventListener('click', event => {
-      if (event.target.closest('a')) setDrawer(false);
+      if (event.target.closest('a')) {
+        setTools(false, toolList.contains(event.target));
+        setDrawer(false);
+      }
     });
   }
   topButton.addEventListener('click', () => {
@@ -175,6 +229,7 @@ export function initNav() {
   });
   compact.addEventListener('change', () => {
     setDrawer(false);
+    setTools(false);
     positionBar();
   });
   new ResizeObserver(positionBar).observe(menu);

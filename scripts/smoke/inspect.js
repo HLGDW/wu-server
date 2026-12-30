@@ -1,6 +1,6 @@
 // Evaluated by Playwright in a freshly loaded tab. No clicks, form submits or
 // changes to the site's DOM, loading attributes, storage or API state.
-(async ({ route, width, article, product }) => {
+(async ({ route, width, article, product, download, legacyName, catalogue }) => {
   const errors = [];
   const one = selector => document.querySelector(selector);
   const all = selector => Array.from(document.querySelectorAll(selector));
@@ -38,8 +38,20 @@
     } else {
       requireVisible('#page.show h1');
       if (product) {
-        requireVisible('.selected-product [data-intent="' + section.slice(6) + '"]');
-        check(text('.selected-product h1') === product, 'incorrect product');
+        const detail = '.selected-product ';
+        const save = detail + '.save-item[data-save="' + route + '"]';
+        requireVisible(save);
+        const title = text(detail + 'h1');
+        check(!!title && title === one(save)?.dataset.title, 'incorrect product title');
+        if (legacyName) check(title === legacyName, 'legacy name mismatch');
+        requireVisible(detail + 'img[src="/assets/product-' + product + '.webp"]');
+        if (download) {
+          requireVisible(detail + 'a[download][href="/downloads/' + download + '"]');
+        } else if (product === 'workflows') {
+          requireVisible(detail + 'a[href="#/workflows"]');
+        } else {
+          requireVisible(detail + '[data-intent="' + product + '"]');
+        }
       } else {
         const markers = {
           ai: '#bAA[aria-pressed="true"]', 'ai-ranking': '#bAA[aria-pressed="true"]',
@@ -49,8 +61,16 @@
           store: '.store-tabs [href="#/store"][aria-current="page"]',
           labs: '.store-tabs [href="#/labs"][aria-current="page"]',
           track: '#page a[href^="#/news/"]', 'track-lab': '#page h1', changelog: '#page h1',
+          space: '#spaceExport', pb: '#pbForm [name="seconds"]', tools: '#pace-distance',
+          bib: '#bibName', workflows: '#wf-search', 'ai-assistant': '#assistMatches [data-recommend]',
         };
         requireVisible(markers[section]);
+        if (section === 'store') {
+          const links = all('#page a[href^="#/store/"]').filter(visible);
+          const slugs = new Set(links.map(link => link.hash.slice('#/store/'.length)));
+          check(slugs.size === catalogue.length, 'unexpected catalogue size ' + slugs.size);
+          for (const slug of catalogue) check(slugs.has(slug), 'missing catalogue link ' + slug);
+        }
         if (section === 'join') check(one('#ctype')?.value === '加入共创', 'join intent');
         if (section === 'labs') requireVisible('#page [data-lab]');
         if (section === 'field-notes') check(all('.fn-card').length === 15, 'field notes count');
@@ -75,6 +95,7 @@
   const hidden = [];
   const imageName = img => (img.currentSrc || img.src || img.id || '<no src>').slice(0, 160);
   await Promise.all(images.map(async img => {
+    check(!img.hasAttribute('data-fallback'), 'fallback replaced image: ' + imageName(img));
     if (loaded(img)) return;
     let probe = img;
     if (!visible(img) && img.loading === 'lazy' && !img.complete && img.src) {

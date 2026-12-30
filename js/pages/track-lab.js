@@ -109,6 +109,8 @@ const view = `<section class="race-lab" aria-labelledby="race-title">
       <a class="race-back" href="#/track">返回田径频道</a>
       <h1 id="race-title">百米实验室</h1>
       <p>把你的百米成绩，放进苏炳添和博尔特的两场比赛。</p>
+        <div class="race-next"><button class="save-item" type="button" data-save="#/track-lab" data-kind="工具" data-title="百米实验室">收藏</button>
+          <a href="#/pb">和过去的自己跑</a><a href="#/bib">制作号码布</a></div>
     </div>
     <form class="race-form" novalidate>
       <label for="raceTime">我的百米用时</label>

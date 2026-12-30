@@ -1,0 +1,7 @@
+downloads/*.ics -text -diff
+downloads/*.pdf binary
+downloads/*.zip binary
+downloads/*.xlsx binary
+downloads/*.pptx binary
+downloads/*.docx binary
+assets/*.webp binary

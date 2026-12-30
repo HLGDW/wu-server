@@ -1,0 +1,81 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//HLGDW//Track Calendar//ZH
+BEGIN:VEVENT
+UID:Doha-Diamond-League-20270507@hlgdw.pages.dev
+DTSTAMP:20261230T000000Z
+TRANSP:TRANSPARENT
+DTSTART;VALUE=DATE:20270507
+DTEND;VALUE=DATE:20270508
+SUMMARY:钻石联赛多哈站
+LOCATION:多哈，卡塔尔
+DESCRIPTION:赛季揭幕战，关注女子 100 米和男子 200 米。
+URL:https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calen
+ dar/
+END:VEVENT
+BEGIN:VEVENT
+UID:Shanghai-Keqiao-Diamond-League-20270515@hlgdw.pages.dev
+DTSTAMP:20261230T000000Z
+TRANSP:TRANSPARENT
+DTSTART;VALUE=DATE:20270515
+DTEND;VALUE=DATE:20270516
+SUMMARY:钻石联赛上海/柯桥站
+LOCATION:上海/柯桥，中国
+DESCRIPTION:男子 100 米和女子标枪迎来本赛季首场钻石积分
+ 赛。
+URL:https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calen
+ dar/
+END:VEVENT
+BEGIN:VEVENT
+UID:Xiamen-Diamond-League-20270522@hlgdw.pages.dev
+DTSTAMP:20261230T000000Z
+TRANSP:TRANSPARENT
+DTSTART;VALUE=DATE:20270522
+DTEND;VALUE=DATE:20270523
+SUMMARY:钻石联赛厦门站
+LOCATION:厦门，中国
+DESCRIPTION:中国第二站，男子 100 米与女子标枪一周后再赛
+ 。
+URL:https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calen
+ dar/
+END:VEVENT
+BEGIN:VEVENT
+UID:London-Diamond-League-20270717@hlgdw.pages.dev
+DTSTAMP:20261230T000000Z
+TRANSP:TRANSPARENT
+DTSTART;VALUE=DATE:20270717
+DTEND;VALUE=DATE:20270718
+SUMMARY:钻石联赛伦敦站
+LOCATION:伦敦，英国
+DESCRIPTION:男子 100 米、女子 200 米迎来总决赛前的积分收
+ 官战。
+URL:https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calen
+ dar/
+END:VEVENT
+BEGIN:VEVENT
+UID:Diamond-League-Final-Zurich-20270825@hlgdw.pages.dev
+DTSTAMP:20261230T000000Z
+TRANSP:TRANSPARENT
+DTSTART;VALUE=DATE:20270825
+DTEND;VALUE=DATE:20270827
+SUMMARY:钻石联赛总决赛
+LOCATION:苏黎世，瑞士
+DESCRIPTION:两天决出 32 个单项的赛季冠军。
+URL:https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calen
+ dar/
+END:VEVENT
+BEGIN:VEVENT
+UID:World-Athletics-Championships-Beijing-27-20270910@hlgdw.pages.dev
+DTSTAMP:20261230T000000Z
+TRANSP:TRANSPARENT
+DTSTART;VALUE=DATE:20270910
+DTEND;VALUE=DATE:20270920
+SUMMARY:世界田径锦标赛
+LOCATION:北京鸟巢，中国
+DESCRIPTION:男子、女子百米决赛分别安排在 9 月 11 日和 12 
+ 日晚。
+URL:https://www.worldathletics.org/en/competitions/world-athletics-champion
+ ships/world-athletics-championships-beijing-2027-7216591/news/wch-beijing-
+ 27-timetable
+END:VEVENT
+END:VCALENDAR

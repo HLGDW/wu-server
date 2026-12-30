@@ -1,7 +1,7 @@
 // The accent follows the edge of the photograph. Pause when the hero leaves the viewport.
 const colors = ['#ff2e4d','#ff7a1a','#ffb300','#00b8a9','#1e90ff'];
 const allowed = matchMedia('(min-width: 1025px) and (prefers-reduced-motion: no-preference)');
-let active = false, visible = false, canvas, frame, last = 0, target;
+let active = false, visible = false, playing = false, canvas, frame, last = 0, target;
 
 function draw(now) {
   frame = requestAnimationFrame(draw);
@@ -29,7 +29,11 @@ function draw(now) {
 
 function schedule() {
   cancelAnimationFrame(frame);
-  if (active && visible && allowed.matches && !document.hidden) frame = requestAnimationFrame(draw);
+  if (active && visible && playing && allowed.matches && !document.hidden) {
+    frame = requestAnimationFrame(draw);
+  } else {
+    release();
+  }
 }
 export function setMotionActive(value) {
   active = value;
@@ -46,6 +50,13 @@ export function initMotion(main) {
   canvas.id = 'ribbonMotion';
   canvas.setAttribute('aria-hidden','true');
   hero.append(canvas);
+  // 和照片共用暂停状态。手动暂停、导航开合或离开首页都会停止绘制。
+  const trackPlayback = () => {
+    playing = hero.classList.contains('playing');
+    schedule();
+  };
+  new MutationObserver(trackPlayback).observe(hero, { attributeFilter: ['class'] });
+  trackPlayback();
   new ResizeObserver(() => {
     canvas.width = Math.min(1920, hero.clientWidth);
     canvas.height = Math.min(1200, hero.clientHeight);

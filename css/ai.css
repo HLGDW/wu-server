@@ -318,3 +318,76 @@
   .ai-lab .ai-score { font-size: .92rem; }
   .ai-notes .fn-score meter { width: 34px; }
 }
+
+/* 名次变化与按榜分开的本机记录。 */
+.ai-lab .ai-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 18px;
+  margin-block: -8px 8px;
+  font-size: .84rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.ai-context a, .ai-saved-models a { color: var(--sky); }
+.ai-lab :is(.ai-context, .ai-saved-models) summary {
+  padding-block: 11px;
+  color: var(--secondary);
+  cursor: pointer;
+}
+.ai-lab .ai-context details p { max-width: 44rem; margin-bottom: 8px; }
+.ai-lab .ai-saved-models {
+  margin-top: 18px;
+  border-block: 1px solid var(--line);
+}
+.ai-lab .ai-saved-models ul { margin-block: 10px; padding: 0; }
+.ai-lab .ai-saved-models li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px 16px;
+  font-size: .93rem;
+  border-top: 1px solid var(--line);
+}
+.ai-lab .ai-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: 10px;
+}
+.ai-lab .ai-follow [data-copy-model] { color: var(--sky); min-height: 44px; }
+.ai-lab .rank-history { margin-top: 14px; font-size: .83rem; }
+.ai-lab .rank-history ol {
+  padding: 0;
+  list-style: none;
+  margin-top: 6px;
+  max-width: 25rem;
+}
+.ai-lab .rank-history li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: 8px;
+}
+.ai-lab .rank-history meter {
+  appearance: none;
+  height: 5px;
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 0;
+}
+.rank-history meter::-webkit-meter-bar { border: 0; background: var(--surface); }
+.rank-history meter::-webkit-meter-optimum-value { background: var(--sky); }
+.rank-history meter::-moz-meter-bar { background: var(--sky); }
+.ai-lab .rank-off { color: var(--muted); grid-column: 2/-1; }
+@media (max-width: 680px) {
+  .ai-lab .ai-head nav { gap: 0 14px; margin-top: 12px; font-size: .875rem; }
+  .ai-lab .ai-head nav .btn { font-size: inherit; padding: 8px 12px; }
+  .ai-lab .ai-context { margin-top: 2px; }
+  .ai-lab .ai-saved-models li { grid-template-columns: 1fr 1fr; padding-block: 8px; font-size: .82rem; }
+  .ai-lab .ai-saved-models li > :first-child { grid-column: 1/-1; }
+  .ai-lab .ai-row:has(details[open]) .ai-toggle { align-self: start; margin-top: 15px; }
+}

@@ -1,3 +1,4 @@
+import { initLibrary, remember } from './library.js';
 import { initNav, setDrawer, updateNav } from './nav.js';
 import { initHome, setHomeActive } from './home.js';
 import { initFooter } from './profile.js';
@@ -9,6 +10,12 @@ import { resolveArticle } from './content.js';
 import { initMotion, setMotionActive } from './motion.js';
 
 const routes = new Map([
+  ['ai-assistant', () => import('./pages/ai-assistant.js')],
+  ['tools', () => import('./pages/tools.js')],
+  ['pb', () => import('./pages/pb.js')],
+  ['bib', () => import('./pages/bib.js')],
+  ['space', () => import('./pages/space.js')],
+  ['workflows', () => import('./pages/workflows.js')],
   ['ai', () => import('./pages/ai.js')],
   ['track', () => import('./pages/track.js')],
   ['track-lab', () => import('./pages/track-lab.js')],
@@ -21,6 +28,13 @@ const routes = new Map([
 ]);
 const landing = new Map([['story','home'], ['join','contact'], ['discuss','weekly'], ['poll','weekly'], ['labs','store']]);
 const anchors = new Map([['story','.matrix'],['discuss','#discuss'],['poll','#pollBox']]);
+// A public share page has its own social metadata. Normalise the address once
+// so subsequent history, relative links and hash routing stay at the site root.
+const entry = document.body.dataset.entry;
+if (entry) {
+  history.replaceState(history.state, '', '/' + (location.hash || entry));
+  document.title = 'HLGDW 个人工作室 — 田径 × AI';
+}
 const root = document.documentElement;
 const home = document.querySelector('main');
 const defaultTitle = document.title;
@@ -126,7 +140,7 @@ async function render() {
     view.dataset.route = type;
     view.innerHTML = '<div role="status" class="skeleton"><span class="sr-only">正在读取…</span></div>';
     if (!routes.has(type)) {
-      view.innerHTML = '<div class="error-state"><h1>未找到此页</h1><a class="btn ghost" href="#/home">回到首页</a></div>';
+      view.innerHTML = '<section class="error-state lost"><p>404</p><h1>跑错赛道了</h1><p>这个地址找不到内容。回首页看看，或到工具箱重新起跑。</p><div><a class="btn primary" href="#/home">回到首页</a> <a class="btn ghost" href="#/tools">田径工具箱</a></div></section>';
     } else {
       try {
         const module = await routes.get(type)();
@@ -141,7 +155,11 @@ async function render() {
     }
     if (signal.aborted || previous !== url) return;
     const heading = view.querySelector('h1');
-    if (heading) document.title = heading.textContent.trim() + ' · HLGDW';
+    if (heading) {
+      const title = heading.textContent.trim();
+      document.title = title + ' · HLGDW';
+      if (routes.has(type) && !view.querySelector('.error-state')) remember(url, title);
+    }
   }
   const anchor = anchors.get(key);
   if (anchor) document.querySelector(anchor)?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -149,6 +167,7 @@ async function render() {
 }
 
 history.scrollRestoration = 'manual';
+initLibrary();
 initNav();
 initFooter();
 initPalette();
@@ -182,3 +201,30 @@ document.addEventListener('error', event => {
   img.src = '/og.jpg';
 }, true);
 render();
+
+const offlineNote = document.querySelector('.offline-note');
+const setOnline = () => { offlineNote.hidden = navigator.onLine; };
+addEventListener('online', setOnline);
+addEventListener('offline', setOnline);
+setOnline();
+document.addEventListener('load', event => {
+  const image = event.target;
+  if (image instanceof HTMLImageElement && image.loading === 'lazy' && image.closest('#page') && !reducedMotion()) {
+    image.classList.add('photo-ready');
+  }
+}, true);
+// Populate the shell after the first visit. Use only public resources that the
+// browser already requested; never put API responses or private state in a cache.
+if (window.isSecureContext && 'serviceWorker' in navigator) {
+  addEventListener('load', async () => {
+    try {
+      const first = !navigator.serviceWorker.controller;
+      await navigator.serviceWorker.register('/offline.js', { updateViaCache: 'none' });
+      if (first) {
+        const registration = await navigator.serviceWorker.ready;
+        const urls = performance.getEntriesByType('resource').map(entry => entry.name);
+        registration.active?.postMessage({ type: 'visited', urls: [location.origin + '/', ...urls] });
+      }
+    } catch { /* Browser policy may disable service workers. */ }
+  }, { once: true });
+}

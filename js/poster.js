@@ -206,7 +206,7 @@ function compose(data, logo, qrcode, url) {
     text(ctx, data.title, LEFT, 365);
     if (data.race) {
       summary = raceResult(ctx, data.race, data.lead, url);
-      action = '扫码体验百米实验室';
+      action = data.action || '扫码体验百米实验室';
     } else if (data.top5) {
       const models = data.top5.slice(0, 5);
       ranking(ctx, models);

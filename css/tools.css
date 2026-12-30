@@ -1,0 +1,112 @@
+.tools-page { max-width: 1112px; margin-inline: auto; }
+.tools-page > header, .tools-input header, .tools-result dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.tools-page > header a, .tools-more a, .tools-meet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: .95rem;
+}
+.tools-nav, .tools-more {
+  display: flex;
+  gap: 8px clamp(20px, 3vw, 40px);
+  align-items: center;
+  flex-wrap: wrap;
+  margin-block: clamp(22px, 3vw, 38px);
+}
+.tools-nav { border-bottom: 1px solid var(--line); }
+.tools-nav a {
+  display: grid;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tools-nav a[aria-current] { color: var(--text); border-color: var(--accent); }
+.tools-board {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  background: var(--card);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.tools-input, .tools-result {
+  min-width: 0;
+  padding: clamp(24px, 3.25vw, 48px);
+}
+.tools-input { display: grid; align-content: start; gap: 18px; }
+.tools-input h2 { font-size: clamp(1.28rem, 2.1vw, 1.7rem); }
+.tools-input label { display: block; color: #ceced4; font-size: .875rem; min-width: 0; }
+.tools-input :is(select, input) {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.0625rem;
+  color: var(--text);
+}
+.tools-input p { font-size: .87rem; color: var(--muted); }
+.tools-result {
+  background: linear-gradient(to bottom, rgba(10,10,10,.68), var(--surface) 230px), url("/track-start.jpg") 50% top / 100% auto no-repeat var(--surface);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  line-height: 1.5;
+  padding-top: clamp(48px, 7vw, 96px);
+}
+.tools-result strong {
+  display: inline-block;
+  max-width: 100%;
+  font: 730 clamp(2.75rem, 5.2vw, 4.6rem)/1.12 Arial, sans-serif;
+  letter-spacing: -.045em;
+  color: var(--accent);
+  margin-block: 12px;
+}
+.tools-result small { font-size: 1.1rem; display: inline-block; }
+.tools-result dl, .tools-result table { margin-top: 22px; }
+.tools-result dl > div { border-top: 1px solid var(--line); padding-block: 14px; }
+.tools-result dt, .tools-result th { font-weight: 500; color: #c0c0c6; }
+.tools-result dd { font-size: 1.15rem; font-weight: 600; }
+.tools-result table { width: 100%; border-collapse: collapse; text-align: right; }
+.tools-result tr { border-bottom: 1px solid var(--line); }
+.tools-result :is(td, th) { padding-block: 10px; }
+.tools-result th:first-child { text-align: left; }
+.tools-result.is-error { color: #ffbd74; }
+#calendar-result strong { font-size: clamp(1.65rem, 3.8vw, 3.1rem); }
+.tools-legs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 20px; }
+.tools-presets, .tools-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tools-presets button {
+  min-height: 44px;
+  min-width: 55px;
+  border-radius: 8px;
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  font-size: .9rem;
+}
+.tools-actions > button { flex: 1; }
+.tools-meet-link { color: var(--text); margin-top: 12px; }
+@media (hover: hover) {
+  .tools-page a:hover, .tools-presets button:not(:disabled):hover { color: var(--accent); }
+}
+@media (max-width: 820px) {
+  .tools-board { grid-template-columns: minmax(0,1fr); }
+  .tools-result { padding-top: 30px; }
+  .tools-nav, .tools-more { gap: 0 16px; justify-content: space-between; }
+}
+@media (max-width: 640px) {
+  .tools-page h1 { font-size: clamp(1.8rem, 7.7vw, 2.25rem); }
+  .tools-page > header a { font-size: .875rem; }
+  .tools-nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .tools-nav a { text-align: center; min-height: 46px; font-size: .91rem; }
+  .tools-input, .tools-result { padding: 20px; }
+  .tools-input { gap: 12px; }
+  .tools-more { display: grid; grid-template-columns: 1fr 1fr; }
+  .tools-result strong { font-size: clamp(2rem, 10vw, 3.25rem); }
+  .tools-result dd { font-size: 1rem; }
+  .tools-result table { font-size: .875rem; }
+}

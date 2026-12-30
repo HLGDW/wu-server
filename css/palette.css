@@ -17,9 +17,9 @@
 #palette .palette-box {
   display: grid;
   grid-template-columns: 55% 45%;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   width: min(52rem, 100%);
-  height: min(35rem, 100%);
+  height: min(39rem, 100%);
   min-height: 0;
   background: var(--card);
   border: 1px solid rgba(255,255,255,.18);
@@ -48,6 +48,7 @@
 #palette .palette-bar:focus-within { border-bottom-color: rgba(255,179,0,.75); }
 #paletteInput {
   flex: 1;
+  min-width: 0;
   padding: 18px 0;
   background: transparent;
   border: 0;
@@ -64,6 +65,54 @@
 }
 #palette .palette-close:is(:hover, :focus-visible) { color: var(--text); }
 #palette .palette-close:focus-visible { outline-offset: -2px; }
+#palette .palette-controls {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+#palette :is(.palette-filters,.palette-history) {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  padding-inline: 14px;
+  scroll-padding-inline: 14px;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  color: var(--muted);
+}
+#palette .palette-controls button {
+  flex: none;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 11px;
+  color: inherit;
+  font-size: .875rem;
+}
+#palette .palette-controls button:is(:hover,:focus-visible) { color: var(--text); }
+#palette .palette-controls button:focus-visible { outline-offset: -3px; }
+#palette button[aria-pressed=true] {
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--accent);
+}
+#palette .palette-history {
+  background: rgb(255 255 255 / 3%);
+  font-size: .8rem;
+  padding-left: 24px;
+}
+#palette .palette-history button {
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: .8125rem;
+  color: var(--text);
+}
+#palette .palette-history [data-clear] {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#palette mark { background: transparent; color: var(--accent); }
 #paletteList, #palette .palette-preview {
   min-height: 0;
   overflow-y: auto;
@@ -150,14 +199,20 @@
   }
   #palette .palette-box {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     height: min(42rem, 100%);
     border-radius: 15px;
   }
   #palette .palette-bar { padding-inline: 16px 6px; gap: 6px; }
+  #palette .palette-filters {
+    padding-inline: 6px 20px;
+    mask-image: linear-gradient(to left, transparent, black 20px);
+  }
+  #palette .palette-history { padding-inline: 16px; }
+  #palette .palette-controls button { padding-inline: 9px; }
   #paletteInput { padding: 14px 0; }
   #palette .palette-preview {
-    grid-row: 2;
+    grid-row: 3;
     padding: 12px 16px;
     border-left: none;
     border-bottom: 1px solid var(--line);
@@ -172,7 +227,7 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  #paletteList { grid-row: 3; padding-inline: 6px; }
+  #paletteList { grid-row: 4; padding-inline: 6px; }
   #paletteList .p-item { padding-inline: 10px; }
   #paletteList h5 { margin: 12px 10px 4px; }
   #palette .palette-footer { padding-inline: 16px; min-height: 34px; }
@@ -183,7 +238,8 @@
   #palette .palette-preview { padding-block: 8px; }
   #palette .palette-preview p { -webkit-line-clamp: 1; }
 }
-@container palette (height < 215px) {
+@container palette (height < 275px) {
+  #palette .palette-history { display: none; }
   #palette .palette-preview { display: none; }
   #paletteList { grid-column: 1 / -1; }
 }

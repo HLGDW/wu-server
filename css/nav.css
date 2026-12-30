@@ -11,7 +11,7 @@
   padding-inline: clamp(20px, 4vw, 48px);
   color: var(--text);
   background: linear-gradient(to bottom, rgb(5 5 5 / 68%), transparent);
-  transition: background-color 240ms var(--ease), box-shadow 240ms var(--ease);
+  transition: background-color 240ms var(--ease), box-shadow 240ms var(--ease), backdrop-filter 240ms var(--ease);
 }
 
 #gnav.solid {
@@ -116,9 +116,9 @@
 #gnav button:hover { background-color: rgb(255 255 255 / 14%); }
 
 #gnav #gK {
-  min-width: 48px;
-  height: 32px;
-  font-size: 14px;
+  min-width: 56px;
+  height: 34px;
+  font-size: 13px;
   letter-spacing: .06em;
 }
 
@@ -149,6 +149,54 @@
   outline-offset: 3px;
 }
 
+#gnav .nav-tools { position: relative; }
+#gnav #gTools {
+  min-height: 44px;
+  gap: 8px;
+  padding-inline: 4px;
+  font-size: .875rem;
+  background: transparent;
+  border: 0;
+}
+#gnav #gTools::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+  transition: transform 160ms var(--ease);
+}
+#gnav #gTools[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+#gnav #gToolList {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -12px;
+  width: 199px;
+  max-height: calc(100dvh - 78px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 7px;
+  box-shadow: 0 14px 32px rgb(0 0 0 / 38%);
+}
+#gnav #gToolList a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  font-size: .9rem;
+}
+#gnav #gToolList a:hover { background: rgb(255 255 255 / 7%); }
+#gnav #gToolList a.on { color: var(--accent); }
+#gnav #gToolList a:focus-visible { outline-offset: -2px; }
+@media (min-width: 1025px) and (max-width: 1199px) {
+  #gnav .right .nav-status { display: none; }
+  #gnav nav { gap: 20px; }
+}
 @media (max-width: 1024px) {
   #gnav {
     display: flex;
@@ -197,12 +245,33 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  #drawer a {
-    display: block;
-    padding: 14px 4px;
+  #drawer :is(.drawer-main, .drawer-group) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 16px;
+    padding-block: 8px 18px;
     border-bottom: 1px solid var(--line);
-    font-size: 17px;
   }
+  #drawer .drawer-group h2 {
+    grid-column: 1 / -1;
+    margin: 12px 4px 6px;
+    color: var(--muted);
+    font-size: .8125rem;
+    font-weight: 500;
+  }
+  #drawer a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 6px 4px;
+    font-size: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+  #drawer .drawer-main a { font-size: 18px; font-weight: 600; }
+  #drawer .drawer-main [data-extra] { grid-column: 1 / -1; color: var(--muted); font-size: 16px; }
+  #drawer .drawer-main [data-extra].on { color: var(--accent); }
   #drawer a.on { color: var(--accent); }
   #drawer .nav-status { margin: 22px 4px 0; }
   #topBtn {

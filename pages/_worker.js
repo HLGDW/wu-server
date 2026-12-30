@@ -45,10 +45,14 @@ const POST_WINDOW_MS = 600_000
 const POST_LIMIT = 5
 const encoder = new TextEncoder()
 
-async function clientHash(request) {
+async function clientHash(request, scope = "") {
   // The edge supplies this header. Never take an IP from the submitted JSON.
   const ip = request.headers.get("CF-Connecting-IP") || "unknown"
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(ip))
+  return sha256(scope ? scope + "/" + ip : ip)
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value))
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")
 }
 
@@ -67,15 +71,8 @@ async function discussions(request, env, body, fail) {
   const writes = []
   let reaction = false
   if (request.method === "POST") {
-    let data
-    try {
-      data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body))
-    } catch {
-      return fail(400, "请求内容无效。")
-    }
-    if (!data || typeof data !== "object" || Array.isArray(data) || data.website || data.honeypot) {
-      return fail(400, "请求内容无效。")
-    }
+    const data = readData(body)
+    if (!data) return fail(400, "请求内容无效。")
 
     if (data.like) {
       reaction = true
@@ -143,8 +140,140 @@ async function discussions(request, env, body, fail) {
   })
 }
 
+// Match js/pages/weekly.js. A stale form must not vote in a different issue.
+const POLL = "issue2"
+const CATEGORIES = new Set(["意见反馈", "加入我们", "技术交流", "项目合作", "其他",
+  "选题建议", "工具投稿", "加入共创", "商业合作"])
+
+function readData(body) {
+  try {
+    const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body))
+    return data && typeof data === "object" && !Array.isArray(data) &&
+      !data.website && !data.honeypot ? data : null
+  } catch {
+    return null
+  }
+}
+
+function reply(request, data, status = 200) {
+  return new Response(request.method === "HEAD" ? null : JSON.stringify(data), {
+    status, headers: JSON_HEADERS,
+  })
+}
+
+async function poll(request, db, body, fail) {
+  const writes = []
+  if (request.method === "POST") {
+    const data = readData(body)
+    if (!data) return fail(400, "请求内容无效。")
+    const choice = "choice" in data ? data.choice : data.option
+    if (!Number.isInteger(choice) || choice < 0 || choice > 2) {
+      return fail(400, "请选择有效的投票选项。")
+    }
+    if ("poll" in data && data.poll !== POLL) return fail(409, "投票已更新，请刷新后再投。")
+
+    const now = Date.now()
+    const hash = await clientHash(request, "poll/" + POLL)
+    const nonce = crypto.randomUUID()
+    // Only the writer that acquired this receipt can increment the aggregate.
+    // Both operations and the snapshot are in one D1 transaction.
+    writes.push(
+      db.prepare("DELETE FROM poll_rate WHERE posted_at <= ?").bind(now - POST_WINDOW_MS),
+      db.prepare(`INSERT INTO poll_rate(issue, ip_hash, nonce, posted_at)
+        VALUES (?, ?, ?, ?) ON CONFLICT(issue, ip_hash) DO NOTHING`).bind(POLL, hash, nonce, now),
+      db.prepare(`INSERT INTO poll_counts(issue, choice, votes)
+        SELECT issue, ?, 1 FROM poll_rate WHERE issue = ? AND ip_hash = ? AND nonce = ?
+        ON CONFLICT(issue, choice) DO UPDATE SET votes = votes + 1`).bind(choice, POLL, hash, nonce),
+    )
+  }
+  const results = await db.batch([
+    ...writes,
+    db.prepare("SELECT choice, votes FROM poll_counts WHERE issue = ?").bind(POLL),
+  ])
+  if (writes.length && !results[writes.length - 1].meta.changes) {
+    return fail(429, "当前网络近 10 分钟内已投票，请稍后再试。")
+  }
+  const counts = [0, 0, 0, 0]
+  for (const { choice, votes } of results[writes.length].results) counts[choice] = votes
+  return reply(request, { ok: true, counts })
+}
+
+// Use the same mail relay as server.py. No second call to Render, redirects,
+// logging of personal fields or retries. Acceptance only confirms D1 storage.
+async function notifyOwner({ name, email, category, message, at }) {
+  try {
+    const response = await fetch("https://formsubmit.co/ajax/2899265225@qq.com", {
+      method: "POST", redirect: "manual", credentials: "omit", signal: AbortSignal.timeout(15000),
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name, email, _subject: "HLGDW 网站新留言 · " + category + " · " + name,
+        类型: category, 留言: message, 时间: at, _template: "table",
+      }),
+    })
+    await response.body?.cancel()
+  } catch {
+    // A relay failure cannot invalidate a committed message.
+  }
+}
+
+async function contact(request, env, ctx, body, fail) {
+  const data = readData(body)
+  if (!data) return fail(400, "请求内容无效。")
+  const field = value => typeof value === "string" ? value.trim() : ""
+  const name = field(data.name)
+  const email = field("email" in data ? data.email : data.contact)
+  const message = field(data.message)
+  let category = field(data.category)
+  if (category === "合作") category = "项目合作"
+  if (!CATEGORIES.has(category)) category = "其他"
+  if (!name || [...name].length > 40 || /[\u0000-\u001f\u007f\u2028\u2029]/.test(name)) {
+    return fail(400, "请填写 1 到 40 字的称呼。")
+  }
+  if ([...email].length > 80 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
+      /[\u0000-\u001f\u007f]/.test(email)) return fail(400, "请填写有效的邮箱。")
+  if (!message || [...message].length > 2000 || message.includes("\u0000")) {
+    return fail(400, "请填写 1 到 2000 字的留言。")
+  }
+
+  const db = env.HLGDW_DB
+  const now = Date.now()
+  const at = new Date(now).toISOString().slice(0, 19).replace("T", " ") + " UTC"
+  const ip = await clientHash(request, "contact")
+  const fingerprint = await sha256(JSON.stringify([ip, name, email, category, message]))
+  const receipt = crypto.randomUUID()
+  const [, saved, , response] = await db.batch([
+    db.prepare("DELETE FROM contact_rate WHERE posted_at <= ?").bind(now - POST_WINDOW_MS),
+    db.prepare(`INSERT INTO contacts (name, email, category, message, at, receipt)
+      SELECT ?, ?, ?, ?, ?, ?
+      WHERE (SELECT count(*) FROM contact_rate WHERE ip_hash = ?) < ?
+      AND NOT EXISTS (SELECT 1 FROM contact_rate WHERE fingerprint = ?)`)
+      .bind(name, email, category, message, at, receipt, ip, POST_LIMIT, fingerprint),
+    db.prepare(`INSERT INTO contact_rate(fingerprint, ip_hash, posted_at, contact_id)
+      SELECT ?, ?, ?, id FROM contacts WHERE receipt = ?`).bind(fingerprint, ip, now, receipt),
+    db.prepare(`SELECT contact_id AS id, (SELECT count(*) FROM contacts) AS total
+      FROM contact_rate WHERE fingerprint = ?`).bind(fingerprint),
+  ])
+  const record = response.results[0]
+  if (!record) return fail(429, "提交太频繁，请稍后再试。")
+  if (saved.meta.changes && ctx?.waitUntil && env.DISABLE_CONTACT_EMAIL !== "1") {
+    ctx.waitUntil(notifyOwner({ name, email, category, message, at }))
+  }
+  return reply(request, { ok: true, id: record.id, total: record.total }, 201)
+}
+
+async function serviceStatus(request, db, upstream, fail) {
+  try {
+    const [result] = await db.batch([db.prepare("SELECT count(*) AS total FROM contacts")])
+    if (request.method === "HEAD") return reply(request, null)
+    const status = await upstream.json()
+    return reply(request, { ...status, messages_received: result.results[0].total })
+  } catch {
+    return fail(500, "留言统计暂时无法读取。")
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request)
     const { method } = request
@@ -171,6 +300,20 @@ export default {
 
     // An unbound deployment keeps the Render API. Never split writes between
     // databases if D1 is temporarily unavailable on a bound deployment.
+    if (pathname === "/api/poll" && env.HLGDW_DB) {
+      try {
+        return await poll(request, env.HLGDW_DB, body, fail)
+      } catch {
+        return fail(500, method === "POST" ? "投票未保存，请稍后再试。" : "票数暂时无法读取。")
+      }
+    }
+    if ((pathname === "/api/contact" || pathname === "/api/message") && env.HLGDW_DB) {
+      try {
+        return await contact(request, env, ctx, body, fail)
+      } catch {
+        return fail(500, "未收到留言回执，请改用邮箱联系。")
+      }
+    }
     if (pathname === "/api/discussions" && env.HLGDW_DB) {
       try {
         return await discussions(request, env, body, fail)
@@ -187,6 +330,9 @@ export default {
       if ((response.status >= 300 && response.status < 400) ||
           !/^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") || "")) {
         return fail(502, "服务暂时不可用，请稍后重试。")
+      }
+      if (pathname === "/api/status" && env.HLGDW_DB && response.ok) {
+        return serviceStatus(request, env.HLGDW_DB, response, fail)
       }
       return new Response(head ? null : response.body, { status: response.status, headers: JSON_HEADERS })
     } catch {

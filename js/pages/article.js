@@ -1,8 +1,9 @@
 import { ARTICLES, NEWS, newsHref } from '../content.js';
-import { activeLayer, copyText, esc, navigateTo, reducedMotion, syncLayers } from '../utils.js';
+import { publicLink, activeLayer, copyText, esc, navigateTo, reducedMotion, syncLayers, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
 import { mountPoll } from './weekly.js';
 import { openContact } from './contact.js';
+import { readState, recordReading, remember } from '../library.js';
 
 const $ = id => document.getElementById(id);
 const weeklyKeys = Object.keys(ARTICLES);
@@ -29,8 +30,11 @@ const promptExample = '目标：做 10 页田径主题 PPT，给社团招新用�
 
 let current = null;
 let opener = null;
+let openerGroup = null;
 let dialog;
 let pointerSelection = '';
+let resumeTimer;
+let done = false;
 
 function adjacent(offset) {
   const { index, isNews } = current;
@@ -96,7 +100,11 @@ function renderBody() {
     <aside class="article-rail" aria-label="文章工具">
       ${headings.length ? `<nav aria-label="本文目录">${headings.map((title, n) =>
         `<button type="button" data-section="${n}">${esc(title)}</button>`).join('')}</nav>` : ''}
-      <button id="articlePoster" type="button" class="btn ghost">生成分享图</button>
+      <div class="reader-actions">
+        <button type="button" class="save-item" data-save="${esc(current.href)}" data-kind="文章" data-title="${esc(article.title)}">收藏</button>
+        <button type="button" id="articleReadToggle" data-read-toggle>标为已读</button>
+        <button id="articlePoster" type="button" class="btn ghost">生成分享图</button>
+      </div>
     </aside>
     <div class="article-column">
       <article aria-labelledby="dTitle" class="article-copy">${paragraphs}${storyExtras()}</article>
@@ -106,6 +114,7 @@ function renderBody() {
             ? '《时代》杂志 · HLGDW 整理' : 'HLGDW 工作室'}</span>
         <a class="cta-article" href="#/contact">聊聊这篇内容 ↗</a>
       </div>
+      <div class="reader-end"><button type="button" data-read-toggle>标为已读</button><a href="#/space">我的空间 ↗</a></div>
       ${isNews ? '' : '<div class="article-poll"></div>'}
       <nav class="prevnext" aria-label="继续阅读">${links.join('')}</nav>
     </div>`;
@@ -151,6 +160,49 @@ function updateProgress() {
   $('progress').setAttribute('aria-valuenow', Math.round(value));
 }
 
+function showReadState() {
+  for (const button of dialog.querySelectorAll('[data-read-toggle]')) {
+    button.textContent = done ? '已读' : '标为已读';
+    button.title = done ? '标记为未读' : '标记为已读';
+    button.setAttribute('aria-pressed', String(done));
+  }
+}
+
+function savePosition(force = false) {
+  clearTimeout(resumeTimer);
+  if (!current || (!force && done)) return;
+  const { article, href } = current;
+  const max = dialog.scrollHeight - dialog.clientHeight;
+  const pixel = Math.max(0, Math.round(dialog.scrollTop));
+  const percent = max > 0 ? Math.max(0, Math.min(100, Math.round(pixel / max * 100))) : 0;
+  // 跨屏幕宽度时以正文段落为锚点。投票区异步展开时，正文坐标不受影响。
+  const blocks = dialog.querySelectorAll('.article-copy > *');
+  const baseline = dialog.querySelector('.detail-top').getBoundingClientRect().bottom + 12;
+  const anchor = Array.from(blocks).findLastIndex(node => node.getBoundingClientRect().top <= baseline);
+  const offset = anchor < 0 ? 0 : Math.round(baseline - blocks[anchor].getBoundingClientRect().top);
+  const ok = recordReading({ href, title: article.title, done, percent: done ? 100 : percent,
+    pixel, width: dialog.clientWidth, anchor, offset });
+  if (!ok && force) {
+    done = !done;
+    toast('无法保存已读状态，请检查浏览器存储权限。');
+  }
+}
+
+function restorePosition(state) {
+  done = Boolean(state?.done);
+  showReadState();
+  dialog.scrollTop = 0;
+  if (!state || done || !state.pixel) return;
+  if (dialog.clientWidth === state.width) {
+    dialog.scrollTop = state.pixel;
+    return;
+  }
+  const block = dialog.querySelectorAll('.article-copy > *')[state.anchor];
+  const top = dialog.querySelector('.detail-top').getBoundingClientRect().bottom + 12;
+  dialog.scrollTop = block ? block.getBoundingClientRect().top - top + state.offset
+    : state.percent / 100 * (dialog.scrollHeight - dialog.clientHeight);
+}
+
 function selectedText() {
   const selection = document.getSelection();
   if (!selection?.rangeCount || selection.isCollapsed) return '';
@@ -160,7 +212,7 @@ function selectedText() {
 }
 
 function shareURL() {
-  return new URL(current.href, location.origin + location.pathname).href;
+  return publicLink(current.href);
 }
 
 function copyQuote(event) {
@@ -175,7 +227,11 @@ function handleAction(event) {
   const target = event.target.closest('button, a');
   if (!target) return;
   const { article, href } = current;
-  if (target.id === 'articlePoster') {
+  if (target.hasAttribute('data-read-toggle')) {
+    done = !done;
+    savePosition(true);
+    showReadState();
+  } else if (target.id === 'articlePoster') {
     makePoster({ tag: article.tag, date: articleDate(article), title: article.title,
       lead: article.intro, url: `https://hlgdw.pages.dev/${href}` });
   } else if (target.matches('.cta-article') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -240,7 +296,15 @@ export function initArticle() {
   quote.addEventListener('click', copyQuote);
   $('dBody').addEventListener('click', handleAction);
   document.addEventListener('keydown', handleKeys);
-  dialog.addEventListener('scroll', updateProgress, { passive: true });
+  dialog.addEventListener('scroll', () => {
+    updateProgress();
+    clearTimeout(resumeTimer);
+    if (current && !done) resumeTimer = setTimeout(savePosition, 240);
+  }, { passive: true });
+  window.addEventListener('pagehide', () => savePosition());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) savePosition();
+  });
   if (typeof ResizeObserver !== 'undefined') {
     const observer = new ResizeObserver(updateProgress);
     observer.observe(dialog.querySelector('.detail-inner'));
@@ -251,7 +315,11 @@ export function initArticle() {
 export function openDetail(resolved) {
   initArticle();
   if (!dialog || !resolved) return;
-  if (!current) opener = document.activeElement;
+  savePosition();
+  if (!current) {
+    opener = document.activeElement;
+    openerGroup = opener?.closest('#spaceSaved, #spaceResume, #spaceRecent');
+  }
   pointerSelection = '';
   current = resolved;
   document.title = `${resolved.article.title} · HLGDW`;
@@ -260,14 +328,16 @@ export function openDetail(resolved) {
   dialog.hidden = false;
   $('progress').hidden = false;
   dialog.classList.add('open');
-  dialog.scrollTop = 0;
   syncLayers();
+  restorePosition(readState(resolved.href));
+  remember(resolved.href, resolved.article.title);
   $('dBack').focus({ preventScroll: true });
   updateProgress();
 }
 
 export function closeDetail() {
   if (!current) return;
+  savePosition();
   current = null;
   pointerSelection = '';
   dialog.classList.remove('open');
@@ -277,8 +347,14 @@ export function closeDetail() {
   $('dFigure').hidden = true;
   updateProgress();
   syncLayers();
+  // 在阅读期间，收藏夹与继续阅读会刷新并替换链接。
+  if (!opener?.isConnected && openerGroup?.isConnected) {
+    opener = Array.from(openerGroup.querySelectorAll('a[href]')).find(link => link.hash === opener?.hash)
+      || openerGroup.querySelector('a[href]') || $('spaceShelf');
+  }
   if (opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true });
   opener = null;
+  openerGroup = null;
 }
 
 export function returnFromArticle() {

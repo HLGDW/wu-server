@@ -1,9 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://hlgdw.pages.dev/</loc>
-  </url>
-  <url>
-    <loc>https://hlgdw.pages.dev/rss</loc>
-  </url>
+  <url><loc>https://hlgdw.pages.dev/</loc></url>
+  <url><loc>https://hlgdw.pages.dev/rss</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/news-su-bingtian-tokyo-983</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/news-seville-thompson</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/news-boonson-990</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/news-chen-yujie-1106</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/news-yan-ziyi-7174</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/weekly-w1</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/weekly-w2</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/weekly-w3</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-slides</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-training</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-wallpaper-2</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-mat</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-calendar</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-posters</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-scores</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-workflows</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-lab-notes</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-cap</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-towel</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-bottle</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-handbook</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-wallpaper</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-tee</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/store-badge</loc></url>
 </urlset>

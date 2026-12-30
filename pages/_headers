@@ -30,3 +30,26 @@
 
 /og.jpg
   Cache-Control: public, max-age=0, must-revalidate
+
+/assets/detail-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/preview-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/hero-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/bib-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/downloads/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  Content-Disposition: attachment
+
+/share/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/offline.js
+  Cache-Control: no-cache

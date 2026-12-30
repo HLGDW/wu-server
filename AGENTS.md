@@ -6,3 +6,5 @@
 - 没有专项授权时，禁止改 `data/*.json`、`.github/workflows/`、`rss.xml`、`rss.html`、`rss-style.xsl`、账号与二维码。后端仅允许在 `server.py` 的 `STATIC_FILES` 逐项登记公开文件。JS 用 text/javascript，CSS 用 text/css，统一 UTF-8。同步检查 `scripts/build-pages.py` 和 `pages/_headers`，包括嵌套模块。
 - 不可信内容使用 textContent 或转义，限制 URL。请求设超时，写入不自动重放。密钥、运行时 JSON、测试数据和烟测报告不能进仓库或发布包。预览与正式站共用后端，写入测试只在隔离环境运行。
 - 提交前执行 README 的 Python、Node 和四视口 Chrome 检查，核对 RSS、静态 MIME、深链强刷、图片、单页脚、横向溢出、控制台和 `git diff --check`、`git diff -- data/`。用打包脚本生成空目录中的发布包。GitHub、Pages、Render 分别验证，授权或绑定缺失时明示状态。
+- 2.5 以 `js/catalogue.js` 管理 16 件好物，替换文件需核对 bytes 和预览。修改文章、目录、入口时刷新分享页并执行 `node scripts/generate-share.mjs --check`，保留旧链接。打包及测试命令见 README。
+- 新数据只在 `hlgdw25:` 命名空间内管理，个人资料不得进入公共缓存。D1 绑定 HLGDW_DB 覆盖讨论、联系和选题，生产升级先备份并核对存量。邮件投递仅在隔离环境模拟。

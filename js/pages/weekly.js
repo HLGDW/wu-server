@@ -162,6 +162,7 @@ export function mountPoll(root) {
   root.innerHTML = `<section class="poll wk-poll" aria-label="下期选题投票">
     <div class="wk-prompt"><span class="wk-label">下期选题投票</span>
       <h3>第二期，<span>你最想先看哪一篇？</span></h3>
+      <p class="privacy-note">主站同一网络每 10 分钟可投一票。</p>
     </div>
     <div class="poll-opts">${choices.map((title, i) => `
       <button type="button" class="poll-opt" data-poll="${i}" data-i="${i}">

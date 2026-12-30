@@ -1,0 +1,398 @@
+"""Playwright interaction checks for HLGDW 2.5. Always uses a disposable loopback origin.
+
+    python -B scripts/smoke/journeys.py --output ../journeys.json
+    python -B scripts/smoke/journeys.py --widths 390,768,1024,1440 --only shop,space
+
+Fresh browser per run and fresh context per case. Writes, third-party requests
+and WebSockets are blocked. Downloads live in Playwright temporary storage.
+"""
+import argparse
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import struct
+import sys
+from urllib.parse import urlsplit
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
+if __package__:
+    from .downloads import DOWNLOADS, PRODUCTS, require
+    from .routes import HEIGHTS, ROOT, local_site
+else:
+    from downloads import DOWNLOADS, PRODUCTS, require
+    from routes import HEIGHTS, ROOT, local_site
+
+
+def rendered(page, selector):
+    page.locator(selector).first.wait_for()
+    page.locator('html[data-ready="true"]').wait_for(state="attached")
+    page.wait_for_load_state("networkidle")
+    require(page.locator("#page .error-state").count() == 0, "route error")
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "horizontal overflow")
+
+
+def visit(page, route, selector):
+    page.goto("/#/" + route, wait_until="domcontentloaded")
+    rendered(page, selector)
+
+
+def download(page, selector):
+    with page.expect_download() as task:
+        page.locator(selector).first.click()
+    file = task.value
+    require(file.failure() is None, "download failed")
+    return file.path().read_bytes()
+
+
+def png(data):
+    require(data.startswith(b"\x89PNG\r\n\x1a\n") and data[-8:-4] == b"IEND", "invalid PNG")
+    return struct.unpack(">II", data[16:24])
+
+
+def shop(page):
+    visit(page, "store", "#storeSearch")
+    cards = page.locator("#page .store-entry:visible")
+    require(cards.count() == len(PRODUCTS), "missing catalogue items")
+    page.locator('[data-group="merch"]').click()
+    require(cards.count() == 6, "expected six merchandise designs")
+    page.locator('[data-group="digital"]').click()
+    require(cards.count() == 10, "expected ten digital items")
+    page.locator('[data-group="free"]').click()
+    require(cards.count() == 9, "expected nine direct downloads")
+    page.locator('[data-group="all"]').click()
+    page.locator('[data-compare="training"]').click()
+    page.locator('[data-compare="scores"]').click()
+    page.locator("[data-review]").click()
+    page.locator("dialog[open] .store-matrix").wait_for()
+    require(page.locator("dialog[open] th[scope=col]").count() == 2, "comparison columns")
+    page.keyboard.press("Escape")
+    page.locator("dialog[open]").wait_for(state="hidden")
+    page.locator("[data-clear]").click()
+    page.locator("#storeSearch").fill("桌垫")
+    card = cards.locator('[href="#/store/mat"]').first
+    card.wait_for()
+    require(cards.count() == 1, "mat filter")
+    card.click()
+    rendered(page, ".selected-product #storeZoom")
+    page.locator('[data-spot="1"]').click()
+    page.locator("#storeZoom").click()
+    page.locator('dialog[open] img[src="/assets/detail-mat.webp"]').first.wait_for()
+    page.keyboard.press("Escape")
+    page.locator("dialog[open]").wait_for(state="hidden")
+    page.locator("#storeZoom:focus").wait_for()
+    page.locator("#storeShare").click()
+    require(page.evaluate("window.testClipboard?.endsWith('#/store/mat')"), "invalid product share")
+    page.locator('[data-intent="mat"]').first.click()
+    rendered(page, "#cform")
+    require("桌垫" in page.locator("#cform textarea").input_value(), "intent missing product")
+
+
+def files(page):
+    sizes = None
+    for name, filename in DOWNLOADS.items():
+        link = f'.selected-product a[download][href="/downloads/{filename}"]'
+        visit(page, "store/" + name, link)
+        if sizes is None:
+            sizes = page.evaluate("""async () => {
+              const {getCatalogue} = await import('/js/catalogue.js')
+              return Object.fromEntries((await getCatalogue())
+                .filter(item => item.download).map(item => [item.id, item.bytes]))
+            }""")
+            require(sizes.keys() == DOWNLOADS.keys(), "catalogue downloads mismatch")
+        data = download(page, link)
+        require(data == (ROOT / "downloads" / filename).read_bytes(), "wrong download " + filename)
+        require(len(data) == sizes[name], f"catalogue {filename}: {sizes[name]} vs {len(data)} bytes")
+
+
+def space(page):
+    visit(page, "store/mat", ".selected-product .save-item")
+    page.locator('.selected-product .save-item[data-save="#/store/mat"]').click()
+    page.locator('.selected-product .save-item[aria-pressed="true"]').wait_for()
+    visit(page, "news/0", "#detailPage.open .article-rail .save-item")
+    page.locator(".article-rail .save-item").click()
+    page.locator("#articleReadToggle").click()
+    page.locator('#articleReadToggle[aria-pressed="true"]').wait_for()
+    visit(page, "space", "#spaceSaved")
+    page.reload()
+    saved = page.locator('#spaceSaved .save-item[aria-pressed="true"]')
+    rendered(page, '#spaceSaved a[href="#/store/mat"]')
+    require(saved.count() == 2, "expected saved product and article")
+    backup = download(page, "#spaceExport")
+    content = json.loads(backup)["data"]
+    require(len(content["saved"]) == 2 and content["reading"][0]["done"], "backup contents")
+    page.locator("#spaceClear").click()
+    page.locator("#spaceConfirm").click()
+    saved.first.wait_for(state="detached")
+    page.locator("#spaceImportFile").set_input_files({
+        "name": "space.json", "mimeType": "application/json", "buffer": backup,
+    })
+    page.locator("#spaceConfirm").click()
+    saved.nth(1).wait_for()
+    require(saved.count() == 2, "restore failed")
+    page.locator("#spaceImportFile").set_input_files({
+        "name": "damaged.json", "mimeType": "application/json", "buffer": b"{",
+    })
+    page.locator("#spaceStatus").filter(has_text="未能导入").wait_for()
+    require(saved.count() == 2, "failed restore damaged the library")
+
+
+def reading(page):
+    visit(page, "news/0", "#detailPage.open")
+    dialog = page.locator("#detailPage")
+    position = dialog.evaluate("""node => {
+      node.scrollTop = Math.round((node.scrollHeight - node.clientHeight) * 0.4)
+      return node.scrollTop
+    }""")
+    require(position > 50, "expected a scrollable article")
+    visit(page, "space", ".space-lead")
+    page.locator(".space-lead").click()
+    rendered(page, "#detailPage.open")
+    require(abs(dialog.evaluate("node => node.scrollTop") - position) <= 2, "lost reading position")
+    require("/news/" in page.url and not page.url.endswith("/0"), "resume must use a stable article ID")
+
+
+def records(page):
+    visit(page, "pb", "#pbForm")
+    for count, (time, date) in enumerate([("12.63", "2024-03-25"), ("11.98", "2025-03-25")], 1):
+        page.locator('#pbForm [name="seconds"]').fill(time)
+        page.locator('#pbForm [name="date"]').fill(date)
+        page.locator('#pbForm [type="submit"]').click()
+        page.locator("#pbRows li").nth(count - 1).wait_for()
+    page.reload()
+    rendered(page, "#pbDelta")
+    require("0.65" in page.locator("#pbDelta").inner_text(), "incorrect time difference")
+    require("5.15%" in page.locator("#pbGap").inner_text(), "incorrect PB improvement")
+    page.locator("#pbPlay").click()
+    page.locator("#pbPlay").filter(has_text="暂停").wait_for()
+    page.locator("#pbClock").filter(has_text=re.compile(r"^\d\.[0-9]{2} 秒")).wait_for()
+    page.locator("#pbPlay").click()
+    page.locator("#pbPoster").click()
+    page.locator("#posterModal.open #posterImg").wait_for()
+    require(png(download(page, "#posterDl")) == (1080, 1440), "wrong poster dimensions")
+    page.keyboard.press("Escape")
+    with ZipFile(BytesIO(download(page, "#pbExport"))) as book:
+        root = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+        require(len(root.findall(".//{*}row")) == 3, "missing PB export rows")
+
+
+def models(page):
+    visit(page, "ai-assistant", '#assistMatches [data-recommend]')
+    page.locator('[data-task="image"]').click()
+    page.locator('#assistMatches [data-recommend]').first.wait_for()
+    page.locator('[data-task="code"]').click()
+    page.locator('#assistMatches .save-item[data-kind="模型"]').first.click()
+    page.locator('#assistMatches .save-item[aria-pressed="true"]').first.wait_for()
+    visit(page, "ai", "#modelRows .ai-row")
+    page.locator("#bArena").click()
+    page.locator('#bArena[aria-pressed="true"]').wait_for()
+    page.locator("#bAA").click()
+    page.locator('#bAA[aria-pressed="true"]').wait_for()
+    page.reload()
+    rendered(page, "#modelRows .ai-row")
+    history = page.evaluate("JSON.parse(localStorage.getItem('hlgdw25:ranks'))")
+    require(len(history) == 1, "expected one dated, non-duplicated snapshot")
+    for key in ("aa", "arena"):
+        require(len(set(history[0][key])) == 20, "invalid leaderboard " + key)
+    # Emulate a prior visit in this isolated context. Swap the top two
+    # positions on one leaderboard only, and check both independent deltas.
+    page.evaluate("""() => {
+        const ranks = JSON.parse(localStorage.getItem('hlgdw25:ranks'))[0]
+        ranks.date = '2000-01-01'
+        ;[ranks.aa[0], ranks.aa[1]] = [ranks.aa[1], ranks.aa[0]]
+        localStorage.setItem('hlgdw25:ranks', JSON.stringify([ranks]))
+    }""")
+    page.reload()
+    rendered(page, "#modelRows .ai-row")
+    page.locator('#modelRows [data-rank="1"] .ai-up').first.wait_for(state="attached")
+    page.locator('#modelRows [data-rank="2"] .ai-down').first.wait_for(state="attached")
+    page.locator("#bArena").click()
+    page.locator('#bArena[aria-pressed="true"]').wait_for()
+    page.locator('#modelRows [data-rank="1"] .ai-same').first.wait_for(state="attached")
+    visit(page, "space", '#spaceSaved .save-item[data-kind="模型"]')
+    page.locator('#spaceSaved a[href^="#/ai?model="]').first.click()
+    rendered(page, "#modelRows .ai-row details[open] .save-item")
+    require(page.locator('#modelRows details[open] .save-item[aria-pressed="true"]').count(), "model focus")
+
+
+def palette(page):
+    visit(page, "home", "main #home")
+    if page.viewport_size["width"] <= 768:
+        page.locator("#burger").click()
+        page.locator("#drawer.open").wait_for()
+        page.keyboard.press("Escape")
+        page.locator("#burger:focus").wait_for()
+    page.keyboard.press("Control+k")
+    page.locator("#paletteInput").fill("号码布")
+    page.locator("#paletteList [role=option]").filter(has_text="号码布").first.wait_for()
+    page.keyboard.press("Escape")
+    page.locator("#palette.open").wait_for(state="detached")
+    page.keyboard.press("Control+k")
+    page.locator("#paletteInput").fill("桌垫")
+    page.locator('.palette-filters button[data-filter="好物"]').click()
+    page.locator('.palette-filters [data-filter="好物"][aria-pressed="true"]').wait_for()
+    page.locator("#paletteList .p-item.sel mark").first.wait_for()
+    page.locator("#paletteList [role=option]").filter(has_text="桌垫").first.click()
+    rendered(page, '.selected-product [data-intent="mat"]')
+    page.keyboard.press("Control+k")
+    page.locator('.palette-history [data-query="桌垫"]').wait_for()
+    page.locator('.palette-history [data-clear]').click()
+    page.locator('.palette-history [data-query]').first.wait_for(state="detached")
+    page.keyboard.press("Escape")
+
+
+def bib(page):
+    visit(page, "bib", "#bibName")
+    for field, value in (("Name", "夏山"), ("Number", "0035"), ("City", "合肥"), ("PB", "12.63")):
+        page.locator("#bib" + field).fill(value)
+    require(png(download(page, "#bibExport")) == (1080, 1440), "wrong bib dimensions")
+    require(png(download(page, "#bibWallpaper")) == (1080, 1920), "wrong wallpaper dimensions")
+    page.locator("#bibShare").click()
+    require(page.evaluate("window.testClipboard?.includes('#/bib?')"), "invalid bib share")
+    share = urlsplit(page.evaluate("window.testClipboard"))
+    require(share.hostname == "hlgdw.pages.dev", "wrong share origin")
+    visit(page, share.fragment[1:], "#bibName")
+    require(page.locator("#bibName").input_value() == "夏山", "lost nickname")
+    require(page.locator("#bibNumber").input_value() == "0035", "lost leading zeroes")
+
+
+def workflows(page):
+    visit(page, "store/workflows", '.selected-product a[href="#/workflows"]')
+    page.locator('.selected-product a[href="#/workflows"]').first.click()
+    rendered(page, "#wf-search")
+    items = page.locator(".wf-item:visible")
+    require(items.count() == 12, "expected twelve workflows")
+    page.locator('[data-wf-cat="学习"]').click()
+    page.locator("#wf-search").fill("期末复习")
+    items.locator('a[href="#/workflows?id=exam-plan"]').first.click()
+    rendered(page, "[data-wf-copy]")
+    page.locator("[data-wf-copy]").first.click()
+    require(page.evaluate("window.testClipboard?.length > 50"), "empty workflow template")
+    page.locator('.save-item[data-kind="工作流"]:visible').first.click()
+    visit(page, "space", '#spaceSaved a[href="#/workflows?id=exam-plan"]')
+
+
+def tools(page):
+    page.goto("/#/missing-page", wait_until="domcontentloaded")
+    page.locator("#page .lost h1").filter(has_text="跑错赛道了").wait_for()
+    page.locator('#page .lost a[href="#/tools"]').click()
+    rendered(page, "#pace-distance")
+    page.locator("#pace-distance").fill("5000")
+    page.locator("#pace-time").fill("25:00")
+    page.locator("#pace-result").filter(has_text="5:00").filter(has_text="12.00").wait_for()
+    page.locator('.tools-nav a[href="#/tools?tool=split"]').click()
+    last_row = page.locator("#split-result tbody tr").nth(3)
+    last_row.filter(has_text="1500 m").filter(has_text="1:00.00").filter(has_text="5:00.00").wait_for()
+    page.locator('.tools-nav a[href="#/tools?tool=gap"]').click()
+    page.locator("#gap-result").filter(has_text="0.50").filter(has_text="4.00 米").wait_for()
+    page.locator('.tools-nav a[href="#/tools?tool=relay"]').click()
+    page.locator("#relay-result").filter(has_text="48.30").wait_for()
+    page.locator('.tools-nav a[href="#/tools?tool=timer"]').click()
+    page.locator("#timer-time").fill("0:01")
+    page.locator("#timer-start").click()
+    page.locator("#timer-result").filter(has_text="训练时长已到").wait_for()
+    page.locator('.tools-nav a[href="#/tools?tool=calendar"]').click()
+    page.locator("#calendar-event").select_option("5")
+    page.locator('#calendar-result a[href="#/track?event=5"]').wait_for()
+    visit(page, "track", '[data-ics="0"]')
+    # Compare each individually downloaded event to the public 6-event file.
+    def fields(data):
+        return {line for line in data.decode("utf-8-sig").splitlines()
+                if line.startswith(("UID:", "DTSTART;", "DTEND;"))}
+    dates = set()
+    for index in range(6):
+        event = fields(download(page, f'[data-ics="{index}"]'))
+        require(len(event) == 3, f"missing event date or UID {index}")
+        dates.update(event)
+    require(dates == fields((ROOT / "downloads/calendar.ics").read_bytes()), "calendar mismatch")
+    page.locator('.save-item[data-save="#/track?event=0"]').first.click()
+    visit(page, "space", '#spaceSaved a[href="#/track?event=0"]')
+
+
+def case(browser, base, width, test):
+    issues = []
+    host = urlsplit(base).netloc
+
+    def read_only(route):
+        request = route.request
+        url = urlsplit(request.url)
+        if request.method in ("GET", "HEAD") and url.scheme == "http" and url.netloc == host:
+            return route.continue_()
+        issues.append("blocked " + request.method + " " + url.path[:100])
+        route.abort()
+
+    def no_socket(socket):
+        issues.append("unexpected WebSocket")
+        socket.close()
+
+    context = browser.new_context(
+        base_url=base, viewport={"width": width, "height": HEIGHTS[width]},
+        is_mobile=width <= 768, has_touch=width <= 1024, locale="zh-CN",
+        reduced_motion="reduce" if width <= 768 else "no-preference",
+        service_workers="block", accept_downloads=True,
+    )
+    try:
+        context.set_default_timeout(10000)
+        context.route("**/*", read_only)
+        context.route_web_socket("**/*", no_socket)
+        # Keep the host clipboard untouched, even on developer machines.
+        context.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+          value: {writeText: async text => {window.testClipboard = text}}
+        })""")
+        page = context.new_page()
+        page.on("pageerror", lambda error: issues.append(str(error)[:250]))
+        page.on("console", lambda msg: issues.append(msg.text[:250]) if msg.type == "error" else None)
+        page.on("response", lambda r: issues.append(f"HTTP {r.status} {urlsplit(r.url).path}")
+                if r.status >= 400 else None)
+        test(page)
+        require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "final overflow")
+    except Exception as exc:
+        issues.append(f"{type(exc).__name__}: {str(exc)[:600]}")
+    finally:
+        context.close()
+    if issues:
+        print(f"FAIL {width} {test.__name__}: {issues}", file=sys.stderr, flush=True)
+    return {"case": test.__name__, "width": width, "issues": issues, "passed": not issues}
+
+
+def main():
+    tests = (shop, files, space, reading, records, models, palette, bib, workflows, tools)
+    names = {test.__name__: test for test in tests}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--channel", default="chrome")
+    parser.add_argument("--widths", default="390,1440")
+    parser.add_argument("--only", help="Comma-separated: " + ", ".join(names))
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    try:
+        widths = list(dict.fromkeys(int(w) for w in args.widths.split(",")))
+        if not set(widths).issubset(HEIGHTS):
+            parser.error("widths must be selected from " + str(list(HEIGHTS)))
+        if args.only is not None:
+            tests = [names[key] for key in args.only.split(",")]
+    except (KeyError, ValueError) as exc:
+        parser.error("Unknown case or width " + str(exc))
+    from playwright.sync_api import sync_playwright
+
+    with local_site() as base, sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=args.channel, headless=True)
+        try:
+            rows = [case(browser, base, width, test) for width in widths for test in tests]
+        finally:
+            browser.close()
+    passed = sum(row["passed"] for row in rows)
+    report = {"passed": passed, "total": len(rows), "cases": rows}
+    print(f"{passed}/{len(rows)} journeys passed", file=sys.stderr)
+    if args.output:
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    else:
+        print(json.dumps(report))
+    return int(passed != len(rows))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

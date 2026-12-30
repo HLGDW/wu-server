@@ -23,19 +23,30 @@ import threading
 import time
 from urllib.parse import urlsplit
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 HEIGHTS = {390: 844, 768: 1024, 1024: 768, 1440: 900}
-RELOAD = {"#/ai", "#/sponsor", "#/field-notes", "#/news/0"}
+RELOAD = {
+    "#/ai", "#/sponsor", "#/field-notes", "#/news/0",
+    "#/store/slides", "#/workflows", "#/space", "#/pb",
+}
 SECTIONS = (
     "home track ai weekly store contact sponsor field-notes changelog track-lab "
-    "story join poll discuss labs ai/arena ai-ranking"
+    "story join poll discuss labs ai/arena ai-ranking space pb tools bib workflows ai-assistant"
 )
 LEGACY = "home join track ai weekly story contact discuss"
 
 
 def all_routes():
     """Check published titles against the source, not another view of the UI."""
+    if __package__:
+        from .downloads import DOWNLOADS, PRODUCTS
+    else:
+        from downloads import DOWNLOADS, PRODUCTS
+
     js = (ROOT / "js/content.js").read_text(encoding="utf-8-sig")
 
     def read(name):
@@ -60,8 +71,13 @@ def all_routes():
     for key, item in weekly.items():
         for section in ("weekly", "post"):
             routes[f"#/{section}/{key}"] = {"article": item["title"]}
-    for item in products:
-        routes["#/store/" + item["id"]] = {"product": item["name"]}
+    # Keep exact titles for the original four. For new items, verify the slug,
+    # public cover, detail headline, save target and real download or intent.
+    original = {item["id"]: item["name"] for item in products}
+    for slug in dict.fromkeys([*original, *PRODUCTS]):
+        routes["#/store/" + slug] = {"product": slug, "legacyName": original.get(slug),
+                                     "download": DOWNLOADS.get(slug)}
+    routes["#/store"]["catalogue"] = list(PRODUCTS)
     return routes
 
 

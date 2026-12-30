@@ -3,6 +3,14 @@ const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => entities[ch]);
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// A fragment alone is invisible to preview crawlers. A static share document
+// carries the title and cover even without JS; the fragment keeps old links valid.
+export function publicLink(href) {
+  const slug = href.match(/^#\/(news|weekly|store)\/([a-z0-9-]+)$/);
+  if (!slug) return new URL(href, location.origin).href;
+  return new URL('/share/' + slug[1] + '-' + slug[2] + '.html' + href, location.origin).href;
+}
+
 export function safeURL(value, fallback = '#') {
   try {
     const url = new URL(value, location.href);

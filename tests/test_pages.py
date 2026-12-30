@@ -1,5 +1,7 @@
 """Pages packaging tests use a small, isolated server tree."""
 import ast
+import json
+import re
 from pathlib import Path
 import runpy
 import tempfile
@@ -25,9 +27,25 @@ class SiteManifestTest(unittest.TestCase):
                     self.assertEqual(public.get(name), name)
                     self.assertEqual(routes["/" + name][1].split(";")[0], mime)
 
+    def test_share_and_drop_paths(self):
+        root = Path(__file__).resolve().parents[1]
+        public = PACK["manifest"](root)
+        for path in ["offline.js", "share/store-mat.html", "downloads/calendar.ics"]:
+            self.assertEqual(public.get(path), path)
+        for bad in ["draft.js", "downloads/key.txt", "downloads/private.json",
+                    "share/../draft.html", "share/draft.js", "downloads/private/note.pdf"]:
+            self.assertIsNone(PACK["PUBLIC"].fullmatch(bad), bad)
+        ics = (root / "downloads/calendar.ics").read_bytes()
+        self.assertEqual(ics.count(b"BEGIN:VEVENT"), 6)
+        self.assertNotIn(b"\n", ics.replace(b"\r\n", b""))
+
     def test_single_esm_shell(self):
         page = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(page.count("<script"), 1)
+        self.assertEqual(page.count("<script"), 2)
+        data = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(json.loads(data[0])["@type"], "WebSite")
+        self.assertEqual(page.count('<script type="module"'), 1)
         self.assertIn('<script type="module" src="/js/main.js"></script>', page)
         self.assertEqual(page.count("<footer"), 1)
         self.assertNotRegex(page, r"(?i)\son[a-z]+\s*=")

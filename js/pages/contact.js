@@ -134,6 +134,7 @@ export default function render(page, { hash, signal }) {
             </div>
             <textarea id="cbody" name="message" rows="6" maxlength="2000" required aria-describedby="contactCount"></textarea>
           </div>
+          <p class="privacy-note">留言仅供站长处理，保存后将通过 FormSubmit 尝试转发至站长邮箱。请勿填写敏感信息。</p>
           <div class="contact-actions">
             <button class="btn primary" type="submit">提交反馈</button>
             <p id="cmsg" role="status" aria-atomic="true"></p>

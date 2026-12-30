@@ -10,7 +10,9 @@
 - [田径](https://hlgdw.pages.dev/#/track) 收录田径新闻和赛事日历。
 - [AI](https://hlgdw.pages.dev/#/ai) 分别展示模型综合能力和人类偏好榜单。
 - [每周发布](https://hlgdw.pages.dev/#/weekly) 汇集田径周报、AI 使用技巧和行业动态，设有选题投票与公开讨论墙。
-- [好物](https://hlgdw.pages.dev/#/store) 展示数字资源和工作室周边，可申请获取或登记意向。
+- [好物](https://hlgdw.pages.dev/#/store) 包含可直接下载的数字资源、在线工作流和未量产的概念周边。
+- [个人成绩](https://hlgdw.pages.dev/#/pb)、[田径工具箱](https://hlgdw.pages.dev/#/tools)和[纪念号码布](https://hlgdw.pages.dev/#/bib)可在浏览器中使用。
+- [模型选择助手](https://hlgdw.pages.dev/#/ai-assistant)按用途筛选，[工作流](https://hlgdw.pages.dev/#/workflows)可复制。
 - [联系反馈](https://hlgdw.pages.dev/#/contact) 可提交选题建议、工具投稿和合作意向。
 
 ## 更多内容

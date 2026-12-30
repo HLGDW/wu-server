@@ -1,4 +1,6 @@
 import { getData } from '../api.js';
+import { listSaved } from '../library.js';
+import { historyFor, movement, recordRanks } from '../ranks.js';
 import { copyText, esc, navigateTo, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
 
@@ -10,7 +12,8 @@ const FILTERS = new Map([
   ['全部', () => true],
   ['闭源旗舰', model => model.license === '闭源'],
   ['开源权重', model => model.license === '开源'],
-  ['国产模型', model => model.region === '国产']
+  ['国产模型', model => model.region === '国产'],
+  ['已关注', (model, saved) => saved.has(modelHref(modelId(model)))]
 ]);
 const LIMIT = 3;
 const SITE = 'https://hlgdw.pages.dev/';
@@ -29,7 +32,7 @@ function present(value) {
   return value != null && String(value).trim() !== '' && value !== '—';
 }
 
-function makeCatalog(boards) {
+export function makeCatalog(boards) {
   const catalog = new Map();
   for (const key of Object.keys(BOARDS)) {
     const models = boards?.[key]?.models;
@@ -70,7 +73,7 @@ async function modelNotes(signal) {
   }
 }
 
-function sourceCredit(key, board) {
+export function sourceCredit(key, board) {
   const credit = esc(board.sourceName || BOARDS[key].source);
   try {
     const url = new URL(board.sourceUrl);
@@ -81,11 +84,56 @@ function sourceCredit(key, board) {
   return credit;
 }
 
-function delta(model) {
-  if (model.previousRank == null) return '<span class="ai-new">新上榜</span>';
-  const change = Number(model.delta);
-  if (!Number.isFinite(change) || change === 0) return '<span>持平</span>';
-  return `<span class="${change > 0 ? 'ai-up' : 'ai-down'}"><span class="sr-only">${change > 0 ? '上升' : '下降'}</span>${change > 0 ? '↑' : '↓'} ${Math.abs(change)}</span>`;
+export function modelHref(id) {
+  return '#/ai?model=' + encodeURIComponent(id);
+}
+
+export function followButton(item) {
+  return `<button type="button" class="save-item" data-save="${esc(modelHref(item.id))}" data-kind="模型" data-title="${esc(item.name)}">关注</button>`;
+}
+
+function changeMark(event) {
+  const text = event.text.replace('↑', '<span class="sr-only">上升</span>↑')
+    .replace('↓', '<span class="sr-only">下降</span>↓');
+  return `<span class="ai-${event.kind}">${text}</span>`;
+}
+
+function rankHistory(rows, id, key) {
+  const points = historyFor(rows, key, id).slice(-6);
+  if (points.length < 2) return '';
+  return `<figure class="rank-history">
+    <figcaption>${BOARDS[key].label} · 近 ${points.length} 次本机记录</figcaption>
+    <ol>${points.map(({ date, rank }) => `<li>
+      <time datetime="${date}" title="${date}">${date.slice(5).replace('-', '/')}</time>
+      ${rank ? `<meter min="0" max="20" value="${21 - rank}" aria-label="${date} 第 ${rank} 名" aria-valuetext="第 ${rank} 名"></meter><b>第 ${rank} 名</b>` :
+        '<span class="rank-off">未入前 20</span>'}
+    </li>`).join('')}</ol>
+  </figure>`;
+}
+
+function watching(catalog, records, saved) {
+  const list = saved.filter(item => item.kind === '模型' && item.href.startsWith('#/ai?model='));
+  if (!list.length) return '';
+  const lines = list.map(entry => {
+    const id = new URLSearchParams(entry.href.slice(5)).get('model');
+    const item = catalog.get(id);
+    const place = key => {
+      const model = item?.ranks[key];
+      const delta = movement(records, key, id, model);
+      return model ? `第 ${esc(model.rank)} 名　${changeMark(delta)}`
+        : delta.kind === 'down' ? changeMark(delta) : '未入前 20';
+    };
+    return `<li>${item ? `<a class="ai-link" href="${esc(modelHref(id))}">${esc(item.name)}</a>` : `<span>${esc(entry.title)}</span>`}
+      <span>综合　${place('aa')}</span><span>盲测　${place('arena')}</span></li>`;
+  });
+  return `<details class="ai-saved-models"><summary>关注的模型　${lines.length}</summary>
+    <p class="ai-fine">${rankContext(records)}　<a href="#/space">管理关注</a></p>
+    <ul>${lines.join('')}</ul></details>`;
+}
+
+function rankContext(rows) {
+  return rows.length >= 2 ? `与本机上期 ${rows.at(-2).date} 的同榜名次比较。` :
+    '变动取自榜单的上期字段。本机有两期记录后显示趋势。';
 }
 
 function compareTable(items) {
@@ -112,7 +160,7 @@ function compareTable(items) {
   </table><p class="ai-fine">两榜各自计分，分数仅可在同一榜内比较。破折号表示来源未提供该项。</p>`;
 }
 
-function rankingRow(model, item, highlight, other) {
+function rankingRow(model, item, highlight, other, key, records) {
   const otherRank = item.ranks[other]?.rank;
   const cross = otherRank ? `第 ${esc(otherRank)} 名` : '未入前 20';
   return `<div class="row2 ai-row${highlight ? ' ai-target' : ''}" data-rank="${esc(model.rank)}" data-model-id="${esc(item.id)}">
@@ -124,13 +172,18 @@ function rankingRow(model, item, highlight, other) {
         </span>
         <span class="ai-features">${esc([...item.tags].slice(0, 2).join(' · '))}</span>
         <span class="ai-cross"><span class="sr-only">${BOARDS[other].label}</span>${cross}</span>
-        <span class="ai-change">${delta(model)}</span>
+        <span class="ai-change">${changeMark(movement(records, key, item.id, model))}</span>
         <b class="ai-score">${esc(model.score)}</b>
       </summary>
       <div class="ai-detail" data-detail="${esc(model.rank)}">
         <p class="ai-other">${BOARDS[other].label}　${cross}</p>
         <p>${esc([...item.tags].join(' · ') || '暂无标签')}　上下文窗口 ${esc(item.contextWindow || '—')}</p>
         <p><b>HLGDW 简评</b>　<span data-critique="${esc(item.id)}">${esc(item.note || MISSING)}</span></p>
+        ${rankHistory(records, item.id, key)}
+        <div class="ai-follow">
+          ${followButton(item)}
+          <button type="button" data-copy-model="${esc(item.id)}">复制模型链接</button>
+        </div>
       </div>
     </details>
     <button class="ai-toggle" type="button" data-compare="${esc(item.id)}" aria-pressed="false" aria-label="对比 ${esc(model.name)}">＋ 对比</button>
@@ -141,6 +194,7 @@ export default async function render(page, { hash, params, signal }) {
   const data = await getData('llm-top20');
   if (signal.aborted) return;
   const catalog = makeCatalog(data.boards);
+  const { rows: records, message } = recordRanks(data, modelId);
   const sorted = [...catalog.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
   const target = catalog.get(params.get('model'));
   const requestedBoard = hash === '#/ai/arena' ? 'arena' : 'aa';
@@ -156,7 +210,11 @@ export default async function render(page, { hash, params, signal }) {
   page.innerHTML = `<div class="ai-lab">
     <header class="ai-head">
       <div><h1>AI 实验室</h1><p>大模型 Top 20 双榜，综合能力与人类偏好并排看。</p></div>
-      <a href="#/field-notes" class="ai-link">真实踩坑档案 →</a>
+      <nav class="ai-actions" aria-label="AI 工具">
+        <a href="#/ai-assistant" class="btn ghost">帮我选模型</a>
+        <a href="#/workflows" class="ai-link">工作流库</a>
+        <a href="#/field-notes" class="ai-link">真实踩坑档案</a>
+      </nav>
     </header>
     <section id="modelCompare" class="ai-workbench" aria-labelledby="compareTitle">
       <div class="ai-line">
@@ -175,6 +233,7 @@ export default async function render(page, { hash, params, signal }) {
       <p class="ai-fine" role="status" id="compareStatus"></p>
       <div id="compareResult"></div>
     </section>
+    <div id="aiFollowing"></div>
     <section class="ai-board" aria-label="AI 大模型双榜">
       <div class="ai-tabs" role="group" aria-label="切换榜单">
         ${Object.entries(BOARDS).map(([code, spec]) => `<button type="button" id="${code === 'aa' ? 'bAA' : 'bArena'}" data-board="${code}" aria-pressed="${code === key}" class="${code === key ? 'on' : ''}">${spec.label}<small>${spec.source}</small></button>`).join('')}
@@ -188,6 +247,13 @@ export default async function render(page, { hash, params, signal }) {
       <div class="ai-line ai-source">
         <p class="ai-fine">${sourceCredit(key, board)}　${key === 'aa' ? '人工核验' : '每周自动同步'}</p>
         <span class="ai-fine" role="status" id="rankCount"></span>
+      </div>
+      <div class="ai-context">
+        <p>${rankContext(records)} ${esc(message)}</p>
+        <details><summary>记录说明</summary>
+          <p>每个榜单文件日期留一份记录，本机最多保留 26 期。只比较相同榜单，不补齐未查看的日期。未入前 20 时没有具体名次。文件同步日期不代表两榜都更新过。</p>
+          <p>展开模型可关注、查看近 6 期变化。记录可在<a href="#/space">我的空间</a>备份或清除。</p>
+        </details>
       </div>
       <div class="ai-list">
         <div class="ai-headings" aria-hidden="true"><span>排名</span><span>模型 / 厂商 / 区域 / 许可</span><span class="ai-features">特点</span><span class="ai-cross">${BOARDS[other].label}</span><span class="ai-change">变动</span><span class="ai-points">分数</span><span>对比</span></div>
@@ -240,12 +306,13 @@ export default async function render(page, { hash, params, signal }) {
 
   function drawRows() {
     const query = search.value.trim().toLowerCase();
-    const models = board.models.filter(model => FILTERS.get(filter)(model) &&
+    const saved = new Set(listSaved().map(item => item.href));
+    const models = board.models.filter(model => FILTERS.get(filter)(model, saved) &&
       `${model.name} ${model.provider}`.toLowerCase().includes(query));
     const visible = expanded ? models : models.slice(0, 10);
     rows.innerHTML = visible.map(model => {
       const item = catalog.get(modelId(model));
-      return item ? rankingRow(model, item, target === item, other) : '';
+      return item ? rankingRow(model, item, target === item, other, key, records) : '';
     }).join('') || '<p class="ai-empty">没有符合条件的模型。<button type="button" data-reset>重置筛选</button></p>';
     find('#rankCount').textContent = `显示 ${visible.length} / ${models.length} 个模型`;
     more.hidden = models.length <= 10;
@@ -253,6 +320,25 @@ export default async function render(page, { hash, params, signal }) {
     more.textContent = expanded ? '收起 ↑' : `展开其余 ${Math.max(0, models.length - 10)} 项 ↓`;
     updateButtons();
   }
+
+  function drawWatching() {
+    const summary = find('#aiFollowing');
+    const open = summary.querySelector('details')?.open;
+    summary.innerHTML = watching(catalog, records, listSaved());
+    if (open && summary.firstElementChild) summary.firstElementChild.open = true;
+  }
+  window.addEventListener('hlgdw:saves', () => {
+    const focus = document.activeElement;
+    const oldTop = focus?.closest('.ai-row') ? focus.getBoundingClientRect().top : null;
+    drawWatching();
+    if (filter === '已关注') {
+      drawRows();
+      if (!focus?.isConnected) find('[data-f="已关注"]').focus();
+    } else if (oldTop !== null) {
+      scrollBy({ top: focus.getBoundingClientRect().top - oldTop, behavior: 'instant' });
+    }
+  }, { signal });
+  drawWatching();
 
   function changeSelection(ids) {
     selected = ids;
@@ -281,7 +367,9 @@ export default async function render(page, { hash, params, signal }) {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const { board: next, compare, remove, f } = button.dataset;
-    if (next) {
+    if (button.dataset.copyModel) {
+      copyText(SITE + modelHref(button.dataset.copyModel), button);
+    } else if (next) {
       if (next !== key) navigateTo(currentRoute(next));
     } else if (f) {
       updateFilter(f);

@@ -3,39 +3,39 @@ import { esc } from '../utils.js';
 
 const datesURL = 'https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calendar/';
 const eventsURL = 'https://www.diamondleague.com/wp-content/uploads/2026/10/WDL-2027-allocation-of-disciplines.pdf';
-const beijingURL = 'https://www.worldathletics.org/en/news/wch-beijing-27-timetable';
+const beijingURL = 'https://www.worldathletics.org/en/competitions/world-athletics-championships/world-athletics-championships-beijing-2027-7216591/news/wch-beijing-27-timetable';
 
 // 日期均为主办城市的比赛日，不把全天事件换算成观众所在地的开赛时刻。
 // englishName 与日期共同生成 UID，保留旧版标识，避免重复导入同一站。
 export const CALENDAR_2027 = [
   {
     name: '钻石联赛多哈站', englishName: 'Doha Diamond League',
-    startDate: '2027-05-07', endDate: '2027-05-07', location: '多哈，卡塔尔',
+    startDate: '2027-05-07', endDate: '2027-05-07', location: '多哈，卡塔尔', zone: 'Asia/Qatar',
     highlightNote: '赛季揭幕战，关注女子 100 米和男子 200 米。', source: datesURL
   },
   {
     name: '钻石联赛上海/柯桥站', englishName: 'Shanghai/Keqiao Diamond League',
-    startDate: '2027-05-15', endDate: '2027-05-15', location: '上海/柯桥，中国',
+    startDate: '2027-05-15', endDate: '2027-05-15', location: '上海/柯桥，中国', zone: 'Asia/Shanghai',
     highlightNote: '男子 100 米和女子标枪迎来本赛季首场钻石积分赛。', source: datesURL
   },
   {
     name: '钻石联赛厦门站', englishName: 'Xiamen Diamond League',
-    startDate: '2027-05-22', endDate: '2027-05-22', location: '厦门，中国',
+    startDate: '2027-05-22', endDate: '2027-05-22', location: '厦门，中国', zone: 'Asia/Shanghai',
     highlightNote: '中国第二站，男子 100 米与女子标枪一周后再赛。', source: datesURL
   },
   {
     name: '钻石联赛伦敦站', englishName: 'London Diamond League',
-    startDate: '2027-07-17', endDate: '2027-07-17', location: '伦敦，英国',
-    highlightNote: '男子 100 米、女子 200 米争夺总决赛前的末站积分。', source: datesURL
+    startDate: '2027-07-17', endDate: '2027-07-17', location: '伦敦，英国', zone: 'Europe/London',
+    highlightNote: '男子 100 米、女子 200 米迎来总决赛前的积分收官战。', source: datesURL
   },
   {
     name: '钻石联赛总决赛', englishName: 'Diamond League Final Zurich',
-    startDate: '2027-08-25', endDate: '2027-08-26', location: '苏黎世，瑞士',
+    startDate: '2027-08-25', endDate: '2027-08-26', location: '苏黎世，瑞士', zone: 'Europe/Zurich',
     highlightNote: '两天决出 32 个单项的赛季冠军。', source: datesURL
   },
   {
     name: '世界田径锦标赛', englishName: 'World Athletics Championships Beijing 27',
-    startDate: '2027-09-10', endDate: '2027-09-19', location: '北京鸟巢，中国',
+    startDate: '2027-09-10', endDate: '2027-09-19', location: '北京鸟巢，中国', zone: 'Asia/Shanghai',
     highlightNote: '男子、女子百米决赛分别安排在 9 月 11 日和 12 日晚。', source: beijingURL
   }
 ];
@@ -57,22 +57,33 @@ function foldLine(line) {
   return folded;
 }
 
-function downloadICS(meet) {
+function meetLines(meet) {
   const date = value => value.replaceAll('-', '');
-  const escapeValue = value => value.replaceAll('\\', '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, '\\$&');
+  const escapeValue = value => value.replaceAll('\\', '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, '\$&');
   const end = new Date(meet.endDate + 'T00:00:00Z');
   end.setUTCDate(end.getUTCDate() + 1); // iCalendar 的 DTEND 不包含结束日。
   const uid = meet.englishName.replace(/\W+/g, '-') + '-' + date(meet.startDate);
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const content = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HLGDW//Track Calendar//ZH',
-    'BEGIN:VEVENT', 'UID:' + uid + '@hlgdw.pages.dev', 'DTSTAMP:' + stamp,
+  return [
+    'BEGIN:VEVENT', 'UID:' + uid + '@hlgdw.pages.dev', 'DTSTAMP:20261230T000000Z',
+    'TRANSP:TRANSPARENT',
     'DTSTART;VALUE=DATE:' + date(meet.startDate),
     'DTEND;VALUE=DATE:' + date(end.toISOString().slice(0, 10)),
     'SUMMARY:' + escapeValue(meet.name), 'LOCATION:' + escapeValue(meet.location),
     'DESCRIPTION:' + escapeValue(meet.highlightNote), 'URL:' + meet.source,
-    'END:VEVENT', 'END:VCALENDAR', ''
+    'END:VEVENT'
+  ];
+}
+
+// 单站与合集共享 UID、日期、来源及折行规则。赛程有调整时同步版本时间和静态合集。
+export function calendarText(meets = CALENDAR_2027) {
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HLGDW//Track Calendar//ZH',
+    ...meets.flatMap(meetLines), 'END:VCALENDAR', ''
   ].map(foldLine).join('\r\n');
+}
+
+function downloadICS(meet) {
+  const content = calendarText([meet]);
   const link = document.createElement('a');
   const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
   link.href = url;
@@ -119,68 +130,99 @@ function stories() {
 function meetRow(meet, index) {
   const start = meet.startDate.slice(5).replace('-', '.');
   const end = meet.endDate === meet.startDate ? '' : `–<time datetime="${meet.endDate}">${meet.endDate.slice(-2)}</time>`;
-  return `<li class="track-meet">
+  return `<li class="track-meet" tabindex="-1" id="meet-${index}" aria-labelledby="meet-title-${index}">
     <div class="track-date"><time datetime="${meet.startDate}">${start}</time>${end}</div>
-    <div class="track-meet-title"><h3>${esc(meet.name)}</h3><span>${esc(meet.location)}</span></div>
+    <div class="track-meet-title"><h3 id="meet-title-${index}"><a href="#/track?event=${index}">${esc(meet.name)}</a></h3><span>${esc(meet.location)}</span></div>
     <p>${esc(meet.highlightNote)}</p>
-    <button type="button" class="ics-btn" data-ics="${index}" aria-label="下载${esc(meet.name)}日历（.ics）" title="下载日历文件">
-      <span aria-hidden="true">↓</span> .ics
-    </button>
+    <div class="track-actions">
+      <button type="button" class="save-item" data-save="#/track?event=${index}" data-title="${esc(meet.name)}" data-kind="赛事">收藏</button>
+      <button type="button" class="ics-btn" data-ics="${index}" aria-label="下载${esc(meet.name)}日历（.ics）" title="下载日历文件">
+        <span aria-hidden="true">↓</span> .ics
+      </button>
+    </div>
   </li>`;
 }
 
-function countdown(root, signal) {
+// 使用比赛地时区规则计算当地零点，避免伦敦、苏黎世的夏令时和访客时区改变倒计时。
+function midnight(date, zone, addDay = 0) {
+  const target = Date.parse(date + 'T00:00:00Z') + addDay * 86400000;
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23'
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(target).map(p => [p.type, p.value]));
+  const local = Date.UTC(+parts.year, parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return target - (local - target);
+}
+
+const windows = CALENDAR_2027.map(m => ({
+  start: midnight(m.startDate, m.zone), end: midnight(m.endDate, m.zone, 1)
+}));
+
+export function meetStatus(index, now = Date.now()) {
+  const which = index ?? windows.findIndex(m => m.end > now);
+  const bounds = windows[which];
+  if (!bounds || now >= bounds.end) return { index: which, text: '已结束' };
+  if (now >= bounds.start) return { index: which, text: '比赛日' };
+  const seconds = Math.ceil((bounds.start - now) / 1000);
+  const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(n => String(n).padStart(2, '0')).join(':');
+  return { index: which, text: `${Math.floor(seconds / 86400)}天 ${clock}` };
+}
+
+function countdown(root, signal, selected) {
   const rows = root.querySelectorAll('.track-meet');
   const display = root.querySelector('#cd');
   const label = root.querySelector('.track-clock-label');
-  const dates = CALENDAR_2027.map(meet => ({
-    start: Date.parse(meet.startDate + 'T00:00:00'),
-    end: Date.parse(meet.endDate + 'T23:59:59.999')
-  }));
   let active;
   let timer;
   function tick() {
+    clearTimeout(timer);
     if (signal.aborted) return;
-    const now = Date.now();
-    const next = dates.findIndex(({ end }) => end >= now);
-    if (active !== next) {
+    const { index, text } = meetStatus(selected);
+    if (active !== index) {
       rows[active]?.removeAttribute('aria-current');
-      active = next;
-      rows[next]?.setAttribute('aria-current', 'true');
-      label.textContent = next < 0 ? '本页赛事已结束' : CALENDAR_2027[next].name;
+      active = index;
+      rows[index]?.setAttribute('aria-current', 'true');
+      label.textContent = index < 0 ? '本页赛事已结束' : CALENDAR_2027[index].name;
     }
-    if (next < 0) {
-      display.hidden = true;
-      return;
-    }
-    const seconds = Math.max(0, Math.ceil((dates[next].start - now) / 1000));
-    const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
-      .map(n => String(n).padStart(2, '0')).join(':');
-    display.textContent = seconds ? `${Math.floor(seconds / 86400)}天 ${clock}` : '比赛日';
-    timer = setTimeout(tick, seconds ? 1000 - now % 1000 : dates[next].end - now + 1);
+    display.hidden = index < 0;
+    display.textContent = text;
+    if (text !== '已结束' && !document.hidden) timer = setTimeout(tick, 1000 - Date.now() % 1000);
   }
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+  document.addEventListener('visibilitychange', tick, { signal });
   tick();
 }
 
-export default function render(page, { signal }) {
+export default function render(page, { signal, params }) {
+  const raw = params?.get('event');
+  const selected = /^\d+$/.test(raw) && Number(raw) < windows.length ? Number(raw) : undefined;
   page.innerHTML = `<div class="track-page">
     <header class="track-heading">
       <h1>田径频道</h1>
-      <a class="track-lab-link" href="#/track-lab">百米计时对比 <span aria-hidden="true">→</span></a>
+      <nav class="track-shortcuts" aria-label="田径应用">
+        <a href="#/pb">个人成绩</a>
+        <a href="#/bib">纪念号码布</a>
+        <a href="#/tools">田径工具箱</a>
+        <a class="track-lab-link" href="#/track-lab">百米计时对比 <span aria-hidden="true">→</span></a>
+      </nav>
     </header>
     ${stories()}
     <section class="track-calendar" aria-labelledby="track-calendar-title">
       <header>
         <div>
           <h2 id="track-calendar-title">2027 重点赛历</h2>
-          <p>按设备本地时间倒计时至比赛日零点。</p>
+          <p>按举办地当地时间倒数至首日零点，发枪时间请查官方赛程。</p>
         </div>
         <div class="track-clock">
           <span class="track-clock-label"></span>
           <span id="cd" role="timer" aria-live="off"></span>
         </div>
       </header>
+      <div class="track-download">
+        <a class="btn ghost" href="/downloads/calendar.ics" download="HLGDW-2027.ics">下载全部 6 场赛历</a>
+        <span>ICS 全天事件 · 导入后请以官方更新为准</span>
+      </div>
       <ol role="list">${CALENDAR_2027.map(meetRow).join('')}</ol>
       <div class="track-sources">
         <span>官方赛程</span>
@@ -195,5 +237,17 @@ export default function render(page, { signal }) {
     const button = event.target.closest('button[data-ics]');
     if (button) downloadICS(CALENDAR_2027[Number(button.dataset.ics)]);
   }, { signal });
-  countdown(calendar, signal);
+  countdown(calendar, signal, selected);
+  if (selected !== undefined) {
+    const row = calendar.querySelector('#meet-' + selected);
+    row.classList.add('is-target');
+    const detail = document.createElement('small');
+    detail.className = 'track-focus-time';
+    detail.textContent = '比赛地首日零点倒计时';
+    const clock = calendar.querySelector('.track-clock');
+    clock.prepend(detail);
+    row.append(clock);
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
 }
