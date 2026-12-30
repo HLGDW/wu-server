@@ -1,3 +1,4 @@
+import { beginVisit, restoreVisit, followReturn, needsVisit } from './history.js';
 import { initLibrary, remember } from './library.js';
 import { initNav, setDrawer, updateNav } from './nav.js';
 import { initHome, setHomeActive } from './home.js';
@@ -40,7 +41,7 @@ const anchors = new Map([['story','.matrix'],['discuss','#discuss'],['poll','#po
 const entry = document.body.dataset.entry;
 if (entry) {
   history.replaceState(history.state, '', '/' + (location.hash || entry));
-  document.title = 'HLGDW：跑出速度，算出未来。｜从跑道，到科技。';
+  document.title = 'HLGDW · SET THE PACE.';
 }
 const root = document.documentElement;
 const home = document.querySelector('main');
@@ -112,6 +113,7 @@ function showArticle(article, oldURL, url) {
 
 async function render() {
   const route = resolve();
+  const point = beginVisit(route);
   const { hash, key, type, url } = route;
   const old = previous;
   previous = url;
@@ -133,7 +135,7 @@ async function render() {
   if (returning && screen === url) {
     activateHome(type === 'home');
     document.title = page.querySelector('h1')?.textContent ? page.querySelector('h1').textContent + ' · HLGDW' : defaultTitle;
-    scrollTo({ top: scrollBeforeArticle, behavior: 'instant' });
+    restoreVisit(point || { y: scrollBeforeArticle });
     root.dataset.ready = 'true';
     return;
   }
@@ -149,11 +151,17 @@ async function render() {
   page = view;
   home.hidden = type !== 'home';
   if (!home.hidden && !home.childElementCount) {
+    if (point) {
+      // After a full reload, keep late-loading cards from moving the saved
+      // offset while the home page fills its initial placeholders.
+      home.style.overflowAnchor = 'none';
+      setTimeout(() => home.style.removeProperty('overflow-anchor'), 1000);
+    }
     initHome(home);
     initMotion(home);
   }
   activateHome(!home.hidden);
-  scrollTo({ top: 0, behavior: 'instant' });
+  if (home.hidden || !point) scrollTo({ top: 0, behavior: 'instant' });
   if (home.hidden) {
     view.className = 'show';
     view.dataset.route = type;
@@ -181,7 +189,8 @@ async function render() {
     }
   }
   const anchor = anchors.get(key);
-  if (anchor) document.querySelector(anchor)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  if (point) restoreVisit(point);
+  else if (anchor) document.querySelector(anchor)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   root.dataset.ready = 'true';
 }
 
@@ -193,7 +202,9 @@ initPalette();
 initPoster();
 initArticle();
 syncLayers();
-addEventListener('hashchange', render);
+addEventListener('hashchange', event => {
+  if (needsVisit(event)) render();
+});
 document.addEventListener('keydown', event => {
   trapFocus(event);
   if (event.key !== 'Escape' || event.isComposing) return;
@@ -208,7 +219,12 @@ document.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   if (event.defaultPrevented || event.button || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
   const link = event.target.closest('a[href^="#/"]');
-  if (link?.hash && link.hash === location.hash && !link.target) {
+  if (!link?.hash || link.target || link.hasAttribute('download')) return;
+  if (followReturn(link)) {
+    event.preventDefault();
+    return;
+  }
+  if (link.hash === location.hash) {
     event.preventDefault();
     navigateTo(link.hash);
   }

@@ -13,6 +13,8 @@
   color: var(--muted);
   font-size: .95rem;
 }
+.tools-page > header a { gap: 8px; }
+.tools-page > header a span { color: var(--accent); }
 .tools-nav, .tools-more {
   display: flex;
   gap: 8px clamp(20px, 3vw, 40px);
@@ -34,7 +36,7 @@
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
   background: var(--card);
-  border-radius: 20px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   overflow: hidden;
 }
@@ -101,7 +103,7 @@
 @media (max-width: 640px) {
   .tools-page h1 { font-size: clamp(1.8rem, 7.7vw, 2.25rem); }
   .tools-page > header a { font-size: .875rem; }
-  .tools-nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .tools-nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0 8px; margin-block: 12px 20px; }
   .tools-nav a { text-align: center; min-height: 46px; font-size: .91rem; }
   .tools-input, .tools-result { padding: 20px; }
   .tools-input { gap: 12px; }

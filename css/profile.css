@@ -1,75 +1,61 @@
-/* 五个首字母共用一条基线，选中时揭示对应的丝带色。 */
-.matrix { scroll-margin-top: 96px; }
-.matrix-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px 40px;
-  margin-bottom: clamp(28px, 4vw, 56px);
+/* 五个姓氏与原标志同序。颜色只标记当前选择。 */
+.matrix {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 104px);
+  padding-block: clamp(30px, 4vw, 60px) 18px;
+  scroll-margin-top: 96px;
+  border-top: 1px solid var(--line);
 }
-.matrix-heading h2 { font-size: clamp(1.625rem, 3.6vw, 3.25rem); }
+.matrix-heading img { width: clamp(158px, 17vw, 225px); height: auto; }
 .matrix-heading p {
-  max-width: 27em;
+  max-width: 19em;
+  margin-top: 20px;
+  font-size: clamp(.9375rem, 1.25vw, 1.0625rem);
   color: var(--muted);
   text-wrap: balance;
 }
 .matrix-letters {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-block: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .matrix-letters button {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-block: clamp(24px, 4vw, 52px);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: -1px;
+  padding-block: 8px 16px;
+  border-bottom: 2px solid transparent;
   outline-offset: -2px;
-  overflow-wrap: anywhere;
-  -webkit-tap-highlight-color: transparent;
-}
-.matrix-letters button:nth-child(1) { --ribbon: #ff2e4d; }
-.matrix-letters button:nth-child(2) { --ribbon: #ff7a1a; }
-.matrix-letters button:nth-child(3) { --ribbon: #ffb300; }
-.matrix-letters button:nth-child(4) { --ribbon: #00b8a9; }
-.matrix-letters button:nth-child(5) { --ribbon: #1e90ff; }
-.matrix-letters button::after {
-  content: "";
-  position: absolute;
-  inset: auto 12% -1px;
-  height: 2px;
-  background: var(--ribbon);
-  transform: scaleX(0);
-  transition: transform .26s var(--ease);
-}
-.matrix-letters b {
-  font: 700 clamp(2rem, 10vw, 8rem)/1 Arial, sans-serif;
-  margin-bottom: clamp(12px, 1.8vw, 24px);
-  transition: color .26s var(--ease);
-}
-.matrix-letters span {
-  max-width: 100%;
-  font-size: clamp(.8125rem, 1.45vw, 1rem);
-}
-.matrix-letters span[lang] {
-  margin-bottom: 4px;
   color: var(--muted);
-  font-size: clamp(.6875rem, 2.9vw, .9375rem);
 }
-.matrix-letters button[aria-pressed="true"]::after { transform: scaleX(1); }
-.matrix-letters button:is(:focus-visible, [aria-pressed="true"]) b { color: var(--ribbon); }
+.matrix-letters button:nth-child(1) { --ribbon: var(--hlgdw-red); }
+.matrix-letters button:nth-child(2) { --ribbon: var(--hlgdw-orange); }
+.matrix-letters button:nth-child(3) { --ribbon: var(--hlgdw-gold); }
+.matrix-letters button:nth-child(4) { --ribbon: var(--hlgdw-teal); }
+.matrix-letters button:nth-child(5) { --ribbon: var(--hlgdw-blue); }
+.matrix-letters b { font: 900 italic clamp(2.2rem, 5.4vw, 5.25rem)/1 Arial, sans-serif; }
+.matrix-letters span { font-size: .9375rem; }
+.matrix-letters button[aria-pressed="true"] { border-color: var(--ribbon); color: var(--text); }
+.matrix-letters button:focus-visible b { color: var(--text); }
 @media (hover: hover) and (pointer: fine) {
-  .matrix-letters button:hover b { color: var(--ribbon); }
+  .matrix-letters button:hover { color: var(--text); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .matrix-letters button { transition: color .18s var(--ease), border-color .18s var(--ease); }
 }
 #matrixNote {
-  min-height: 3.4em;
-  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 20px;
+  min-height: 3.7em;
   color: var(--muted);
   font-size: .9375rem;
-  text-align: center;
-  text-wrap: balance;
 }
-.matrix-letters:has([aria-pressed="true"]) + #matrixNote { color: var(--text); }
+#matrixNote strong { color: var(--text); white-space: nowrap; font-weight: 600; }
 
 #gfoot {
   background: var(--bg0);
@@ -82,30 +68,32 @@
   grid-template-columns: 1fr auto;
   grid-template-areas: "brand mail" "copyright links";
   align-items: center;
-  gap: 28px 16px;
-  padding-block: 40px calc(24px + env(safe-area-inset-bottom));
+  gap: 32px 16px;
+  padding-block: clamp(36px, 4vw, 64px) calc(24px + env(safe-area-inset-bottom));
 }
 #gfoot .foot-brand {
   grid-area: brand;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 20px;
+  gap: 12px 22px;
   justify-self: start;
   color: var(--text);
+  font: 900 italic clamp(1.125rem, 1.8vw, 1.5rem)/1 Arial, sans-serif;
+  letter-spacing: -.04em;
 }
-#gfoot img { width: 128px; height: auto; }
+#gfoot img {
+  width: clamp(126px, 12vw, 160px);
+  height: auto;
+  filter: grayscale(1) brightness(4) contrast(1.2);
+}
 #gfoot nav {
   grid-area: links;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 clamp(20px, 3vw, 40px);
+  gap: 0 clamp(16px, 2vw, 32px);
 }
-#gfoot nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
+#gfoot nav a { display: inline-flex; align-items: center; min-height: 44px; }
 #gfoot small { grid-area: copyright; font-size: .8125rem; }
 #gfoot #footMail {
   grid-area: mail;
@@ -118,27 +106,31 @@
   color: var(--text);
   font-size: clamp(1rem, 2vw, 1.25rem);
 }
-#gfoot a:is(:hover, :focus-visible) {
+#gfoot :is(nav a, #footMail):is(:hover, :focus-visible) {
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-@media (max-width: 880px) {
-  .matrix-heading { flex-direction: column; align-items: start; }
-  .matrix-heading p { max-width: 36em; font-size: .9375rem; }
+@media (max-width: 900px) {
+  #gfoot .foot-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand mail" "links links" "copyright copyright";
+    gap: 20px;
+  }
+  #gfoot small { padding-top: 20px; border-top: 1px solid var(--line); }
+  #gfoot nav { justify-content: space-between; }
 }
-@media (max-width: 720px) {
+@media (max-width: 700px) {
+  .matrix { grid-template-columns: minmax(0, 1fr); }
+  .matrix-heading p { margin-top: 14px; max-width: 26em; text-wrap: pretty; }
+  #matrixNote { display: block; font-size: .875rem; }
+  #matrixNote strong { display: block; margin-bottom: 4px; }
+}
+@media (max-width: 600px) {
   #gfoot .foot-inner {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "brand" "mail" "links" "copyright";
-    gap: 20px;
-    padding-block-start: 32px;
   }
-  #gfoot nav { justify-content: space-between; }
   #gfoot #footMail { justify-self: start; text-align: left; }
-  #gfoot small { padding-top: 20px; border-top: 1px solid var(--line); }
-  #matrixNote { font-size: .875rem; }
-}
-@media (max-width: 400px) {
-  #gfoot nav { display: grid; grid-template-columns: 1fr 1fr; }
+  #gfoot nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

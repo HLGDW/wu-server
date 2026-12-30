@@ -2,9 +2,9 @@
 
 <img src="assets/hlgdw-logo-transparent.png" alt="HLGDW" width="240" />
 
-**HLGDW：跑出速度，算出未来。**
+**HLGDW · SET THE PACE.**
 
-从跑道，到科技。 Run the speed. Compute the future.
+田径、AI 与创作。
 
 [在线访问](https://hlgdw.pages.dev) · [田径资料台](https://hlgdw.pages.dev/#/track-desk) · [AI 动态](https://hlgdw.pages.dev/#/ai-desk) · [合肥地区](https://hlgdw.pages.dev/#/region/hefei) · [AI Top 20 双榜](https://hlgdw.pages.dev/#/ai) · [田径与 2027 赛历](https://hlgdw.pages.dev/#/track) · [每周发布](https://hlgdw.pages.dev/#/weekly) · [真实踩坑档案](https://hlgdw.pages.dev/#/field-notes) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
 
@@ -26,9 +26,17 @@
 
 > 五个字母也源自五位好友的姓氏——何 · 刘 · 郭 · 戴 · 吴。HLGDW 由一人主理，带着伙伴同行的精神持续向前。
 
+## HLGDW 3.1
+
+首页直达时播放一次原标开场，键盘、点击、滚轮均可跳过。减少动效或从分享入口进入时跳过。用 `js/history.js` 按访问记录恢复滚动和焦点，保留多级返回。导航分为发现、田径、AI、工作室。保留五姓故事和模型排名变化。
+
+`python -B scripts/smoke/history.py` 在本地四档视口检查片头、深链、滚动、焦点与好物筛选。
+
+发布分享图需在当前 Python 验证环境中运行 `python scripts/share-covers.py`，再执行 `node scripts/generate-share.mjs`。两个命令均支持 `--check`。图片生成脚本在本机使用 Chrome、Playwright 与 Pillow，字形渲染可能随系统变化。线上无构建步骤。Anton 字体仅加载本地拉丁子集，授权见 `anton-OFL.txt`。
+
 ## HLGDW 3.0
 
-主标语 **HLGDW：跑出速度，算出未来。** 定位副标 **从跑道，到科技。** 英文辅助 **Run the speed. Compute the future.** 首页按五章叙事展开，采用「五色分道 · 注释系统」；不设独立的「关于我」页。
+五姓故事保留在首页，不设独立的「关于我」页。
 
 3.0 在 2.5 基础上新增以下入口与能力，旧入口全部保留；同时修复 `/api/status` 与 `/api/ping` 冷启动、好物空态、个人成绩到号码布示例态，并把 AI 选型结果接入工作流：
 

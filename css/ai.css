@@ -1,3 +1,42 @@
+/* AI 各个入口的名称和位置始终一致，详情页沿用全站返回。 */
+.ai-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(18px, 3vw, 42px);
+  margin-bottom: clamp(18px, 2.8vw, 38px);
+  border-bottom: 1px solid var(--line);
+}
+.ai-sections a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  min-width: 44px;
+  color: var(--muted);
+  font-size: .96rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.ai-sections a[aria-current] { color: var(--text); font-weight: 650; border-color: var(--accent); }
+.ai-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin-bottom: clamp(20px, 3vw, 36px);
+}
+.ai-title h1 { font-size: clamp(2rem, 4.5vw, 3.8rem); line-height: 1.17; letter-spacing: -.03em; }
+.ai-title p { color: var(--muted); font-size: .95rem; }
+@media (max-width: 580px) {
+  .ai-sections { justify-content: space-between; column-gap: 5px; }
+  .ai-sections a { font-size: clamp(.8rem, 3.6vw, .92rem); }
+  .ai-title p { font-size: .88rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ai-sections a:hover { color: var(--text); }
+}
+
 /* AI 双榜、模型对比台与实测档案 */
 .ai-lab {
   --rank: 4.25rem;
@@ -8,18 +47,16 @@
   --pick: 6.5rem;
   --chevron: 2rem;
   --secondary: #c5c5cb;
-  --sky: #8ecaff;
+  --sky: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.ai-lab :where(.ai-line, .ai-head, .ai-actions, .ai-filters, .ai-picked, .ai-picker) {
+.ai-lab :where(.ai-line, .ai-actions, .ai-filters, .ai-picked, .ai-picker) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 20px;
 }
-.ai-lab :where(.ai-line, .ai-head) { justify-content: space-between; }
-.ai-lab .ai-head { margin-bottom: clamp(26px, 4vw, 52px); align-items: flex-end; }
-.ai-lab .ai-head p { margin-top: 12px; color: var(--secondary); font-size: clamp(1rem, 1.4vw, 1.2rem); }
+.ai-lab .ai-line { justify-content: space-between; }
 .ai-lab .ai-link {
   display: inline-flex;
   min-height: 44px;
@@ -30,19 +67,24 @@
 .ai-lab .ai-fine { font-size: .84rem; color: var(--muted); line-height: 1.55; }
 .ai-lab :where(button, a) { transition: color .25s var(--ease), background-color .25s var(--ease); }
 .ai-lab .ai-workbench {
-  padding: clamp(16px, 2.5vw, 30px);
-  background: linear-gradient(118deg, rgba(91,162,225,.10), transparent 55%), var(--card);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(16px, 3.6vw, 56px);
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
   scroll-margin-top: 88px;
 }
-.ai-lab .ai-workbench h2,
+.ai-lab .ai-workbench h2 { font-size: 1.1rem; font-weight: 600; }
+.ai-lab #compareStatus, .ai-lab #compareResult { grid-column: 1 / -1; }
+.ai-lab #compareStatus:not(:empty) { padding-top: 8px; }
 .ai-lab .fn-overview h2 { font-size: clamp(1.4rem, 2vw, 1.8rem); }
-.ai-lab .ai-picker { gap: 12px; margin: 18px 0 10px; }
+.ai-lab .ai-picker { gap: 10px; }
 .ai-lab #compareSelect {
   width: auto;
   max-width: 100%;
-  flex: 0 1 20rem;
+  flex: 0 1 17rem;
+  min-width: 0;
   text-overflow: ellipsis;
   background-color: var(--bg1);
 }
@@ -61,6 +103,14 @@
 .ai-lab .ai-picked button span { font-size: 1.3rem; color: var(--muted); }
 .ai-lab .ai-actions { gap: 12px 20px; }
 .ai-lab .ai-picker .ai-actions { margin-left: auto; }
+.ai-lab .ai-picker:has(.ai-picked:empty) {
+  flex-wrap: nowrap;
+  width: min(100%, 38rem);
+  justify-self: end;
+}
+.ai-lab .ai-picker:has(.ai-picked:empty) .ai-actions { flex: none; }
+.ai-lab .ai-picker:has(.ai-picked:empty) #compareSelect { flex: 1; }
+.ai-lab #compareLeaders { color: var(--text); padding-inline: 16px; min-height: 44px; }
 .ai-lab :where(.ai-picked button, #clearCompare, .ai-filters button, .ai-empty button) { min-height: 44px; }
 .ai-lab #clearCompare { color: var(--secondary); font-size: .9rem; }
 .ai-lab .ai-matrix {
@@ -114,8 +164,6 @@
 .ai-lab .ai-filters button { color: var(--secondary); font-size: .94rem; }
 .ai-lab .ai-filters .on { color: var(--accent); font-weight: 700; }
 .ai-lab #lbSearch { width: min(100%, 16rem); padding-block: 9px; }
-.ai-lab .ai-source { margin-bottom: 20px; gap: 8px; }
-.ai-lab .ai-source a { text-decoration: underline; text-underline-offset: 4px; }
 .ai-lab .ai-list { position: relative; }
 .ai-lab .ai-headings, .ai-lab .ai-row summary {
   display: grid;
@@ -191,7 +239,7 @@
 .ai-lab .ai-detail { margin: 0 0 18px var(--rank); font-size: .94rem; color: var(--secondary); }
 .ai-lab .ai-detail p:not(:last-child) { font-size: .84rem; color: var(--muted); margin-bottom: 6px; }
 .ai-lab .ai-detail b { color: var(--sky); font-weight: 500; }
-.ai-lab .ai-target { background: rgba(102,181,255,.09); }
+.ai-lab .ai-target { background: rgb(255 209 120 / 8%); }
 .ai-lab #expand { width: 100%; min-height: 52px; color: var(--secondary); background: var(--card); }
 .ai-lab .ai-empty { text-align: center; color: var(--muted); padding-block: 30px; }
 .ai-lab .ai-empty button { color: var(--sky); }
@@ -239,7 +287,7 @@
 .ai-notes .fn-score meter::-moz-meter-bar { background: var(--accent); }
 
 @media (hover: hover) and (pointer: fine) {
-  .ai-lab :is(.ai-link, .ai-source a, .ai-picked button, .ai-filters button:not(.on), .ai-tabs button, #clearCompare):hover:not(:disabled) {
+  .ai-lab :is(.ai-link, .ai-context a, .ai-picked button, .ai-filters button:not(.on), .ai-tabs button, #clearCompare):hover:not(:disabled) {
     color: #fff;
     text-decoration: underline;
     text-underline-offset: 5px;
@@ -260,18 +308,21 @@
 }
 @media (max-width: 680px) {
   .ai-lab { --rank: 2.25rem; --score: 4rem; --pick: 3.75rem; --chevron: 1rem; }
-  .ai-lab .ai-head { gap: 2px; margin-bottom: 18px; }
-  .ai-lab .ai-head p { font-size: .94rem; margin-top: 8px; }
+  .ai-lab .ai-workbench { grid-template-columns: minmax(0, 1fr); padding-block: 12px; }
+  .ai-lab .ai-workbench > div:first-child p { display: none; }
+  .ai-lab .ai-workbench h2 { font-size: .95rem; margin-bottom: 8px; }
+  .ai-lab #compareLeaders { padding-inline: 10px; font-size: .82rem; }
   .ai-lab .ai-board { margin-top: 26px; }
-  .ai-lab .lb-controls { margin: 12px 0; }
-  .ai-lab .ai-source { margin-bottom: 12px; }
+  .ai-lab .lb-controls { margin: 8px 0 0; gap: 2px; }
+  .ai-lab .lb-controls .ai-filters { width: 100%; justify-content: space-between; gap: 0 6px; }
+  .ai-lab .lb-controls .ai-filters button { font-size: clamp(.8rem, 3.6vw, .92rem); }
+  .ai-lab :is(#compareSelect, #lbSearch) { font-size: 1rem; padding-inline: 10px; }
   .ai-lab .ai-cross { display: none; }
   .ai-lab .ai-other { display: block; }
-  .ai-lab .ai-workbench .ai-line { gap: 4px 16px; }
   .ai-lab #compareSelect { flex-basis: 100%; }
   .ai-lab .ai-picked:not(:empty) { order: 0; gap: 0 12px; }
   .ai-lab .ai-picker { gap: 6px; }
-  .ai-lab .ai-picker .ai-actions { margin: 6px 0 0; flex-direction: row-reverse; }
+  .ai-lab .ai-picker .ai-actions { margin: 0; flex-direction: row-reverse; }
   .ai-lab .ai-count-2 { --columns: 2; }
   .ai-lab .ai-count-3 { --columns: 3; }
   .ai-lab .ai-matrix { font-size: .83rem; }
@@ -325,7 +376,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 18px;
-  margin-block: -8px 8px;
+  margin-block: 0 4px;
+  justify-content: space-between;
   font-size: .84rem;
   line-height: 1.55;
   color: var(--muted);
@@ -336,6 +388,7 @@
   color: var(--secondary);
   cursor: pointer;
 }
+.ai-lab .ai-context details[open] { flex-basis: 100%; }
 .ai-lab .ai-context details p { max-width: 44rem; margin-bottom: 8px; }
 .ai-lab .ai-saved-models {
   margin-top: 18px;
@@ -384,8 +437,6 @@
 .rank-history meter::-moz-meter-bar { background: var(--sky); }
 .ai-lab .rank-off { color: var(--muted); grid-column: 2/-1; }
 @media (max-width: 680px) {
-  .ai-lab .ai-head nav { gap: 0 14px; margin-top: 12px; font-size: .875rem; }
-  .ai-lab .ai-head nav .btn { font-size: inherit; padding: 8px 12px; }
   .ai-lab .ai-context { margin-top: 2px; }
   .ai-lab .ai-saved-models li { grid-template-columns: 1fr 1fr; padding-block: 8px; font-size: .82rem; }
   .ai-lab .ai-saved-models li > :first-child { grid-column: 1/-1; }

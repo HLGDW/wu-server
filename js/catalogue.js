@@ -121,10 +121,10 @@ const collection = [
     aliases: ['徽章', '贴纸', '金属', '周边'],
   },
   {
-    id: 'rules-card', name: '田径规则速查卡', file: 'rules-card.pdf', bytes: 554777,
+    id: 'rules-card', name: '田径规则速查卡', file: 'rules-card.pdf', bytes: 1064320,
     spec: 'PDF · A4 速查卡（5 页）', preview: ['封面', '规则卡'],
     desc: '把风速、起跑、分道、接力、计时、田赛、全能、路跑和 PB 口径收进 5 页 A4，打印出来随手查。',
-    story: '从“+2.03 为什么算超风速”到“4×100 米接力区有多长”，把最容易记混的规则做成 5 页速查卡。每一页都留了世界田联与中国田协的官方入口和整理日期，方便回到原文核对。HLGDW：跑出速度，算出未来——先按规则跑，再把成绩算明白。',
+    story: '从“+2.03 为什么算超风速”到“4×100 米接力区有多长”，把最容易记混的规则做成 5 页速查卡。每一页都留了世界田联与中国田协的官方入口和整理日期，方便回到原文核对。',
     read: ['#/track-desk', '查看田径资料台'], related: ['training-pro', 'wallpaper-3', 'pcb-ruler'],
     aliases: ['规则', '规则速查', '风速', '起跑', '田径规则', 'pdf'],
     suitable: '短跑与田径爱好者、体育生、校队和社团、赛事志愿者、教练与家长，需要快速核对风速、起跑、分道、接力、田赛和 PB 口径的人。',
@@ -155,7 +155,7 @@ const collection = [
     ],
   },
   {
-    id: 'training-pro', name: 'HLGDW 训练记录表 2.0', file: 'training-pro.xlsx', bytes: 36546,
+    id: 'training-pro', name: 'HLGDW 训练记录表 2.0', file: 'training-pro.xlsx', bytes: 53946,
     spec: '短跑四项 · 增强记录', preview: ['总览', '记录表'],
     desc: '120 行成绩模板、周跑量自动汇总、比赛记录和 PB 口径说明，把每一趟训练与比赛记清楚。',
     story: '手计时和电计时分开，超风速和缺测单独标出，60 / 100 / 200 / 400 米各看各的 PB。新增「周跑量与训练记录」「比赛记录」和「PB 说明」，示例行都已标注“示例”，删掉即可开始自己的记录。记录工具，不是训练处方。',
@@ -189,9 +189,9 @@ const collection = [
     ],
   },
   {
-    id: 'wallpaper-3', name: '五色分道线 · 壁纸第三辑', file: 'wallpaper-3.zip', bytes: 2651746,
+    id: 'wallpaper-3', name: '五色分道线 · 壁纸第三辑', file: 'wallpaper-3.zip', bytes: 5731547,
     spec: '4 张 JPEG · 桌面 4K / 手机竖版', preview: ['桌面版', '手机版'],
-    desc: '五道色带沿着分道线向前铺开，把跑道上的速度感收进桌面与手机。',
+    desc: '晨光掠过黑色跑道，红、橙、黄、青、蓝五条分道线沿弯道向前。',
     story: '第三辑以“五色分道线”为题：桌面横版把五道色带拉成开阔的跑道，手机竖版顺着分道线向上延伸。共 4 张 JPEG，桌面 3840×2160、2560×1440，手机 1440×3120、1080×1920。',
     related: ['wallpaper-2', 'wallpaper', 'mat'],
     aliases: ['壁纸', '第三辑', '五色', '4k', 'zip', '分道线'],

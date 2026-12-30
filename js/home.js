@@ -1,65 +1,50 @@
-import { NEWS, ARTICLES, newsHref } from './content.js';
-import { esc, navigateTo, reducedMotion, activeLayer, storageGet } from './utils.js';
+import { ARTICLES } from './content.js';
+import { esc, reducedMotion, activeLayer, storageGet } from './utils.js';
 import { mountProfile } from './profile.js';
 import { getResume, listSaved, localKey } from './library.js';
 import { getCatalogue } from './catalogue.js';
 import { CALENDAR_2027 } from './pages/track.js';
 import { validateRanks } from './ranks.js';
 
-// 每幅照片和对应的文案、站内入口一起维护，调整顺序时保持对应关系。
-// 3.0 起首屏主标语固定为三行；其余帧也保持三行，切换时标题高度不跳。
+// 主标固定，照片、说明和行动入口同步切换。
 const frames = [
   {
     photo: ['hero-finish', 1920, 960, '巴黎奥运会男子百米决赛冲线', '巴黎 · 百米冲线'],
-    lines: ['HLGDW', '跑出速度，', '算出未来。'],
-    motto: '从跑道，到科技。',
     action: '看本周发布',
     url: '#/weekly',
   },
   {
     photo: ['hero-start', 1763, 1175, '巴黎奥运会男子百米选手在起跑器上就位', '巴黎 · 起跑线'],
-    lines: ['冲线时，', '差几米？', '回看瞬间。'],
-    motto: '输入你的百米成绩，回看冲线瞬间。',
     action: '模拟一场比赛',
     url: '#/track-lab',
   },
   {
     photo: ['hero-stadium', 1920, 1078, '夜幕中的国家体育场与灯光倒影', '北京 · 鸟巢'],
-    lines: ['下一站，', '北京。', '鸟巢见。'],
-    motto: '把鸟巢的比赛日加入你的日历。',
     action: '查看田径赛历',
     url: '#/track?event=5',
   },
   {
     photo: ['hero-ai2', 1920, 1280, '蓝色灯光下的数据中心机柜', '数据中心'],
-    lines: ['选模型，', '看用途。', '按任务挑。'],
-    motto: '写代码、读论文，按你的任务找模型。',
     action: '挑选 AI 模型',
     url: '#/ai-assistant',
   },
   {
     photo: ['hero-city', 1920, 1280, '黄浦江畔的陆家嘴天际线', '上海 · 陆家嘴'],
-    lines: ['你的城，', '你的号。', '印上跑道。'],
-    motto: '把昵称和参赛城市印上纪念号码布。',
     action: '制作号码布',
     url: '#/bib',
   },
   {
     photo: ['city-nanjing', 1920, 1143, '秦淮河两岸的灯火与游船', '南京 · 秦淮河'],
-    lines: ['入夜，', '开拍。', '下一支视频。'],
-    motto: '从一份创作提纲，开始下一支视频。',
     action: '挑选工作流',
     url: '#/workflows',
   },
   {
     photo: ['city-hangzhou', 1920, 800, '钱塘江沿岸的城市夜景', '杭州 · 钱塘江'],
-    lines: ['这一程，', '快多少？', '和过去比。'],
-    motto: '选两次成绩，和过去的自己再跑一场。',
     action: '记录个人最佳',
     url: '#/pb',
   },
 ];
-const duration = 7000;
+const duration = 9000;
 const twoDigits = value => String(value).padStart(2, '0');
 // 第一期的发布日期在内容、文章层、周刊页与 RSS 中长期一致；内容写了 pubDate 时优先取内容。
 const FIRST_ISSUE_DATE = '2026-12-28';
@@ -72,18 +57,15 @@ function hero() {
       <div class="carousel" id="carousel" role="group" aria-roledescription="轮播图" aria-label="赛场、科技与城市摄影">
         ${frames.map(({ photo: [name, w, h, alt] }, i) => `
           <div class="slide${i ? '' : ' on'}" aria-hidden="${i !== 0}">
-            <img src="/${name}.jpg" srcset="/assets/hero-${name.replace(/^hero-/, '')}-960.webp 960w, /${name}.jpg ${w}w" sizes="100vw" alt="${alt}" width="${w}" height="${h}" decoding="async"
+            <img src="/${name}.jpg" srcset="/assets/hero-${name.replace(/^hero-/, '')}-960.webp 960w, /${name}.jpg ${w}w" sizes="(max-aspect-ratio: 1/1) 156svh, 100vw" alt="${alt}" width="${w}" height="${h}" decoding="async"
               loading="${i ? 'lazy' : 'eager'}" fetchpriority="${i ? 'low' : 'high'}">
           </div>`).join('')}
       </div>
       <div class="hero-center wrap" aria-live="off" aria-atomic="true">
-        <p class="hero-logo">HLGDW 个人工作室</p>
-        <h1 class="hero-tag" id="homeTitle">${first.lines.map((line, index) => `<span${index === 0 ? ' class="is-brand"' : ''}>${esc(line)}</span>`).join('')}</h1>
-        <p class="hero-motto">${esc(first.motto)}</p>
-        <p class="hero-en" lang="en">Run the speed. Compute the future.</p>
+        <h1 class="hero-tag" id="homeTitle" lang="en"><span>SET THE</span> <span>PACE.</span></h1>
         <div class="cta-row">
-          <a class="btn primary solid" href="${esc(first.url)}">${esc(first.action)}</a>
-          <a class="btn ghost" href="#/labs">进入实验室</a>
+          <button type="button" class="btn discover">探索工作室 <span aria-hidden="true">↓</span></button>
+          <a class="btn primary" href="${esc(first.url)}">${esc(first.action)}</a>
         </div>
       </div>
       <div class="hero-controls wrap">
@@ -101,83 +83,6 @@ function hero() {
     </section>`;
 }
 
-// 文章缩略图和长文共用一个内容源，只接受本站的图片路径。
-function articlePhoto(article) {
-  const src = /^\/(?:assets\/)?[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i.test(article.img)
-    ? article.img : '/og.jpg';
-  return `<img src="${esc(src)}" width="960" height="540"
-    alt="${esc(article.cap || article.title)}" loading="lazy" decoding="async">`;
-}
-
-function photoLabel(article) {
-  const caption = article.cap || article.tag;
-  return esc(/^\/hero-(start|finish)\.jpg$/.test(article.img) ? `配图为${caption}` : caption);
-}
-
-function features() {
-  return `
-    <section class="gal home-features" aria-labelledby="featuresTitle" aria-roledescription="轮播">
-      <div class="home-heading wrap">
-        <div>
-          <p class="eyebrow2 home-kicker">持续输出 · 赛场观察</p>
-          <h2 id="featuresTitle">赛场特写</h2>
-        </div>
-        <div class="car-nav">
-          <span class="car-count" aria-hidden="true"></span>
-          <button type="button" class="car-btn" id="carPrev" aria-controls="carTrack" aria-label="上一条推荐"></button>
-          <button type="button" class="car-btn" id="carNext" aria-controls="carTrack" aria-label="下一条推荐"></button>
-        </div>
-      </div>
-      <div class="car">
-        <div class="car-track" id="carTrack">
-          ${NEWS.slice(0, 5).map((item, i) => `
-            <a class="car-card" href="${esc(newsHref(i))}" data-news="${i}">
-              ${articlePhoto(item)}
-              <div class="car-copy">
-                <p aria-hidden="true">${photoLabel(item)}</p>
-                <h3 class="car-cap">${esc(item.title)}</h3>
-              </div>
-            </a>`).join('')}
-        </div>
-      </div>
-      <p class="sr-only car-status" role="status"></p>
-    </section>`;
-}
-
-function pick(article, href) {
-  return `<a href="${esc(href)}">
-    ${articlePhoto(article)}
-    <div><p aria-hidden="true">${photoLabel(article)}</p><h3>${esc(article.title)}</h3></div>
-  </a>`;
-}
-
-function weekly() {
-  return `
-    <section class="gal home-weekly wrap" aria-labelledby="picksTitle">
-      <div class="home-heading">
-        <div>
-          <p class="eyebrow2 home-kicker">持续输出 · 每周发布</p>
-          <h2 id="picksTitle">本周精选与档案</h2>
-        </div>
-        <div class="issue-bar" role="group" aria-label="每周发布">
-          <button type="button" class="on" data-to="#/weekly/w1">第一期 · 本期</button>
-          <button type="button" id="issue2" data-to="#/poll">第二期 · 下期投票中</button>
-          <button type="button" id="issueAll" data-to="#/weekly">往期全部</button>
-        </div>
-      </div>
-      <div class="wgrid">
-        ${pick(ARTICLES.w1, '#/weekly/w1')}
-        <div class="mini">
-          ${pick(ARTICLES.w2, '#/weekly/w2')}
-          ${pick(ARTICLES.w3, '#/weekly/w3')}
-          ${[2, 3].map(id => NEWS.findIndex(item => item.legacyIndex === id))
-            .filter(i => i >= 0).map(i => pick(NEWS[i], newsHref(i))).join('')}
-        </div>
-      </div>
-    </section>`;
-}
-
-// 本周正在发生：周刊来自内容数据，赛历来自 track.js，AI 读本机关注与快照，好物异步读目录。
 function isoDate(value) {
   if (typeof value !== 'string' || !value.trim()) return '';
   const date = new Date(value);
@@ -208,20 +113,20 @@ function happening() {
     <section class="gal home-now wrap" id="now" aria-labelledby="nowTitle">
       <header class="home-heading now-heading">
         <div>
-          <p class="eyebrow2 home-kicker">此刻 · 合肥 Hefei</p>
-          <h2 id="nowTitle">本周正在发生</h2>
+          <p class="home-kicker" lang="en">THIS WEEK</p>
+          <h2 id="nowTitle">本周精选</h2>
         </div>
-        <p class="home-sub">每周发布、2027 赛历、本机关注与最新好物，按此刻状态汇总。</p>
+        <a class="home-more" href="#/weekly">全部周刊 ↗</a>
       </header>
       <div class="now-grid">
         <article class="now-card" data-now="weekly" aria-labelledby="nowWeeklyTitle">
-          <p class="now-meta"><span>最新一期 · 每周发布</span><time datetime="${esc(issue.date)}">${esc(dotDate(issue.date))}</time></p>
+          <p class="now-meta"><span>每周发布</span><time datetime="${esc(issue.date)}">${esc(dotDate(issue.date))}</time></p>
           <h3 id="nowWeeklyTitle">${esc(title)}</h3>
           <p class="now-desc">${esc(intro)}</p>
           <a class="now-action" href="#/weekly/${esc(issue.key)}">阅读本期 <span aria-hidden="true">→</span></a>
         </article>
         <article class="now-card" data-now="meet" aria-labelledby="nowMeetTitle">
-          <p class="now-meta"><span>下一场 · 2027 赛历</span><span data-meet-state>本机时间</span></p>
+          <p class="now-meta"><span>下一场赛事</span><span data-meet-state>本机时间</span></p>
           <h3 id="nowMeetTitle" data-meet-name>读取赛历中…</h3>
           <p class="now-desc"><time data-meet-date></time><span class="now-sep" aria-hidden="true"> · </span><span data-meet-place></span></p>
           <p class="now-figure" data-meet-count>—</p>
@@ -229,13 +134,13 @@ function happening() {
           <a class="now-action" data-meet-link href="#/track">看这场赛事 <span aria-hidden="true">→</span></a>
         </article>
         <article class="now-card" data-now="ai" aria-labelledby="nowAiTitle">
-          <p class="now-meta"><span>模型关注 · 本机记录</span><span data-ai-tag>双榜对照</span></p>
-          <h3 id="nowAiTitle">AI 模型关注变动</h3>
-          <p class="now-desc" data-ai-desc>暂无对照 · 去看双榜</p>
+          <p class="now-meta"><span>模型雷达</span><span data-ai-tag>双榜对照</span></p>
+          <h3 id="nowAiTitle">模型排名变化</h3>
+          <p class="now-desc" data-ai-desc>关注模型，追踪名次变化。</p>
           <a class="now-action" data-ai-link href="#/ai">去看双榜 <span aria-hidden="true">→</span></a>
         </article>
         <article class="now-card" data-now="goods" aria-labelledby="nowGoodsTitle">
-          <p class="now-meta"><span>最新好物 · 灵感好物</span><span data-goods-tag>读取中</span></p>
+          <p class="now-meta"><span>好物上新</span><span data-goods-tag>读取中</span></p>
           <h3 id="nowGoodsTitle" data-goods-title>正在读取好物目录</h3>
           <p class="now-desc" data-goods-desc>从目录里取最新上架的一件。</p>
           <div class="now-progress" data-goods-progress><div class="now-skeleton" role="status"><span class="sr-only">正在读取最新好物…</span></div></div>
@@ -339,7 +244,7 @@ function refreshAi(card) {
   const desc = node.querySelector('[data-ai-desc]');
   const tag = node.querySelector('[data-ai-tag]');
   const action = node.querySelector('[data-ai-link]');
-  let text = '暂无对照 · 去看双榜';
+  let text = '关注模型，追踪名次变化。';
   let tagText = '双榜对照';
   let actionText = '去看双榜';
   let href = '#/ai';
@@ -365,7 +270,7 @@ function refreshAi(card) {
       text = '已关注 ' + followed.length + ' 个模型 · 双榜前 20 暂无对照';
     }
   } else if (followed.length) {
-    text = '已关注 ' + followed.length + ' 个模型 · 暂无对照 · 去看双榜';
+    text = '已关注 ' + followed.length + ' 个模型 · 关注模型，追踪名次变化。';
     tagText = rows.length ? '本机 ' + rows.length + ' 期快照' : '本机关注';
     actionText = '去看双榜';
   } else if (rows.length) {
@@ -380,93 +285,46 @@ function refreshAi(card) {
 }
 
 function lanes() {
-  return `
-    <section class="gal home-lanes wrap" aria-labelledby="lanesTitle">
-      <header class="home-heading">
-        <div>
-          <p class="eyebrow2 home-kicker">三条跑道 · 一张工作台</p>
-          <h2 id="lanesTitle">三条跑道，一张工作台</h2>
-        </div>
-        <p class="home-sub">训练、选模型、做电路，都用同一套「记下来、再复查」的方法。</p>
-      </header>
-      <div class="lanes-grid">
-        <article class="home-lane home-lane-track">
-          <p class="home-lane-index" aria-hidden="true">01</p>
-          <h3>田径</h3>
-          <p>比赛规则、2027 重点赛历与官方入口，按赛事整理，信源和日期都写明。</p>
-          <a class="home-lane-link" href="#/track-desk">进入田径资料台 <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="home-lane home-lane-ai">
-          <p class="home-lane-index" aria-hidden="true">02</p>
-          <h3>AI</h3>
-          <p>模型动态、双榜模型雷达与按任务组合的工作流，隔一阵回来对照一次。</p>
-          <a class="home-lane-link" href="#/ai-desk">打开 AI 动态 <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="home-lane home-lane-craft">
-          <p class="home-lane-index" aria-hidden="true">03</p>
-          <h3>电子创作</h3>
-          <p>电路走线接上跑道弧线，制作手记与实验记录单留下每一步测量和复测。</p>
-          <div class="home-lane-links">
-            <a class="home-lane-link" href="#/notes">看制作手记 <span aria-hidden="true">→</span></a>
-            <a class="home-lane-alt" href="#/store/mat">Circuit × Track 桌垫 <span aria-hidden="true">↗</span></a>
-          </div>
-        </article>
-      </div>
-    </section>`;
+  const sections = [
+    ['TRACK', '田径', 'track-desk', 'hero-start', [['赛历', 'track?view=calendar'], ['工具箱', 'tools'], ['百米模拟', 'track-lab']]],
+    ['AI', '人工智能', 'ai-desk', 'hero-ai2', [['模型榜', 'ai'], ['选模型', 'ai-assistant'], ['工作流', 'workflows']]],
+    ['STUDIO', '创作', 'story', 'studio-desk', [['实验室', 'labs'], ['好物', 'store'], ['制作手记', 'notes']]],
+  ];
+  return `<section class="gal home-lanes wrap" tabindex="-1" aria-label="探索工作室">
+    <div class="lanes-grid">
+      ${sections.map(([title, name, route, image, links]) => `
+        <article class="home-lane">
+          <a class="lane-photo" href="#/${route}">
+            <img src="/${image}.jpg" alt="" loading="lazy" width="800" height="640">
+            <h2><span lang="en">${title}</span>${name}</h2>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <div class="home-lane-links">${links.map(([label, link]) => `<a href="#/${link}">${label}</a>`).join('')}</div>
+        </article>`).join('')}
+    </div>
+  </section>`;
 }
 
 function flagship() {
-  return `
-    <section class="gal home-case" aria-labelledby="caseTitle">
-      <div class="wrap">
-        <header class="case-head">
-          <p class="eyebrow2 home-kicker">旗舰案例 · 从一次训练到一个可复查的记录</p>
-          <h2 id="caseTitle">一次 11.98 秒，<span class="case-keep">如何变成一张号码布</span>和<span class="case-keep">一份可复查的记录</span></h2>
-          <p class="case-note"><span class="case-example">11.98 秒为示例</span>用来演示从训练记录到分享的完整路径，不代表真实成绩。</p>
-        </header>
-        <div class="case-body">
-          <figure class="case-visual">
-            <div class="case-stage">
-              <div class="case-sheet" aria-hidden="true">
-                <p class="case-sheet-title">训练记录表<span>示例</span></p>
-                <dl>
-                  <div><dt>项目</dt><dd>100 米</dd></div>
-                  <div><dt>计时</dt><dd>手计时</dd></div>
-                  <div><dt>成绩</dt><dd><strong>11.98</strong> 秒</dd></div>
-                </dl>
-                <p class="case-sheet-foot">训练表 → 个人 PB</p>
-              </div>
-              <div class="case-bib" aria-hidden="true">
-                <span class="case-bib-top">HLGDW · 纪念号码布</span>
-                <strong class="case-bib-number">1198</strong>
-                <span class="case-bib-rule"></span>
-                <span class="case-bib-meta">100 米 · PB 11.98</span>
-                <span class="case-bib-tag">示例</span>
-              </div>
-            </div>
-            <figcaption>示意图：训练记录表与纪念号码布；11.98 秒与 1198 号均为示例数据，号码布仅作纪念。</figcaption>
-          </figure>
-          <div class="case-story">
-            <ol class="case-steps">
-              <li><span class="case-step-no" aria-hidden="true">01</span><div><h3>训练记录表</h3><p>把每一趟 100 米记进同一张表，手计时和电计时分开统计。</p></div></li>
-              <li><span class="case-step-no" aria-hidden="true">02</span><div><h3>个人 PB</h3><p>筛出个人最好成绩，连同日期、风速、场地和计时方式一起留档。</p></div></li>
-              <li><span class="case-step-no" aria-hidden="true">03</span><div><h3>纪念号码布</h3><p>把成绩、昵称和城市印上号码布，导出 PNG 或手机壁纸。</p></div></li>
-              <li><span class="case-step-no" aria-hidden="true">04</span><div><h3>分享海报</h3><p>从 PB 档案生成一张海报，把这次 11.98 秒分享出去。</p></div></li>
-            </ol>
-            <div class="case-cta">
-              <a class="btn ghost" id="caseTraining" href="#/store/training-pro">下载训练表</a>
-              <a class="case-link" href="#/pb">打开个人成绩 <span aria-hidden="true">→</span></a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>`;
+  return `<section class="gal home-case wrap" aria-labelledby="caseTitle">
+    <div class="case-visual">
+      <img src="/hero-relay.jpg" alt="运动员张开双臂冲过终点" loading="lazy" width="1200" height="800">
+      <img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" width="1521" height="534" loading="lazy">
+    </div>
+    <div class="case-story">
+      <p class="home-kicker" lang="en">PERSONAL BEST</p>
+      <h2 id="caseTitle">把这一次，<br>留给下一次。</h2>
+      <p>记下成绩，和上一次的自己同场起跑。<br>为你的个人最好成绩做一张纪念号码布。</p>
+      <div><a class="btn primary" href="#/pb">记录成绩</a><a class="home-more" href="#/bib">制作号码布 ↗</a></div>
+      <a class="home-more" id="caseTraining" href="#/store/training">下载训练记录表 ↓</a>
+    </div>
+  </section>`;
 }
 
 function updates() {
   return `
     <aside class="home-updates wrap" aria-label="工作室动态">
-      <a href="#/changelog"><span>最近更新</span><b>3.0 · 跑出速度，算出未来。</b></a>
+      <a href="#/changelog"><span>最近更新</span><b>3.1 · SET THE PACE.</b></a>
       <a href="#/space" id="homeResume"><span>我的空间</span><b>查看收藏与阅读记录</b></a>
     </aside>`;
 }
@@ -480,45 +338,15 @@ function refreshReading() {
   link.querySelector('b').textContent = item?.title || '查看收藏与阅读记录';
 }
 
-function labs() {
-  const tools = [
-    ['pb', '个人成绩', '和过去的自己跑一场'],
-    ['bib', '纪念号码布', '设计你的参赛纪念'],
-    ['tools', '田径工具箱', '算配速、分段和接力'],
-    ['ai-assistant', 'AI 选型助手', '按用途和预算挑模型'],
-    ['workflows', '工作流库', '复制一份任务指令'],
-  ];
-  return `
-    <section class="gal home-labs wrap" aria-labelledby="labsTitle">
-      <div class="home-heading">
-        <div>
-          <p class="eyebrow2 home-kicker">持续输出 · 动手实验</p>
-          <h2 id="labsTitle">互动实验室</h2>
-        </div>
-        <a class="home-more" href="#/labs">全部实验</a>
-      </div>
-      <div class="lab-bench">
-        <a class="lab-sprint" href="#/track-lab">
-          <img src="/track-start.jpg" alt="短跑运动员蹬离起跑器" width="1600" height="937" loading="lazy" decoding="async">
-          <div><h3>百米赛道模拟器</h3><p>输入成绩，在同一条直道上追赶世界名将。</p></div>
-        </a>
-        <div class="lab-index">
-          ${tools.map(([slug, title, subtitle]) => `
-            <a href="#/${slug}"><b>${title}</b><span>${subtitle}</span></a>`).join('')}
-        </div>
-      </div>
-    </section>`;
-}
-
 function store() {
   return `
     <section class="gal home-store wrap" aria-labelledby="storeTitle">
       <div class="home-heading">
         <div>
-          <p class="eyebrow2 home-kicker">持续输出 · 灵感好物</p>
+          <p class="home-kicker" lang="en">COLLECTION</p>
           <h2 id="storeTitle">灵感好物</h2>
         </div>
-        <a class="home-more" href="#/store">全部好物</a>
+        <a class="home-more" href="#/store">全部好物 ↗</a>
       </div>
       <div class="home-shelf" aria-busy="true">
         <div class="skeleton"><span class="sr-only">正在读取好物…</span></div>
@@ -530,17 +358,16 @@ async function loadShelf(shelf) {
   shelf.setAttribute('aria-busy', 'true');
   try {
     const items = await getCatalogue();
-    const picks = ['mat', 'slides', 'training', 'wallpaper-2']
+    const picks = ['brass-bookmark', 'training-pro', 'pcb-ruler', 'bib-pocket']
       .map(id => items.find(item => item.id === id))
       .filter(item => item && /^\/assets\/product-[a-z0-9-]+\.webp$/.test(item.image));
     if (!picks.length) throw new Error();
-    shelf.innerHTML = picks.map((item, index) => `
+    shelf.innerHTML = picks.map(item => `
       <a class="home-product" href="#/store/${esc(item.id)}">
         <img src="${esc(item.image)}" width="1448" height="1086" loading="lazy" decoding="async" alt="${esc(item.name)}效果图">
         <div>
           <span>${esc(item.mode === 'interest' ? '概念周边' : item.cat)} · ${esc(item.price)}</span>
           <h3>${esc(item.name)}</h3>
-          ${index ? '' : `<p>${esc(item.desc)}</p>`}
         </div>
       </a>`).join('');
   } catch {
@@ -674,7 +501,6 @@ function bindHero(root) {
   let pressing = false;
   let timer, started, remaining = duration;
   const copy = root.querySelector('.hero-center');
-  const lines = copy.querySelectorAll('h1 > span');
   const mainLink = copy.querySelector('.primary');
 
   function schedule() {
@@ -700,11 +526,6 @@ function bindHero(root) {
     }
     current = next;
     const frame = frames[current];
-    lines.forEach((line, i) => {
-      line.textContent = frame.lines[i] || '';
-      line.classList.toggle('is-brand', current === 0 && i === 0);
-    });
-    copy.querySelector('.hero-motto').textContent = frame.motto;
     mainLink.href = frame.url;
     mainLink.textContent = frame.action;
     slides.forEach((slide, i) => {
@@ -775,48 +596,42 @@ function bindHero(root) {
   };
 }
 
-function bindFeatures(root) {
-  const track = root.querySelector('#carTrack');
-  const cards = track.querySelectorAll('[data-news]');
-  const count = cards.length;
-  const half = Math.floor(count / 2);
-  let current = 0;
-  if (!count) { root.hidden = true; return; }
-  if (count === 1) root.querySelector('.car-nav').hidden = true;
-
-  function move(step) {
-    current = (current + step + count) % count;
-    cards.forEach((card, i) => {
-      // 相对位次让首尾相接，避免克隆文章链接或测量隐藏页面。
-      const position = (i - current + count + half) % count - half;
-      card.dataset.position = String(position);
-      card.tabIndex = position ? -1 : 0;
-    });
-    root.querySelector('.car-count').textContent = `${twoDigits(current + 1)} / ${twoDigits(count)}`;
-    if (step) root.querySelector('.car-status').textContent = NEWS[current].title;
+// 首次直达首页展示一次。分享链接、历史返回和减少动态效果直接进入内容。
+const landingPage = !document.body.dataset.entry && (!location.hash || ['#/', '#/home'].includes(location.hash));
+function showIdentity() {
+  if (!landingPage || reducedMotion() || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+  try {
+    if (sessionStorage.getItem('hlgdw25:intro:31')) return;
+    sessionStorage.setItem('hlgdw25:intro:31', '1');
+  } catch { /* 禁用存储时，每次加载最多挂载一次首页。 */ }
+  const intro = document.createElement('div');
+  intro.className = 'studio-intro';
+  intro.setAttribute('aria-hidden', 'true');
+  intro.innerHTML = '<img src="/assets/hlgdw-logo-transparent.png" width="1521" height="534" alt="">';
+  const controller = new AbortController();
+  const close = () => {
+    controller.abort();
+    intro.remove();
+  };
+  for (const type of ['keydown', 'pointerdown', 'wheel', 'hashchange', 'pagehide']) {
+    window.addEventListener(type, close, { signal: controller.signal, passive: true });
   }
-
-  root.querySelector('#carPrev').addEventListener('click', () => move(-1));
-  root.querySelector('#carNext').addEventListener('click', () => move(1));
-  track.addEventListener('keydown', event => {
-    if (event.key === ' ') {
-      event.preventDefault();
-      event.target.closest('a')?.click();
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      move(event.key === 'ArrowLeft' ? -1 : 1);
-      cards[current].focus({ preventScroll: true });
-    }
-  });
-  onSwipe(track.parentElement, move);
-  move(0);
+  intro.addEventListener('animationend', close, { once: true });
+  document.body.append(intro);
+  setTimeout(close, 1500);
 }
 
 let activateHero;
 export function initHome(main) {
   if (activateHero) return;
-  main.innerHTML = hero() + happening() + updates() + lanes() + flagship() + features() + weekly() + labs() + store()
-    + '<section class="gal home-profile wrap"><p class="eyebrow2 home-kicker profile-kicker">持续输出 · 五姓故事</p><div class="matrix"></div><a class="home-more" href="#/join">加入共创</a></section>';
+  showIdentity();
+  main.innerHTML = hero() + lanes() + happening() + flagship() + store() + updates()
+    + '<section class="gal home-profile wrap"><div class="matrix"></div><a class="home-more" href="#/join">加入共创 ↗</a></section>';
+  main.querySelector('.discover').addEventListener('click', () => {
+    const section = main.querySelector('.home-lanes');
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth' });
+  });
   const now = main.querySelector('.home-now');
   const meetCard = now.querySelector('[data-now="meet"]');
   const aiCard = now.querySelector('[data-now="ai"]');
@@ -839,10 +654,6 @@ export function initHome(main) {
   document.addEventListener('visibilitychange', tickMeet);
   loadGoods(main);
   activateHero = bindHero(main.querySelector('#home'));
-  bindFeatures(main.querySelector('.home-features'));
-  main.querySelectorAll('.home-weekly [data-to]').forEach(button => {
-    button.addEventListener('click', () => navigateTo(button.dataset.to));
-  });
   mountProfile(main.querySelector('.matrix'));
 }
 

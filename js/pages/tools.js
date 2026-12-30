@@ -223,7 +223,7 @@ export default function render(view, { signal, params }) {
   const key = Object.hasOwn(tools, candidate) ? candidate : 'pace';
   const tool = tools[key];
   view.innerHTML = `<section class="tools-page" aria-labelledby="tools-title">
-    <header><h1 id="tools-title">田径工具箱</h1><a href="#/track">返回田径频道</a></header>
+    <header><h1 id="tools-title">田径工具箱</h1><a href="#/track-desk?section=tools">风速与成绩判定 <span aria-hidden="true">→</span></a></header>
     <nav class="tools-nav" aria-label="选择工具">${Object.entries(tools).map(([name, item]) =>
       `<a href="#/tools?tool=${name}" ${key === name ? 'aria-current="page"' : ''}>${item.label}</a>`).join('')}</nav>
     <div class="tools-board">
@@ -236,7 +236,7 @@ export default function render(view, { signal, params }) {
     </div>
     <span class="sr-only" role="status" id="tools-status"></span>
     <nav class="tools-more" aria-label="更多田径应用"><a href="#/pb">记录个人成绩</a>
-      <a href="#/track-lab">百米计时对比</a><a href="#/bib">制作纪念号码布</a>
+      <a href="#/track-lab">百米实验室</a><a href="#/bib">制作纪念号码布</a>
       <a href="#/store/training">下载训练记录表</a></nav>
   </section>`;
   const result = view.querySelector('.tools-result');

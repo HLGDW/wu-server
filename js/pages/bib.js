@@ -68,55 +68,128 @@ function loadImage(path, signal) {
   });
 }
 
-// 预览与下载共用原尺寸版心，只在原作底图上排印当前输入的信息。
-// 数字较长时收窄字面，保留号码的高度。姓名与城市按各自的实测宽度缩放。
+// 保留原标的透明轮廓。号码布取实拍照片的出发区，锁屏版保留看台上方的暗部给系统时钟。
 function typeset(canvas, data, images) {
   const night = data.format === 'night';
   const height = night ? 1920 : 1440;
   if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext('2d');
   const ink = inks.get(data.ink)[1];
-  const light = '#f5f5f7';
-  const silver = '#c4c7cf';
-  const edge = 88;
-  const middle = canvas.width / 2;
-  const top = night ? 345 : 0;
-  ctx.fillStyle = night ? '#050d1d' : '#0a0a0a';
-  ctx.fillRect(0, 0, canvas.width, height);
+  const light = '#fafafa';
+  const muted = '#c4c5c8';
+  const pad = 64;
+  const width = canvas.width;
+  const inner = width - 2 * pad;
+  const chinese = '"PingFang SC", "Microsoft YaHei", sans-serif';
+  const condensed = 'Impact, "Arial Narrow", "Arial Black", sans-serif';
+  ctx.fillStyle = '#070707';
+  ctx.fillRect(0, 0, width, height);
   ctx.imageSmoothingQuality = 'high';
-  if (images[data.format]) ctx.drawImage(images[data.format], 0, 0, canvas.width, height);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
 
-  function line(value, y, size, color, width = 900, weight = 700, align = 'center', race = false) {
+  // 用真实字面宽度限制左右两栏。数字不转整数，保留用户输入的前导零。
+  function line(value, x, y, size, max, font, color = light, right = false) {
+    ctx.font = font(size);
+    const fitted = Math.min(1, max / ctx.measureText(value).width);
+    if (fitted < 1) ctx.font = font(Math.floor(size * fitted));
     ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'alphabetic';
-    const x = align === 'left' ? edge : align === 'right' ? canvas.width - edge : middle;
-    const face = race ? 'Impact, "Arial Black", sans-serif' : '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.font = weight + ' ' + size + 'px ' + face;
-    const measured = ctx.measureText(value).width;
-    if (!race && measured > width) ctx.font = weight + ' ' + Math.floor(size * width / measured) + 'px ' + face;
-    ctx.fillText(value, x, top + y, width);
+    ctx.textAlign = right ? 'right' : 'left';
+    ctx.fillText(value, x, y, max);
   }
-
+  const strong = size => 'bold ' + size + 'px ' + chinese;
+  const plain = size => size + 'px ' + chinese;
+  const sport = size => 'italic 900 ' + size + 'px Arial, sans-serif';
+  if (images.photo) {
+    const photo = images.photo;
+    const shown = night ? 776 : 368;
+    const sourceWidth = Math.min(photo.naturalWidth, photo.naturalHeight * width / shown);
+    const sourceHeight = shown * sourceWidth / width;
+    ctx.save();
+    ctx.filter = night ? 'grayscale(1) contrast(1.14) brightness(.80)' : 'grayscale(1) contrast(1.14)';
+    ctx.drawImage(photo, (photo.naturalWidth - sourceWidth) / 2, photo.naturalHeight - sourceHeight, sourceWidth, sourceHeight,
+      0, night ? 0 : 674, width, shown);
+    ctx.restore();
+  }
+  // 缺图时把号码移到留白中心，保留锁屏上方的时钟空间。
+  const { top, center, row } = night
+    ? { top: images.photo ? 832 : 540, center: images.photo ? 1183 : 1040, row: 1543 }
+    : { top: 55, center: images.photo ? 405 : 600, row: images.photo ? 1206 : 1090 };
   if (images.logo) {
     const logo = images.logo;
-    ctx.drawImage(logo, edge, top + 95, 258, 258 * logo.naturalHeight / logo.naturalWidth);
-  } else line('HLGDW', 163, 60, light, 258, 900, 'left');
-  line('Run & Build', 160, 42, light, 340, 650, 'right');
-  line(data.event + ' m', 337, 75, light);
-  // Impact 本身就是粗黑体，额外合成粗体会让相邻号码在缩图上粘连。
-  ctx.font = '80px Impact, monospace';
+    ctx.save();
+    ctx.filter = 'grayscale(1) brightness(4) contrast(1.2)';
+    ctx.drawImage(logo, pad, top, 254, 254 * logo.naturalHeight / logo.naturalWidth);
+    ctx.restore();
+  } else line('HLGDW', pad, top + 69, 66, 305, sport);
+  line('SET THE PACE.', width - pad, top + 60, 46, 493, sport, light, true);
+
+  // 以实际墨迹对齐，避免手机缺少 Impact 时号码偏低、粘边或被切掉。
+  const number = data.number || '–';
+  const size = number.length > 4 ? 378 : 432;
+  ctx.font = '400 100px Impact, monospace';
   const digitWidth = ctx.measureText('0000').width;
-  ctx.font = '80px monospace';
-  const impact = digitWidth !== ctx.measureText('0000').width;
-  line(data.number || '–', 747, data.number.length > 4 ? 420 : 448, ink, 904, impact ? 400 : 900, 'center', true);
-  line(data.name || '选手', 936, 114, light);
-  if (data.city) line(data.city, 1035, 50, silver, 814, 500);
-  const result = data.pb && validPB(data.pb) ? 'PB  ' + Number(data.pb).toFixed(2) + ' s' : '下一次，跑过自己。';
-  line(result, 1180, data.pb ? 70 : 48, ink, 860, 650);
-  line('个人纪念号码布    /    hlgdw.pages.dev', night ? 1260 : 1340, 30, silver, 725, 500, night ? 'center' : 'right');
-  canvas.setAttribute('aria-label', [night ? '手机壁纸' : '纪念号码布', data.name, data.number + ' 号',
-    data.event + ' 米', data.city, result].filter(Boolean).join('，'));
+  ctx.font = '400 100px monospace';
+  const weight = ctx.measureText('0000').width === digitWidth ? 900 : 400;
+  ctx.font = weight + ' 500px ' + condensed;
+  ctx.textAlign = 'left';
+  const metrics = ctx.measureText(number);
+  const ascent = metrics.actualBoundingBoxAscent ?? 362;
+  const descent = metrics.actualBoundingBoxDescent ?? 0;
+  const left = metrics.actualBoundingBoxLeft ?? 0;
+  const right = metrics.actualBoundingBoxRight ?? metrics.width;
+  const visibleWidth = right + left;
+  const sy = size / (ascent + descent);
+  const sx = Math.min(inner / visibleWidth, sy * 1.12);
+  ctx.save();
+  ctx.translate(width / 2, center);
+  ctx.scale(sx, sy);
+  ctx.fillStyle = ink;
+  ctx.textAlign = 'left';
+  ctx.fillText(number, (left - right) / 2, (ascent - descent) / 2);
+  ctx.restore();
+
+  const event = data.event + ' m';
+  const mark = data.pb && validPB(data.pb) ? 'PB  ' + Number(data.pb).toFixed(2) + ' s' : '';
+  line(data.name || '选手', pad, row, 94, 595, strong);
+  line(event, width - pad, row, 87, 315, strong, light, true);
+  if (data.city) line(data.city, pad, row + 95, 54, mark ? 525 : inner, plain, muted);
+  if (mark) line(mark, width - pad, row + 95, 55, 390, strong, ink, true);
+  if (!night) line('hlgdw.pages.dev', pad, 1390, 30, 425, plain, muted);
+  canvas.setAttribute('aria-label', [night ? '手机壁纸' : '纪念号码布', data.name,
+    data.number && data.number + ' 号', data.event + ' 米', data.city, mark].filter(Boolean).join('，'));
+}
+
+function imageName(data) {
+  return 'HLGDW-' + (data.format === 'night' ? 'wallpaper' : 'bib') + '-' + data.number + '.png';
+}
+
+// 放大时复用预览画布内容。手机支持长按保存，Esc 或点击幕布返回原控件。
+function enlarge(canvas, trigger, signal) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'bib-enlarged';
+  dialog.setAttribute('aria-label', '查看大图');
+  const img = new Image();
+  img.alt = canvas.getAttribute('aria-label');
+  img.src = canvas.toDataURL('image/png');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '关闭预览';
+  close.autofocus = true;
+  dialog.append(img, close);
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || event.target === close) dialog.close();
+  });
+  dialog.addEventListener('keydown', event => event.stopPropagation());
+  const dismiss = () => dialog.close();
+  signal.addEventListener('abort', dismiss, { once: true });
+  dialog.addEventListener('close', () => {
+    signal.removeEventListener('abort', dismiss);
+    dialog.remove();
+    if (!signal.aborted) trigger.focus({ preventScroll: true });
+  }, { once: true });
+  trigger.closest('.bib-studio').append(dialog);
+  dialog.showModal();
 }
 
 function saveImage(canvas, data, signal) {
@@ -125,7 +198,7 @@ function saveImage(canvas, data, signal) {
     if (!blob) return toast('图片未能导出，请重试');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'HLGDW-' + (data.format === 'night' ? 'wallpaper' : 'bib') + '-' + data.number + '.png';
+    link.download = imageName(data);
     document.body.append(link);
     link.click();
     link.remove();
@@ -145,11 +218,14 @@ export default async function bib(view, { params, signal }) {
           <button type="button" data-format="track" aria-pressed="true">号码布</button>
           <button type="button" data-format="night" aria-pressed="false">手机壁纸</button>
         </div>
-        <div class="bib-preview">
+        <button type="button" class="bib-preview" data-bib-zoom aria-label="放大预览" aria-haspopup="dialog" disabled>
           <canvas id="bibPreview" role="img" width="1080" height="1440">纪念号码布预览</canvas>
+        </button>
+        <figcaption>
+          <span id="bibSize"></span>
           <span class="bib-sample-badge" id="bibSampleBadge" hidden>示例预览</span>
-        </div>
-        <figcaption><span id="bibSize"></span><span>个人纪念设计</span></figcaption>
+          <button type="button" data-bib-zoom aria-haspopup="dialog" disabled>查看大图</button>
+        </figcaption>
       </figure>
       <form class="bib-editor" autocomplete="off" novalidate>
         <p id="bibNotice" role="status" aria-live="polite"></p>
@@ -161,7 +237,7 @@ export default async function bib(view, { params, signal }) {
           </select></label>
           <label>城市<span>选填</span><input id="bibCity" name="city" maxlength="16" placeholder="所在城市"></label>
           <label class="bib-wide">个人最好成绩<span>选填，单位为秒</span>
-            <input id="bibPB" name="pb" maxlength="16" inputmode="decimal" placeholder="例如 12.34，留空显示寄语">
+            <input id="bibPB" name="pb" maxlength="16" inputmode="decimal" placeholder="例如 12.34">
           </label>
         </div>
         <fieldset class="bib-inks"><legend>号码配色</legend>
@@ -174,10 +250,11 @@ export default async function bib(view, { params, signal }) {
           <button type="button" class="btn ghost" id="bibWallpaper" disabled>下载手机壁纸</button>
         </div>
         <div class="bib-secondary">
-          <button type="button" id="bibShare">复制分享链接</button>
+          <button type="button" id="bibShareImage" hidden disabled>分享图片</button>
+          <button type="button" id="bibShare" aria-describedby="bibPrivacy">复制分享链接</button>
           <button type="button" id="bibReset">恢复示例</button>
         </div>
-        <p class="bib-note">图片在本机生成。分享链接会包含填写的内容，请留意个人隐私。号码布仅供纪念，不能用于参赛。</p>
+        <p class="bib-note" id="bibPrivacy">仅供纪念，不能用于参赛。图片在本机生成，分享链接包含填写的内容。<a href="#/privacy">隐私说明</a></p>
       </form>
     </div>`;
   const get = selector => view.querySelector(selector);
@@ -194,6 +271,45 @@ export default async function bib(view, { params, signal }) {
   let loaded = false;
   let linkWarning = invalid ? '分享链接中有无效内容，相关字段已恢复示例。' : '';
 
+  const imageShare = get('#bibShareImage');
+  const supportsFiles = typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function';
+  let shareFile, shareTimer, revision = 0;
+  signal.addEventListener('abort', () => clearTimeout(shareTimer), { once: true });
+
+  // 部分手机要求 share() 在用户点击时同步触发。停笔后准备好当前格式的 PNG。
+  function prepareShare(data, ready) {
+    if (!supportsFiles) return;
+    const token = ++revision;
+    clearTimeout(shareTimer);
+    shareFile = null;
+    imageShare.disabled = true;
+    if (!ready) return;
+    shareTimer = setTimeout(() => preview.toBlob(blob => {
+      if (!blob || token !== revision || signal.aborted) return;
+      try {
+        const file = new File([blob], imageName(data), { type: 'image/png' });
+        imageShare.hidden = !navigator.canShare({ files: [file] });
+        if (!imageShare.hidden) {
+          shareFile = file;
+          imageShare.disabled = false;
+        }
+      } catch {
+        imageShare.hidden = true;
+      }
+    }, 'image/png'), 160);
+  }
+  imageShare.addEventListener('click', async () => {
+    if (!shareFile || !confirmSample(current())) return;
+    try {
+      await navigator.share({ files: [shareFile] });
+    } catch (error) {
+      if (error.name !== 'AbortError' && !signal.aborted) toast('无法直接分享，请先下载图片');
+    }
+  }, { signal });
+  for (const button of view.querySelectorAll('[data-bib-zoom]')) {
+    button.addEventListener('click', () => enlarge(preview, button, signal), { signal });
+  }
+
   function apply(data) {
     for (const key of ['name', 'number', 'event', 'city', 'pb', 'ink']) fields.namedItem(key).value = data[key];
     format = data.format;
@@ -204,6 +320,8 @@ export default async function bib(view, { params, signal }) {
     return data;
   }
   const stillSample = data => data.name === sample.name || data.number === sample.number;
+  const confirmSample = data => !stillSample(data) || window.confirm(
+    '当前昵称或号码仍是示例内容（' + sample.name + ' / ' + sample.number + '），确定要使用示例导出吗？');
   function issuesOf(data) {
     return {
       name: !data.name && '请填写昵称',
@@ -228,12 +346,12 @@ export default async function bib(view, { params, signal }) {
       input.setCustomValidity(message || '');
       input.setAttribute('aria-invalid', String(Boolean(message)));
     }
-    const issueText = Object.values(issues).filter(Boolean).join('；');
+    const issueText = Object.values(issues).filter(Boolean).join('，');
     const pbHint = mode === 'pb' && imported ? importedMessage(data) : '';
-    const failed = loaded && images[format] === null ? '背景载入失败，将使用纯色底。' : '';
+    const failed = loaded && !images.photo ? '照片载入失败，已切换为纯色背景。' : '';
     const sampleHint = stillSample(data) && mode !== 'pb' && !issueText
-      ? '示例预览：昵称、号码为示例内容，下载前请替换为你的信息。' : '';
-    notice.textContent = pbHint || issueText || linkWarning || failed || sampleHint;
+      ? '替换示例昵称和号码，预览会同步更新。' : '';
+    notice.textContent = [pbHint || issueText || linkWarning || sampleHint, failed].filter(Boolean).join(' ');
     notice.dataset.mode = mode;
     badge.hidden = !stillSample(data);
     for (const button of view.querySelectorAll('[data-format]')) {
@@ -242,9 +360,18 @@ export default async function bib(view, { params, signal }) {
     get('#bibSize').textContent = 'PNG  /  1080 × ' + (format === 'night' ? '1920' : '1440');
     typeset(preview, { ...data, number: issues.number ? '' : data.number, pb: issues.pb ? '' : data.pb }, images);
     const ready = loaded && !Object.values(issues).some(Boolean);
-    for (const selector of ['#bibExport', '#bibWallpaper']) get(selector).disabled = !ready;
+    for (const [selector, selected] of downloads) {
+      const button = get(selector);
+      button.disabled = !ready;
+      button.classList.toggle('primary', format === selected);
+      button.classList.toggle('ghost', format !== selected);
+    }
+    get('#bibShare').disabled = !ready;
+    for (const button of view.querySelectorAll('[data-bib-zoom]')) button.disabled = !loaded;
+    prepareShare(data, ready);
   }
 
+  const downloads = [['#bibExport', 'track'], ['#bibWallpaper', 'night']];
   apply(values);
   refresh();
   form.addEventListener('input', () => { linkWarning = ''; refresh(); }, { signal });
@@ -263,13 +390,13 @@ export default async function bib(view, { params, signal }) {
     if (!form.reportValidity()) return;
     copyText('https://hlgdw.pages.dev/#/bib?' + new URLSearchParams(current()), event.currentTarget);
   }, { signal });
-  const [track, night, logo] = await Promise.all(['bib-track.webp', 'bib-night.webp', 'hlgdw-logo-transparent.png']
-    .map(file => loadImage('/assets/' + file, signal)));
+  const [photo, logo] = await Promise.all(['/hero-start.jpg', '/assets/hlgdw-logo-transparent.png']
+    .map(file => loadImage(file, signal)));
   if (signal.aborted) return;
-  images = { track, night, logo };
+  images = { photo, logo };
   loaded = true;
   refresh();
-  for (const [selector, selected] of [['#bibExport', 'track'], ['#bibWallpaper', 'night']]) {
+  for (const [selector, selected] of downloads) {
     const button = get(selector);
     button.addEventListener('click', () => {
       const data = current();
@@ -280,7 +407,7 @@ export default async function bib(view, { params, signal }) {
         fields.namedItem(missing[0]).focus();
         return;
       }
-      if (stillSample(data) && !window.confirm('当前昵称或号码仍是示例内容（' + sample.name + ' / ' + sample.number + '），确定要导出示例号码布吗？')) return;
+      if (!confirmSample(data)) return;
       format = selected;
       refresh();
       saveImage(preview, current(), signal);

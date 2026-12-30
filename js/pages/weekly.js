@@ -1,4 +1,5 @@
 import { ARTICLES } from '../content.js';
+import { readState } from '../library.js';
 import { siteAPI, getData } from '../api.js';
 import { esc, storageGet, storageSet } from '../utils.js';
 import { openContact } from './contact.js';
@@ -34,7 +35,7 @@ function story([key, article], feature = false) {
       </div>
       <h2>${headline.map(part => `<span>${esc(part)}</span>`).join('')}</h2>
       <div class="wk-summary">${feature ? '' : image}<p>${esc(intro)}</p></div>
-      <span class="wk-read">阅读全文 <span aria-hidden="true">↗</span></span>
+      <span class="wk-read" data-reader-href="#/weekly/${encodeURIComponent(key)}"></span>
     </a>
   </article>`;
 }
@@ -56,6 +57,20 @@ export default function render(page, { signal } = {}) {
     <div id="pollBox"></div>
     <section id="discuss" class="disc" aria-label="公开讨论墙"></section>
   </div>`;
+  // 阅读层覆盖在周刊上方，返回后原卡片显示上次阅读的位置。
+  function refreshLinks() {
+    for (const label of page.querySelectorAll('[data-reader-href]')) {
+      const state = readState(label.dataset.readerHref);
+      const action = state?.done ? '已读 · 再读一遍' : state?.pixel && state.percent < 100
+        ? `继续阅读 · ${state.percent}%` : '阅读全文';
+      if (action === label.textContent) continue;
+      label.textContent = action;
+      const link = label.closest('a');
+      link.setAttribute('aria-label', `${action}，${link.querySelector('h2').textContent}`);
+    }
+  }
+  refreshLinks();
+  window.addEventListener('hlgdw:reading', refreshLinks, { signal });
   mountPoll(page.querySelector('#pollBox'));
   mountDiscussion(page.querySelector('#discuss'), signal);
 }

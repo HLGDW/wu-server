@@ -32,17 +32,17 @@
   align-items: end;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--card);
   min-height: clamp(410px, 39vw, 520px);
 }
-.track-lead img, .track-lead::before {
+.track-lead .track-photo, .track-lead::before {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.track-lead img {
+.track-lead .track-photo {
   z-index: -2;
   object-fit: cover;
   object-position: 53% 12%;
@@ -60,7 +60,14 @@
   font-size: .8125rem;
   font-weight: 650;
 }
-.track-lead-copy p span { color: var(--text); margin-left: 14px; font-weight: 500; }
+.track-mark {
+  position: absolute;
+  top: clamp(18px, 2.8vw, 36px);
+  left: clamp(18px, 3.1vw, 44px);
+  width: clamp(66px, 8vw, 100px);
+  height: auto;
+  filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgb(0 0 0 / .4));
+}
 .track-lead-copy h2 {
   font-size: clamp(1.5rem, 2.6vw, 2.125rem);
   font-weight: 700;
@@ -98,7 +105,23 @@
   font-weight: 600;
   transition: color .24s var(--ease);
 }
-.track-calendar { margin-top: clamp(56px, 6.5vw, 92px); }
+.track-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 clamp(16px, 3.4vw, 48px);
+  margin-top: clamp(18px, 3vw, 36px);
+}
+.track-quick a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  border-block: 1px solid var(--line);
+  font-weight: 600;
+}
+.track-quick a::after { content: "→"; color: var(--muted); font-weight: 400; }
+.track-quick a:hover, .track-quick a:hover::after { color: var(--accent); }
+.track-calendar { margin-top: clamp(44px, 5vw, 68px); scroll-margin-top: 100px; }
 .track-calendar > header { margin-bottom: 24px; }
 .track-calendar header p, .track-clock-label {
   color: var(--muted);
@@ -164,8 +187,8 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .track-lab-link:hover span { transform: translateX(4px); }
-  .track-lead img { transition: transform .28s var(--ease); }
-  .track-lead:hover img { transform: scale(1.025); }
+  .track-lead .track-photo { transition: transform .28s var(--ease); }
+  .track-lead:hover .track-photo { transform: scale(1.025); }
 }
 @media (max-width: 900px) {
   .track-stories { grid-template-columns: minmax(0, 1fr); gap: 36px; }
@@ -183,10 +206,9 @@
   .track-heading h1 { font-size: clamp(1.875rem, 8vw, 2.25rem); }
   .track-lab-link { font-size: .875rem; gap: 6px; }
   .track-lead { aspect-ratio: auto; min-height: clamp(300px, 93vw, 410px); }
-  .track-lead img { object-position: 58% 0; }
+  .track-lead .track-photo { object-position: 58% 0; }
   .track-lead-copy { padding: clamp(18px, 5vw, 28px); }
   .track-lead-copy p { font-size: .75rem; }
-  .track-lead-copy p span { margin-left: 6px; }
   .track-lead-copy strong { font-size: clamp(4rem, 20vw, 6rem); }
   .track-lead-copy h2 { font-size: clamp(1.25rem, 5vw, 1.625rem); }
   .track-news ul { grid-template-columns: minmax(0, 1fr); }
@@ -196,7 +218,7 @@
   .track-meet { grid-template-columns: 1fr auto; row-gap: 10px; padding-block: 20px; }
   .track-meet-title { grid-column: 1; }
   .track-meet p { grid-column: 1/-1; font-size: .875rem; }
-  .track-meet .track-actions { grid-column: 2; grid-row: 1/3; }
+  .track-meet .track-actions { grid-column: 1/-1; grid-row: auto; }
   .track-meet-title h3 { font-size: 1.0625rem; }
 }
 .track-shortcuts, .track-actions, .track-download {
@@ -233,16 +255,21 @@
 }
 .track-focus-time { color: var(--muted); }
 .track-meet .track-clock .track-clock-label { display: none; }
-@media (max-width: 760px) {
+@media (min-width: 621px) and (max-width: 760px) {
   .track-actions { flex-direction: column; }
 }
 @media (max-width: 620px) {
   .track-shortcuts {
-    display: grid;
     width: 100%;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 16px;
-    font-size: .9rem;
+    justify-content: space-between;
+    gap: 0 8px;
+    font-size: .875rem;
+    border-block: 1px solid var(--line);
   }
-  .track-shortcuts a { border-bottom: 1px solid var(--line); }
+  .track-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: .9125rem; }
+  .track-quick a { min-height: 52px; }
+  .track-quick a:nth-child(n+3) { border-top: none; }
+  .track-actions { gap: 8px; }
+  .track-meet .track-actions > :is(a, button) { flex: 1 1 auto; padding-inline: 8px; }
+  .track-meet-title a { display: inline-flex; align-items: center; min-height: 44px; }
 }

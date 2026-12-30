@@ -98,12 +98,12 @@ function renderBody() {
   });
   $('dBody').innerHTML = `
     <aside class="article-rail" aria-label="文章工具">
-      ${headings.length ? `<nav aria-label="本文目录">${headings.map((title, n) =>
+      ${headings.length ? `<nav id="readerSections" aria-label="本文目录">${headings.map((title, n) =>
         `<button type="button" data-section="${n}">${esc(title)}</button>`).join('')}</nav>` : ''}
       <div class="reader-actions">
         <button type="button" class="save-item" data-save="${esc(current.href)}" data-kind="文章" data-title="${esc(article.title)}">收藏</button>
         <button type="button" id="articleReadToggle" data-read-toggle>标为已读</button>
-        <button id="articlePoster" type="button" class="btn ghost">生成分享图</button>
+        <button type="button" class="reader-contents" aria-controls="readerSections" aria-expanded="false" ${headings.length ? '' : 'hidden'}>本文目录</button>
       </div>
     </aside>
     <div class="article-column">
@@ -114,9 +114,9 @@ function renderBody() {
             ? '《时代》杂志 · HLGDW 整理' : 'HLGDW 工作室'}</span>
         <a class="cta-article" href="#/contact">聊聊这篇内容 ↗</a>
       </div>
-      <div class="reader-end"><button type="button" data-read-toggle>标为已读</button><a href="#/space">我的空间 ↗</a></div>
-      ${isNews ? '' : '<div class="article-poll"></div>'}
+      <div class="reader-end"><button type="button" data-read-toggle>标为已读</button><a href="#/space">我的空间</a></div>
       <nav class="prevnext" aria-label="继续阅读">${links.join('')}</nav>
+      ${isNews ? '' : '<div class="article-poll"></div>'}
     </div>`;
   $('dIdx').textContent = `${index + 1} / ${isNews ? NEWS.length : weeklyKeys.length}`;
   $('dPrev').title = `上一篇 · ${adjacent(-1).article.title}`;
@@ -158,6 +158,17 @@ function updateProgress() {
   const value = current && max > 0 ? Math.min(100, Math.max(0, dialog.scrollTop / max * 100)) : 0;
   $('progress').style.width = `${value}%`;
   $('progress').setAttribute('aria-valuenow', Math.round(value));
+  if (!current) return;
+  const baseline = dialog.querySelector('.detail-top').getBoundingClientRect().bottom + 32;
+  const sections = dialog.querySelectorAll('[data-section]');
+  let active = null;
+  for (const button of sections) {
+    if ($('articleSection' + button.dataset.section).getBoundingClientRect().top <= baseline) active = button;
+  }
+  for (const button of sections) {
+    if (button === active) button.setAttribute('aria-current', 'location');
+    else button.removeAttribute('aria-current');
+  }
 }
 
 function showReadState() {
@@ -231,6 +242,11 @@ function handleAction(event) {
     done = !done;
     savePosition(true);
     showReadState();
+  } else if (target.matches('.reader-contents')) {
+    const expanded = target.getAttribute('aria-expanded') !== 'true';
+    target.setAttribute('aria-expanded', String(expanded));
+    $('readerSections').classList.toggle('expanded', expanded);
+    if (expanded) $('readerSections').querySelector('button')?.focus({ preventScroll: true });
   } else if (target.id === 'articlePoster') {
     makePoster({ tag: article.tag, date: articleDate(article), title: article.title,
       lead: article.intro, url: `https://hlgdw.pages.dev/${href}` });
@@ -241,6 +257,8 @@ function handleAction(event) {
     copyText(promptExample, target);
   } else if (target.hasAttribute('data-section')) {
     const heading = $('articleSection' + target.dataset.section);
+    $('readerSections').classList.remove('expanded');
+    dialog.querySelector('.reader-contents').setAttribute('aria-expanded', 'false');
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
   }
@@ -274,13 +292,25 @@ export function initArticle() {
   quote.id = 'copyQuote';
   quote.type = 'button';
   quote.textContent = '复制引用';
+  quote.setAttribute('aria-label', '复制引用，选中正文可引用选段，未选时复制导读');
   quote.title = '选中正文后复制引用，未选择时引用导读';
   const pager = $('dPager');
   pager.style.removeProperty('display');
   pager.hidden = false;
   pager.setAttribute('role', 'group');
   pager.setAttribute('aria-label', '文章翻页');
-  $('copyLink').before(pager, quote);
+  const brand = new Image();
+  brand.src = '/assets/hlgdw-logo-transparent.png';
+  brand.alt = 'HLGDW';
+  brand.className = 'reader-logo';
+  const poster = document.createElement('button');
+  poster.id = 'articlePoster';
+  poster.type = 'button';
+  poster.textContent = '分享海报';
+  poster.setAttribute('aria-haspopup', 'dialog');
+  $('copyLink').before(brand, pager, quote);
+  $('copyLink').after(poster);
+  poster.addEventListener('click', handleAction);
   $('progress').hidden = true;
   $('progress').setAttribute('role', 'progressbar');
   $('progress').setAttribute('aria-label', '阅读进度');

@@ -1,3 +1,4 @@
+import { aiSections, aiVisit } from './ai.js';
 import { getData } from '../api.js';
 import { esc, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
@@ -44,13 +45,15 @@ export default async function render(page, { params, signal }) {
   const categories = new Set(notes.map(note => note.category).filter(Boolean));
   const count = verdict => notes.filter(note => note.verdict === verdict).length;
   const target = params.get('tool');
-  let category = '全部';
-  let verdict = '全部';
+  const { prior, rememberAI } = aiVisit();
+  let category = categories.has(prior?.category) ? prior.category : '全部';
+  let verdict = verdicts.has(prior?.verdict) ? prior.verdict : '全部';
 
   page.innerHTML = `<div class="ai-lab ai-notes">
-    <header class="ai-head">
-      <div><h1>真实踩坑档案</h1><p>AI 工具与免费云服务，记录试用时的额度、访问情况和取舍。</p></div>
-      <a class="ai-link" href="#/ai">模型双榜与对比台 →</a>
+    ${aiSections('field-notes')}
+    <header class="ai-title">
+      <h1>真实踩坑档案</h1>
+      <p>AI 工具与免费云服务的额度、访问与试用体验</p>
     </header>
     <section id="notesList" aria-label="工具实测记录">
       <div class="ai-line fn-overview">
@@ -76,6 +79,7 @@ export default async function render(page, { params, signal }) {
   const controls = [...root.querySelectorAll('[data-fc], [data-fv]')];
 
   function draw() {
+    rememberAI({ category, verdict });
     const list = notes.filter(note => (category === '全部' || note.category === category) &&
       (verdict === '全部' || note.verdict === verdict));
     for (const button of controls) {
@@ -111,7 +115,7 @@ export default async function render(page, { params, signal }) {
   }, { signal });
 
   draw();
-  if (target) requestAnimationFrame(() => {
+  if (target && !prior) requestAnimationFrame(() => {
     if (signal.aborted) return;
     const result = grid.querySelector('.ai-target');
     if (!result) return toast('该工具暂未收录');

@@ -106,11 +106,11 @@ const references = `<details class="race-notes">
 const view = `<section class="race-lab" aria-labelledby="race-title">
   <header class="race-header">
     <div>
-      <a class="race-back" href="#/track">返回田径频道</a>
-      <h1 id="race-title">百米实验室</h1>
-      <p>把你的百米成绩，放进苏炳添和博尔特的两场比赛。</p>
-        <div class="race-next"><button class="save-item" type="button" data-save="#/track-lab" data-kind="工具" data-title="百米实验室">收藏</button>
-          <a href="#/pb">和过去的自己跑</a><a href="#/bib">制作号码布</a></div>
+      <div class="race-heading">
+        <h1 id="race-title">百米实验室</h1>
+        <button class="save-item" type="button" data-save="#/track-lab" data-kind="工具" data-title="百米实验室">收藏</button>
+      </div>
+      <p>输入百米用时，和苏炳添、博尔特同场起跑。</p>
     </div>
     <form class="race-form" novalidate>
       <label for="raceTime">我的百米用时</label>
@@ -165,6 +165,9 @@ const view = `<section class="race-lab" aria-labelledby="race-title">
       </div>
     </div>
   </section>
+  <nav class="race-next" aria-label="更多田径应用">
+    <a href="#/pb">对比个人成绩</a><a href="#/bib">制作号码布</a><a href="#/tools?tool=gap">计算冲线差距</a>
+  </nav>
   ${references}
 </section>`;
 

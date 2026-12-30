@@ -35,6 +35,8 @@ RELOAD = {
 }
 SECTIONS = (
     "home track ai weekly store contact sponsor field-notes changelog track-lab "
+    "track-desk ai-desk region region/hefei notes privacy standards "
+    "track-desk/wind-legal track-desk/news/digest-wind-rounding track/event/doha-diamond-league-2027 "
     "story join poll discuss labs ai/arena ai-ranking space pb tools bib workflows ai-assistant"
 )
 LEGACY = "home join track ai weekly story contact discuss"

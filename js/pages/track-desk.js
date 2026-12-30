@@ -404,7 +404,7 @@ function ruleCard(rule) {
   const body = '<div class="td-card-top"><span class="td-chip">' + esc(rule.category) + '</span></div>' +
     '<h3>' + esc(rule.title) + '</h3>' +
     (rule.summary ? '<p class="td-card-text">' + esc(rule.summary) + '</p>' : '') +
-    '<span class="td-more">查看规则要点 <span aria-hidden="true">→</span></span>';
+    '<span class="td-more" aria-hidden="true">→</span>';
   return okSlug(rule.slug)
     ? '<a class="td-rule-card" href="#/track-desk/' + esc(rule.slug) + '">' + body + '</a>'
     : '<div class="td-rule-card">' + body + '</div>';
@@ -421,7 +421,7 @@ function eventCard(ev, today) {
       '<div><dt>地点</dt><dd>' + esc(ev.location || '地点待确认') + '</dd></div>' +
       (ev.cycle ? '<div><dt>周期</dt><dd>' + esc(ev.cycle) + '</dd></div>' : '') +
     '</dl>' +
-    '<span class="td-more">查看赛事专题 <span aria-hidden="true">→</span></span>';
+    '<span class="td-more" aria-hidden="true">→</span>';
   return okSlug(ev.slug)
     ? '<a class="td-event-card" href="#/track/event/' + esc(ev.slug) + '">' + body + '</a>'
     : '<div class="td-event-card">' + body + '</div>';
@@ -437,7 +437,6 @@ function newsCard(item) {
       '<span>来源：' + esc(item.sourceName) + '</span></div>' +
     title +
     (item.summary ? '<p class="td-card-text">' + esc(item.summary) + '</p>' : '') +
-    (okSlug(item.id) ? '<span class="td-more" aria-hidden="true">阅读导读 <span aria-hidden="true">→</span></span>' : '') +
   '</li>';
 }
 
@@ -471,7 +470,19 @@ function optionsFrom(items, selected = '') {
     '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>').join('');
 }
 
-function deskMarkup() {
+const deskSections = [
+  ['rules', '规则'], ['events', '赛事'], ['news', '导读'],
+  ['official', '官网'], ['tools', '判定工具'], ['sources', '资料说明']
+];
+
+function deskURL(key) {
+  return key === 'rules' ? '#/track-desk' : '#/track-desk?section=' + key;
+}
+
+function deskMarkup(section) {
+  const navigation = deskSections.map(([key, label]) =>
+    '<a href="' + deskURL(key) + '"' + (key === section ? ' aria-current="page"' : '') + '>' + label + '</a>'
+  ).join('');
   const today = todayString();
   const counts = rules.length + ' 条规则 · ' + events.length + ' 场赛事专题 · ' + news.length + ' 篇战报与导读 · ' + authorities.length + ' 个权威入口';
   const ruleCards = rules.length ? rules.map(ruleCard).join('') : emptyNote('规则资料正在整理。');
@@ -484,53 +495,42 @@ function deskMarkup() {
 
   return '<div class="td-page">' +
     '<header class="td-hero">' +
-      '<span class="td-ribbon" aria-hidden="true"></span>' +
-      '<p class="eyebrow2">TRACK DESK · 田径资料台</p>' +
       '<h1>田径资料台</h1>' +
-      '<p class="td-lede">把每一枪、每一条规则，写成可复查的资料。</p>' +
-      '<p class="td-updated">资料核实日期：' + timeTag(updated) + '（Asia/Shanghai） · 收录 ' + esc(counts) + '</p>' +
-      '<nav class="td-zone" aria-label="田径资料台分区入口">' +
-        '<a href="#/track">田径频道</a>' +
-        '<a href="#/track?event=0">2027 赛历</a>' +
-        '<a href="#/pb">个人成绩</a>' +
-        '<a href="#/tools">工具箱</a>' +
-        '<a href="#/region/hefei">地区 · 合肥</a>' +
-        '<a href="#/ai-desk">AI 动态</a>' +
-      '</nav>' +
+      '<p class="td-updated">核实于 ' + timeTag(updated) + '</p>' +
+      '<nav class="td-zone" aria-label="田径资料台分区">' + navigation + '</nav>' +
     '</header>' +
 
     '<section class="td-section" id="rules" aria-labelledby="td-rules-title">' +
       '<header><div><h2 id="td-rules-title">规则与判定</h2>' +
-      '<p>按主题整理的规则要点，每条都附官方依据与核实日期。</p></div></header>' +
+      '<p>收录 ' + rules.length + ' 条规则，可查原文与核实日期。</p></div></header>' +
       '<div class="td-grid td-grid-rules">' + ruleCards + '</div>' +
     '</section>' +
 
     '<section class="td-section" id="events" aria-labelledby="td-events-title">' +
       '<header><div><h2 id="td-events-title">赛事专题</h2>' +
-      '<p>2027 重点赛事的时间、地点、状态与官方入口，可下载单站 .ics 日历。</p></div></header>' +
+      '<p>2027 年共 ' + events.length + ' 场重点赛事，可单独下载赛历。</p></div></header>' +
       '<div class="td-grid td-grid-events">' + eventCards + '</div>' +
     '</section>' +
 
     '<section class="td-section" id="news" aria-labelledby="td-news-title">' +
       '<header><div><h2 id="td-news-title">最新战报与导读</h2>' +
-      '<p>官方公告、赛事节点与规则解读，按日期从新到旧排列。</p></div></header>' +
+      '<p>共 ' + news.length + ' 篇，按发布日期从新到旧排列。</p></div></header>' +
       '<ul class="td-news-list" role="list">' + newsCards + '</ul>' +
     '</section>' +
 
     '<section class="td-section" id="official" aria-labelledby="td-official-title">' +
       '<header><div><h2 id="td-official-title">权威官网</h2>' +
-      '<p>按世界田联、中国官方、管理机构与赛事官网分组；外链在新窗口打开，并标出域名与核实日期。</p></div></header>' +
+      '<p>共 ' + authorities.length + ' 个入口，点击可在新窗口打开官网。</p></div></header>' +
       authoritiesMarkup() +
     '</section>' +
 
     '<section class="td-section" id="tools" aria-labelledby="td-tools-title">' +
-      '<header><div><h2 id="td-tools-title">资料台工具</h2>' +
-      '<p>纯前端计算，不上传、不保存输入；只作提示，不替代裁判与官方成绩单。</p></div></header>' +
+      '<header><div><h2 id="td-tools-title">风速与成绩判定</h2>' +
+      '<p>仅在本机计算，不保存输入。以裁判和官方成绩单为准。</p></div></header>' +
       '<div class="td-tools-grid">' +
 
         '<form class="td-tool" id="td-wind-form" novalidate aria-labelledby="td-wind-title">' +
           '<header class="td-tool-head">' +
-            '<p class="eyebrow2">工具 01 · 风速合规</p>' +
             '<h3 id="td-wind-title">风速合规判定</h3>' +
             '<p class="td-tool-desc">把仪表读数按“向正方向进位到 0.1 m/s”折算为官方记录值，再对照 +2.0 m/s 上限。</p>' +
           '</header>' +
@@ -551,7 +551,6 @@ function deskMarkup() {
 
         '<form class="td-tool" id="td-perf-form" novalidate aria-labelledby="td-perf-title">' +
           '<header class="td-tool-head">' +
-            '<p class="eyebrow2">工具 02 · 记录检查</p>' +
             '<h3 id="td-perf-title">成绩记录完整性检查</h3>' +
             '<p class="td-tool-desc">检查一条径赛成绩是否具备进入默认口径 PB/SB 候选的字段，列出需要补齐的项目与分组提醒。</p>' +
           '</header>' +
@@ -615,6 +614,13 @@ function deskMarkup() {
         '</dl>' +
       '</div>' +
     '</section>' +
+    '<nav class="td-related" aria-label="更多田径应用">' +
+      '<a href="#/track">田径频道</a>' +
+      '<a href="#/track?view=calendar">2027 赛历</a>' +
+      '<a href="#/pb">个人成绩</a>' +
+      '<a href="#/tools">田径工具箱</a>' +
+      '<a href="#/region/hefei">合肥地区</a>' +
+    '</nav>' +
   '</div>';
 }
 
@@ -846,18 +852,23 @@ function wirePerfForm(view, signal) {
   syncHint();
 }
 
-function renderDesk(view, signal) {
-  view.innerHTML = deskMarkup();
-  wireWindForm(view, signal);
-  wirePerfForm(view, signal);
+function renderDesk(view, signal, params) {
+  const requested = params?.get('section');
+  const section = deskSections.some(([key]) => key === requested) ? requested : 'rules';
+  view.innerHTML = deskMarkup(section);
+  for (const panel of view.querySelectorAll('.td-section')) panel.hidden = panel.id !== section;
+  if (section === 'tools') {
+    wireWindForm(view, signal);
+    wirePerfForm(view, signal);
+  }
 }
 
 // ---------- 详情页 ----------
-function crumbs(current) {
+function crumbs(current, section = 'rules') {
   return '<nav class="td-crumbs" aria-label="面包屑"><ol>' +
     '<li><a href="#/home">首页</a></li>' +
     '<li><a href="#/track">田径频道</a></li>' +
-    '<li><a href="#/track-desk">田径资料台</a></li>' +
+    '<li><a href="' + deskURL(section) + '">田径资料台</a></li>' +
     '<li aria-current="page">' + esc(current) + '</li>' +
   '</ol></nav>';
 }
@@ -900,10 +911,10 @@ function renderRule(view, slug) {
       '<h2 id="td-rule-basis">官方依据</h2>' + basis +
       '<p class="td-result-note">中文为要点整理，条款以世界田联现行英文规则原文为准；核实日期 ' + timeTag(rule.verifiedAt || updated) + '。</p>' +
     '</section>' +
-    '<footer class="td-detail-foot">' +
-      '<a class="btn ghost" href="#/track-desk">← 返回田径资料台</a>' +
+    '<div class="td-detail-foot">' +
+      '<a class="btn ghost" data-route-back href="' + deskURL('rules') + '">← 返回</a>' +
       '<a class="btn ghost" href="#/track">去田径频道</a>' +
-    '</footer>' +
+    '</div>' +
   '</article>';
   focusHeading(view);
 }
@@ -920,7 +931,7 @@ function renderNews(view, id) {
       '<ul class="td-points">' + item.points.map(point => '<li>' + esc(point) + '</li>').join('') + '</ul></section>'
     : '';
   view.innerHTML = '<article class="td-detail">' +
-    crumbs('战报与导读') +
+    crumbs('战报与导读', 'news') +
     '<header class="td-detail-head">' +
       '<div class="td-card-top"><span class="td-chip">' + esc(item.tag) + '</span>' +
         '<span class="td-meta-date">' + timeTag(item.date) + '</span></div>' +
@@ -936,10 +947,10 @@ function renderNews(view, id) {
         ? '本文为 HLGDW 原创资料导读，所依据的官方页面已在上方列出。'
         : '以上为来源页面，内容以原文为准。') + ' 核实日期 ' + timeTag(item.verifiedAt || updated) + '。</p>' +
     '</section>' +
-    '<footer class="td-detail-foot">' +
-      '<a class="btn ghost" href="#/track-desk">← 返回田径资料台</a>' +
+    '<div class="td-detail-foot">' +
+      '<a class="btn ghost" data-route-back href="' + deskURL('news') + '">← 返回</a>' +
       '<a class="btn ghost" href="#/track">去田径频道</a>' +
-    '</footer>' +
+    '</div>' +
   '</article>';
   focusHeading(view);
 }
@@ -981,7 +992,7 @@ function renderEvent(view, slug, signal) {
       '</div>'
     : '';
   view.innerHTML = '<article class="td-detail" data-event="' + esc(ev.slug) + '">' +
-    crumbs('赛事专题') +
+    crumbs('赛事专题', 'events') +
     '<header class="td-detail-head">' +
       '<div class="td-card-top">' +
         '<span class="td-chip">' + esc(ev.level || '赛事') + '</span>' +
@@ -1008,10 +1019,10 @@ function renderEvent(view, slug, signal) {
       '<ul class="td-source-list" role="list">' + sources + '</ul>' +
       '<p class="td-result-note">以上资料核实于 ' + timeTag(ev.verifiedAt || updated) + '；日期为主办城市比赛日，具体发枪时间以官方赛程为准。</p>' +
     '</section>' +
-    '<footer class="td-detail-foot">' +
-      '<a class="btn ghost" href="#/track-desk">← 返回田径资料台</a>' +
-      '<a class="btn ghost" href="#/track">← 查看 2027 赛历</a>' +
-    '</footer>' +
+    '<div class="td-detail-foot">' +
+      '<a class="btn ghost" data-route-back href="' + deskURL('events') + '">← 返回</a>' +
+      '<a class="btn ghost" href="#/track?view=calendar">查看 2027 赛历</a>' +
+    '</div>' +
   '</article>';
   const icsButton = view.querySelector('.td-ics-btn');
   if (icsButton && meet) icsButton.addEventListener('click', () => downloadMeetICS(meet), { signal });
@@ -1033,7 +1044,7 @@ export default function render(view, ctx = {}) {
     return;
   }
   const sub = routeKey.startsWith('track-desk/') ? routeKey.slice('track-desk/'.length) : '';
-  if (!sub) { renderDesk(view, signal); return; }
+  if (!sub) { renderDesk(view, signal, ctx.params); return; }
   const slash = sub.indexOf('/');
   if (slash < 0) { renderRule(view, decodePart(sub)); return; }
   const section = sub.slice(0, slash), rest = sub.slice(slash + 1);

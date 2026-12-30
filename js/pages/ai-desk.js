@@ -1,15 +1,9 @@
+import { aiSections, aiVisit } from './ai.js';
 import { AI_BUNDLES, AI_DESK_UPDATED, AI_MODELS, AI_NEWS } from '../ai-desk.js';
 import { WORKFLOWS } from '../flows.js';
 import { matchesSearch } from '../search.js';
 import { esc, reducedMotion, safeURL } from '../utils.js';
 
-const SECTIONS = [
-  ['#/ai', '双榜'],
-  ['#/ai-desk', 'AI 动态'],
-  ['#/ai-assistant', '选模型'],
-  ['#/workflows', 'Agent 工作流'],
-  ['#/field-notes', '踩坑档案']
-];
 const CATEGORY_ORDER = ['新模型', '产品与 API', '开源', '研究', '安全与政策', '评测'];
 const UNCATEGORIZED = '未分类';
 
@@ -56,11 +50,6 @@ function updatedOn() {
   return String(AI_DESK_UPDATED || '').trim() || '未标注';
 }
 
-function sectionNav(current) {
-  return `<nav class="aid-sections" aria-label="AI 分区导航">${SECTIONS.map(([href, label]) =>
-    `<a href="${href}"${href === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
-}
-
 function categoriesOf(list) {
   const present = new Set(list.map(categoryOf));
   const ordered = CATEGORY_ORDER.filter(category => present.has(category));
@@ -75,21 +64,8 @@ function newsHaystack(item) {
     ...modelNames, ...workflowNames].map(value => value == null ? '' : String(value));
 }
 
-function backBar() {
-  return `<nav class="aid-topbar" aria-label="页面导航">
-    <a class="aid-back" href="#/ai-desk"><span aria-hidden="true">‹</span> 返回 AI 动态</a>
-    <div class="aid-toplinks">
-      <a href="#/ai">AI 双榜</a>
-      <a href="#/ai-assistant">模型选择助手</a>
-      <a href="#/workflows">Agent 工作流</a>
-    </div>
-  </nav>`;
-}
-
 function newsCard(item) {
   const category = categoryOf(item);
-  const points = plainList(item.points);
-  const preview = points.slice(0, 2);
   const summary = typeof item.summary === 'string' ? item.summary.trim() : '';
   const href = '#/ai-desk/' + encodeURIComponent(String(item.id));
   return `<article class="aid-card">
@@ -100,9 +76,6 @@ function newsCard(item) {
     </p>
     <h3><a href="${esc(href)}">${esc(item.title || '未命名动态')}</a></h3>
     ${summary ? `<p class="aid-summary">${esc(summary)}</p>` : ''}
-    ${preview.length ? `<ul class="aid-points" aria-label="要点预览">${preview.map(point => `<li>${esc(point)}</li>`).join('')}</ul>` : ''}
-    ${points.length > preview.length ? `<p class="aid-more-count">另有 ${points.length - preview.length} 条要点见详情</p>` : ''}
-    <span class="aid-card-more" aria-hidden="true">查看详情 <span>→</span></span>
   </article>`;
 }
 
@@ -118,7 +91,7 @@ function modelCard(model) {
       <p class="aid-meta aid-maker">${esc(model.maker || '厂商未标注')}</p>
       <span class="aid-weight" data-open="${weights.state}">${weights.label}</span>
     </div>
-    <h3><a href="#/ai-desk/model/${esc(id)}">${esc(name)}</a></h3>
+    <h3><a href="#/ai-desk/model/${esc(id)}">${esc(name)} <span aria-hidden="true">→</span></a></h3>
     ${summary ? `<p class="aid-model-sum">${esc(summary)}</p>` : ''}
     <dl class="aid-facts">
       <div><dt>上下文</dt><dd>${esc(model.context || '未公开')}</dd></div>
@@ -127,7 +100,6 @@ function modelCard(model) {
       <div><dt>发布时间</dt><dd>${model.publishedAt ? `<time datetime="${esc(model.publishedAt)}">${esc(model.publishedAt)}</time>` : '未标注'}</dd></div>
     </dl>
     <div class="aid-model-foot">
-      <a class="aid-inline" href="#/ai-desk/model/${esc(id)}">详情 <span aria-hidden="true">→</span></a>
       ${url
         ? `<a class="aid-ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">官方来源 ${esc(host)} <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a>`
         : '<span class="aid-ext is-off">官方来源未提供</span>'}
@@ -144,13 +116,12 @@ function modelRef(value) {
   return `<span class="aid-ref-text">${esc(label)}</span>`;
 }
 
-function bundleCard(bundle, index) {
+function bundleCard(bundle) {
   const task = String(bundle.task || '').trim();
   const modelEntries = asArray(bundle.models).filter(item => typeof item === 'string' ? item.trim() : item);
   const workflows = plainList(bundle.workflows);
   const notes = plainList(bundle.notes);
   return `<article class="aid-bundle">
-    <p class="aid-bundle-no">需求组合 ${String(index + 1).padStart(2, '0')}</p>
     <h3>${esc(bundle.title || '未命名组合')}</h3>
     ${bundle.summary ? `<p class="aid-bundle-sum">${esc(bundle.summary)}</p>` : ''}
     <div class="aid-bundle-block">
@@ -178,53 +149,37 @@ function bundleCard(bundle, index) {
 function renderHome(view, signal) {
   const updated = updatedOn();
   const categories = categoriesOf(sortedNews);
-  const counts = new Map(categories.map(category => [category, sortedNews.filter(item => categoryOf(item) === category).length]));
   view.innerHTML = `<div class="ai-lab ai-desk ai-desk-home">
-    <header class="aid-head">
-      <div class="aid-head-copy">
-        <p class="eyebrow2">AI DESK · 更新 <time datetime="${esc(updated)}">${esc(updated)}</time></p>
-        <h1>AI 动态</h1>
-        <p class="aid-lede">把新模型、产品更新与开源进展收进一条时间线：每条写清来源与核实日期，再接到按需求选好的模型与工作流上。</p>
-        <ul class="aid-stats" aria-label="内容概览">
-          <li><b>${news.length}</b><span>条动态</span></li>
-          <li><b>${models.length}</b><span>个新模型</span></li>
-          <li><b>${bundles.length}</b><span>个需求组合</span></li>
-        </ul>
-      </div>
-      ${sectionNav('#/ai-desk')}
+    ${aiSections('ai-desk')}
+    <header class="ai-title">
+      <h1>AI 动态</h1>
+      <p><time datetime="${esc(updated)}">${esc(updated)}</time> 更新</p>
     </header>
     <nav class="aid-jumps" aria-label="本页索引">
-      <span class="aid-jumps-label">本页</span>
-      <button type="button" data-jump="aid-news">动态列表 <span>${news.length}</span></button>
-      <button type="button" data-jump="aid-models">新模型雷达 <span>${models.length}</span></button>
-      <button type="button" data-jump="aid-bundles">按需求选组合 <span>${bundles.length}</span></button>
+      <button type="button" data-jump="aid-news">动态 <span>${news.length}</span></button>
+      <button type="button" data-jump="aid-models">新模型 <span>${models.length}</span></button>
+      <button type="button" data-jump="aid-bundles">推荐组合 <span>${bundles.length}</span></button>
     </nav>
 
     <section class="aid-section" id="aid-news" aria-labelledby="aid-news-title">
-      <div class="aid-section-head">
-        <div>
-          <p class="eyebrow2">01 · 动态</p>
-          <h2 id="aid-news-title" tabindex="-1">动态列表</h2>
-        </div>
-        <p class="aid-fine" id="aid-news-status" role="status">显示 ${sortedNews.length} / ${sortedNews.length} 条动态</p>
-      </div>
+      <h2 class="sr-only" id="aid-news-title" tabindex="-1">动态列表</h2>
       <div class="aid-controls">
         <div class="aid-search">
           <label class="sr-only" for="aid-search">搜索 AI 动态</label>
           <input type="search" id="aid-search" placeholder="搜索标题、摘要、来源或模型" autocomplete="off" spellcheck="false" maxlength="120">
         </div>
         <div class="aid-chips" role="group" aria-label="按分类筛选动态">
-          <button type="button" class="aid-chip" data-filter="全部" aria-pressed="true">全部 <span>${sortedNews.length}</span></button>
-          ${categories.map(category => `<button type="button" class="aid-chip" data-filter="${esc(category)}" aria-pressed="false">${esc(category)} <span>${counts.get(category)}</span></button>`).join('')}
+          <button type="button" class="aid-chip" data-filter="全部" aria-pressed="true">全部</button>
+          ${categories.map(category => `<button type="button" class="aid-chip" data-filter="${esc(category)}" aria-pressed="false">${esc(category)}</button>`).join('')}
         </div>
       </div>
+      <p class="aid-fine" id="aid-news-status" role="status"></p>
       <div class="aid-news" id="aid-news-list"></div>
     </section>
 
     <section class="aid-section" id="aid-models" aria-labelledby="aid-models-title">
       <div class="aid-section-head">
         <div>
-          <p class="eyebrow2">02 · 模型雷达</p>
           <h2 id="aid-models-title" tabindex="-1">新模型雷达</h2>
         </div>
         <p class="aid-fine">只列已核对的厂商、权重、上下文与模态，参数以官方来源为准。</p>
@@ -237,7 +192,6 @@ function renderHome(view, signal) {
     <section class="aid-section" id="aid-bundles" aria-labelledby="aid-bundles-title">
       <div class="aid-section-head">
         <div>
-          <p class="eyebrow2">03 · 选组合</p>
           <h2 id="aid-bundles-title" tabindex="-1">按需求选组合</h2>
         </div>
         <p class="aid-fine">每个需求给出一组推荐模型与配套工作流，点开工作流即可填入材料。</p>
@@ -247,10 +201,9 @@ function renderHome(view, signal) {
         : '<div class="aid-empty"><p>需求组合整理中。</p><p class="aid-fine">可以先到模型选择助手按任务、预算与速度筛选。</p></div>'}
     </section>
 
-    <footer class="aid-foot">
-      <p class="aid-foot-update"><span class="eyebrow2">来源与核实日期</span><span>最近更新：<time datetime="${esc(updated)}">${esc(updated)}</time></span></p>
-      <p class="aid-fine">每条动态、模型参数与需求组合都标注来源与核实日期；模型能力、上下文窗口和开放策略会变化，接入或采购前请以厂商官方页面为准。外链在新窗口打开，内容由第三方负责。</p>
-    </footer>
+    <aside class="aid-foot">
+      <p class="aid-fine">模型能力、上下文窗口和开放策略随版本变化，请以厂商官方页面为准。外链在新窗口打开。</p>
+    </aside>
   </div>`;
 
   const root = view.querySelector('.ai-desk');
@@ -258,9 +211,12 @@ function renderHome(view, signal) {
   const list = root.querySelector('#aid-news-list');
   const status = root.querySelector('#aid-news-status');
   const chips = [...root.querySelectorAll('.aid-chip')];
-  let category = '全部';
+  const { prior, rememberAI } = aiVisit();
+  let category = categories.includes(prior?.category) ? prior.category : '全部';
+  search.value = prior?.query || '';
 
   function draw() {
+    rememberAI({ category, query: search.value });
     const query = search.value.trim();
     const visible = sortedNews.filter(item => (category === '全部' || categoryOf(item) === category) && matchesSearch(query, newsHaystack(item)));
     let empty = '<p>没有匹配的动态。</p><p class="aid-fine">换个关键词，或清除分类筛选再看。</p><button type="button" class="btn ghost" data-aid-reset>清除筛选</button>';
@@ -273,6 +229,7 @@ function renderHome(view, signal) {
     for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.filter === category));
   }
 
+  syncChips();
   draw();
   root.addEventListener('input', event => {
     if (event.target === search) draw();
@@ -313,21 +270,12 @@ function renderModel(view, model) {
   const name = model.name || String(model.id);
   const summary = typeof model.summary === 'string' ? model.summary.trim() : '';
   const related = sortedNews.filter(item => asArray(item.relatedModels).some(id => String(id) === String(model.id)));
-  const modalities = plainList(model.modalities);
-  const pill = (label, value) => value ? `<span class="aid-pill">${esc(label ? label + ' ' : '')}${esc(value)}</span>` : '';
   view.innerHTML = `<div class="ai-lab ai-desk ai-desk-detail">
-    ${backBar()}
     <article class="aid-article" aria-labelledby="aid-title">
       <header class="aid-article-head">
         <p class="eyebrow2">新模型雷达 · ${esc(model.maker || '厂商未标注')}</p>
         <h1 id="aid-title">${esc(name)}</h1>
         <p class="aid-article-lede">${esc(summary || '暂无摘要，请以官方来源为准。')}</p>
-        <p class="aid-pill-row">
-          <span class="aid-weight" data-open="${weights.state}">${weights.label}</span>
-          ${pill('上下文', model.context)}
-          ${modalities.length ? `<span class="aid-pill">${esc(modalities.join(' · '))}</span>` : ''}
-          <span class="aid-pill">核对于 ${esc(verified || '日期未标注')}</span>
-        </p>
       </header>
       <div class="aid-detail-grid">
         <section class="aid-panel" aria-labelledby="aid-profile-title">
@@ -348,7 +296,7 @@ function renderModel(view, model) {
           ${url
             ? `<p><a class="aid-ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(host)} <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a></p>`
             : '<p class="aid-fine">暂未提供官方来源链接。</p>'}
-          <p class="aid-fine">核实日期：${verified ? `<time datetime="${esc(verified)}">${esc(verified)}</time>` : '未标注'}。参数与能力会随版本变化，请以官方页面为准。</p>
+          <p class="aid-fine">参数与能力随版本变化，请以官方页面为准。</p>
         </aside>
       </div>
       ${related.length ? `<section class="aid-related" aria-labelledby="aid-related-title">
@@ -363,9 +311,9 @@ function renderModel(view, model) {
           </li>`).join('')}
         </ul>
       </section>` : ''}
-      <footer class="aid-article-foot">
-        <a class="btn ghost" href="#/ai-desk">‹ 返回 AI 动态</a>
-      </footer>
+      <div class="aid-article-foot">
+        <a class="btn ghost" href="#/ai-desk" data-return-list>全部 AI 动态</a>
+      </div>
     </article>
   </div>`;
 }
@@ -382,7 +330,6 @@ function renderNews(view, item) {
   const relatedWorkflows = [...new Set(asArray(item.relatedWorkflows).map(id => String(id ?? '').trim()).filter(Boolean))];
   const title = item.title || '未命名动态';
   view.innerHTML = `<div class="ai-lab ai-desk ai-desk-detail">
-    ${backBar()}
     <article class="aid-article" aria-labelledby="aid-title">
       <header class="aid-article-head">
         <p class="aid-meta">
@@ -435,9 +382,9 @@ function renderNews(view, item) {
           <p class="aid-fine">外链在新窗口打开，内容由第三方负责；如有出入，请以官方原文为准。</p>
         </aside>
       </div>
-      <footer class="aid-article-foot">
-        <a class="btn ghost" href="#/ai-desk">‹ 返回 AI 动态</a>
-      </footer>
+      <div class="aid-article-foot">
+        <a class="btn ghost" href="#/ai-desk" data-return-list>全部 AI 动态</a>
+      </div>
     </article>
   </div>`;
 }

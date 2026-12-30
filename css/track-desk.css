@@ -1,69 +1,75 @@
-/* HLGDW 3.0 · 田径资料台、赛事专题与资料台工具 */
+/* HLGDW · 田径资料台、赛事专题与资料台工具 */
 .td-page, .td-detail { width: 100%; max-width: 1120px; margin-inline: auto; }
 .td-detail { max-width: 900px; }
 
 /* 顶部 */
-.td-hero { position: relative; padding-bottom: clamp(22px, 3vw, 36px); border-bottom: 1px solid var(--line); }
-.td-ribbon { display: block; width: 84px; height: 3px; margin-bottom: 18px; border-radius: 999px; background: linear-gradient(90deg, #ff5a4e 0%, #ff8a00 28%, #ffb300 50%, #2dd4bf 76%, #3b82f6 100%); }
-.td-hero h1 { margin-top: 8px; font-size: clamp(2.3rem, 4.8vw, 3.7rem); letter-spacing: -.035em; }
-.td-lede { max-width: 46rem; margin-top: 14px; color: #d6d6dc; font-size: clamp(1rem, 1.5vw, 1.15rem); line-height: 1.8; }
-.td-updated { margin-top: 14px; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
-.td-zone { display: flex; flex-wrap: wrap; gap: 8px; margin-top: clamp(18px, 2.4vw, 26px); }
-.td-zone a {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px;
-  border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.02);
-  font-size: .9rem; font-weight: 600; line-height: 1.35;
-  transition: border-color .24s var(--ease), background-color .24s var(--ease), color .24s var(--ease);
+.td-hero {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 8px 16px;
 }
+.td-hero h1 { font-size: clamp(2rem, 4.8vw, 3.7rem); letter-spacing: -.035em; }
+.td-lede { max-width: 46rem; margin-top: 14px; color: #d6d6dc; font-size: clamp(1rem, 1.5vw, 1.15rem); line-height: 1.8; }
+.td-updated { color: var(--muted); font-size: .8125rem; line-height: 1.6; }
+.td-zone, .td-related {
+  width: 100%; display: flex; flex-wrap: wrap; gap: 0 clamp(22px, 3.3vw, 48px);
+  margin-top: clamp(10px, 1.8vw, 22px); border-bottom: 1px solid var(--line);
+}
+.td-zone a, .td-related a {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px;
+  min-height: 48px; font-weight: 600; color: var(--muted);
+}
+.td-zone a { border-bottom: 2px solid transparent; }
+.td-zone a[aria-current] { color: var(--text); border-color: var(--accent); }
+.td-related { border: 0; border-top: 1px solid var(--line); margin-top: 32px; padding-top: 14px; font-size: .9rem; }
 
 /* 分区与卡片 */
-.td-section { margin-top: clamp(44px, 5.5vw, 76px); scroll-margin-top: 96px; }
+.td-section { margin-top: clamp(24px, 3.2vw, 42px); scroll-margin-top: 96px; }
 .td-section > header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; margin-bottom: 20px; }
 .td-section > header h2 { display: flex; align-items: center; gap: 12px; font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
-.td-section > header h2::before { content: ""; flex: none; width: 4px; height: 1.05em; border-radius: 999px; background: var(--accent); }
 .td-section > header p { max-width: 48rem; margin-top: 8px; color: var(--muted); font-size: .875rem; line-height: 1.7; }
-.td-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
-.td-rule-card, .td-event-card {
-  display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%;
-  padding: clamp(18px, 2.3vw, 26px); border: 1px solid var(--line); border-radius: 16px; background: var(--card);
-  transition: border-color .24s var(--ease), transform .24s var(--ease), background-color .24s var(--ease);
+.td-grid {
+  display: grid; gap: 0 clamp(22px, 3vw, 40px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
 }
+.td-rule-card, .td-event-card {
+  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding-block: 20px 24px; border-top: 1px solid var(--line);
+  transition: border-color .24s var(--ease);
+}
+.td-page .td-card-top { padding-right: 36px; }
 .td-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px; }
 .td-event-card .td-status { margin-left: auto; }
-.td-chip {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px;
-  border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.04);
-  color: #cbcbd1; font-size: .75rem; font-weight: 600; letter-spacing: .03em; line-height: 1.4;
-}
+.td-chip { color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .03em; line-height: 1.4; }
 .td-status {
   display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px;
   border: 1px solid var(--line); border-radius: 999px; font-size: .75rem; font-weight: 650;
   letter-spacing: .03em; white-space: nowrap;
 }
-.td-status.is-upcoming { color: #a9d4ff; border-color: rgba(96, 165, 250, .38); background: rgba(59, 130, 246, .14); }
+.td-status.is-upcoming { color: var(--text); background: var(--surface); }
 .td-status.is-live { color: #ffd37a; border-color: rgba(255, 179, 0, .42); background: rgba(255, 179, 0, .14); }
 .td-status.is-done, .td-status.is-tbd { color: var(--muted); background: rgba(255,255,255,.04); }
 .td-rule-card h3, .td-event-card h3 { font-size: clamp(1.12rem, 1.6vw, 1.32rem); font-weight: 650; line-height: 1.4; }
 .td-card-text { color: #c7c7ce; font-size: .9rem; line-height: 1.75; }
 .td-card-en { color: var(--muted); font-size: .8rem; line-height: 1.5; letter-spacing: .01em; }
-.td-more { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; color: var(--text); font-size: .86rem; font-weight: 600; }
-.td-more span[aria-hidden] { color: var(--accent); transition: transform .24s var(--ease); }
+.td-more {
+  position: absolute; right: 4px; top: 20px; line-height: 26px;
+  font-size: 1.15rem; color: var(--muted); transition: transform .24s var(--ease);
+}
 .td-facts { display: grid; gap: 8px; margin: 0; }
 .td-facts > div { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .td-facts dt { color: var(--muted); font-size: .78rem; }
 .td-facts dd { margin: 0; font-size: .9rem; font-weight: 600; color: #e6e6ea; }
 
 /* 战报与导读 */
-.td-news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.td-news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(22px, 3vw, 40px); margin: 0; padding: 0; list-style: none; }
 .td-news-item {
   position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0;
-  padding: clamp(18px, 2.2vw, 24px); border: 1px solid var(--line); border-radius: 16px; background: var(--card);
-  transition: border-color .24s var(--ease), transform .24s var(--ease), background-color .24s var(--ease);
+  padding-block: 24px; border-top: 1px solid var(--line); transition: border-color .24s var(--ease);
 }
 .td-news-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .td-news-item h3 { font-size: clamp(1.05rem, 1.5vw, 1.22rem); font-weight: 650; line-height: 1.5; }
-.td-news-item h3 a { display: inline-block; min-height: 44px; vertical-align: top; }
-.td-news-item h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.td-news-item h3 a { display: inline-block; min-height: 1.5em; vertical-align: top; }
+.td-news-item h3 a::after { content: ""; position: absolute; inset: 0; }
 .td-news-item h3 a:focus-visible { outline: none; }
 .td-news-item h3 a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -174,11 +180,12 @@
 }
 
 @media (hover: hover) {
-  .td-rule-card:hover, .td-event-card:hover, .td-news-item:hover { border-color: rgba(255,255,255,.26); background: #141419; transform: translateY(-2px); }
-  .td-zone a:hover { border-color: var(--muted); background: var(--surface); color: var(--accent); }
+  .td-rule-card:hover, .td-event-card:hover, .td-news-item:hover { border-color: var(--accent); }
+  .td-page :is(.td-rule-card,.td-event-card,.td-news-item):hover :is(h3,.td-more) { color: var(--accent); }
+  .td-zone a:hover, .td-related a:hover { color: var(--accent); }
   .td-ext:hover, .td-link-card:hover { color: var(--accent); }
   .td-link-card:hover { border-color: rgba(255,255,255,.3); background: var(--surface); }
-  .td-rule-card:hover .td-more span[aria-hidden], .td-event-card:hover .td-more span[aria-hidden] { transform: translateX(4px); }
+  .td-rule-card:hover .td-more, .td-event-card:hover .td-more { transform: translateX(4px); }
   .td-crumbs a:hover, .td-result-basis a:hover, .td-notes a:hover { color: var(--accent); }
   .td-tool .td-submit:hover { background: rgba(255, 179, 0, .12); border-color: var(--accent); color: var(--accent); }
   .track-actions .track-detail-link:hover { background: var(--surface); border-color: var(--muted); color: var(--accent); }
@@ -199,7 +206,11 @@
   .td-fact-grid > div:nth-child(odd) { border-left: 0; }
   .td-notes-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .td-schedule li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .td-zone a { flex: 1 1 calc(50% - 8px); }
+  .td-zone { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0 8px; }
+  .td-zone a { min-height: 46px; font-size: .91rem; }
+  .td-related { gap: 0 16px; }
+  .td-related a { font-size: .875rem; }
+  .td-updated { font-size: .75rem; }
   .td-figure { font-size: 1.9rem; }
   .td-detail-head h1 { font-size: clamp(1.75rem, 8vw, 2.3rem); }
   .td-tool .td-submit { width: 100%; }
@@ -207,7 +218,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .td-rule-card, .td-event-card, .td-news-item, .td-zone a, .td-link-card, .td-more span[aria-hidden], .td-tool .td-submit, .track-actions .track-detail-link { transition: none; }
-  .td-rule-card:hover, .td-event-card:hover, .td-news-item:hover { transform: none; }
-  .td-rule-card:hover .td-more span[aria-hidden], .td-event-card:hover .td-more span[aria-hidden] { transform: none; }
+  .td-rule-card, .td-event-card, .td-news-item, .td-zone a, .td-link-card, .td-more, .td-tool .td-submit, .track-actions .track-detail-link { transition: none; }
+  .td-rule-card:hover .td-more, .td-event-card:hover .td-more { transform: none; }
 }

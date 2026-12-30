@@ -1,3 +1,4 @@
+import { aiSections, aiVisit } from './ai.js';
 import { WORKFLOWS, workflowText } from '../flows.js';
 import { matchesSearch } from '../search.js';
 import { copyText, esc } from '../utils.js';
@@ -18,17 +19,13 @@ const assistantHref = item => '#/ai-assistant?task=' + encodeURIComponent(assist
 const searchable = item => [item.title, item.cat, item.desc, item.need, item.example, ...(item.aliases || [])];
 
 function library(view, signal) {
-  view.innerHTML = `<header class="wf-head">
+  view.innerHTML = `${aiSections('workflows')}
+  <header class="ai-title wf-head">
     <div>
-      <nav class="wf-nav" aria-label="AI 工具">
-        <a href="#/ai-desk">AI 动态</a>
-        <a href="#/ai-assistant">选模型</a>
-      </nav>
       <h1>Agent 工作流库</h1>
-      <p>选一件想做的事，填入材料，把指令复制到常用的 AI 工具。</p>
-      <a class="wf-book" href="${book}" download>下载配套手册 <span>PDF · 16 页</span></a>
+      <p>选任务，填材料，复制指令到常用的 AI 工具。</p>
     </div>
-    <img src="/assets/product-workflows.webp" width="1152" height="864" alt="">
+    <a class="wf-book" href="${book}" download>下载手册 <span>PDF · 16 页 ↓</span></a>
   </header>
   <div class="wf-tools">
     <div class="wf-categories" role="group" aria-label="按场景筛选">
@@ -45,7 +42,7 @@ function library(view, signal) {
       <p>${esc(item.desc)}</p>
     </a>
     <div class="wf-buttons">
-      <button type="button" data-wf-copy="${item.id}" aria-label="复制指令，${esc(item.title)}">复制指令</button>
+      <button type="button" data-wf-copy="${esc(item.id)}" aria-label="复制指令，${esc(item.title)}">复制指令</button>
       ${save(item)}
     </div>
   </article>`).join('')}</div>
@@ -58,8 +55,11 @@ function library(view, signal) {
   const rows = view.querySelectorAll('.wf-item');
   const tabs = view.querySelectorAll('[data-wf-cat]');
   const fields = WORKFLOWS.map(searchable);
-  let category = categories[0];
+  const { prior, rememberAI } = aiVisit();
+  let category = categories.includes(prior?.category) ? prior.category : categories[0];
+  search.value = prior?.query || '';
   function update() {
+    rememberAI({ category, query: search.value });
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(category === tab.dataset.wfCat));
     let count = 0;
     WORKFLOWS.forEach((item, i) => {
@@ -94,10 +94,10 @@ function library(view, signal) {
 function detail(view, item, signal) {
   const page = number(item);
   view.innerHTML = `<div class="wf-top">
-    <a href="#/workflows">‹ 全部工作流</a>
+    <a href="#/workflows" data-return-list>全部工作流</a>
     <div class="wf-top-links">
-      <a class="wf-assist" href="${assistantHref(item)}">需要选模型？去选择助手<span aria-hidden="true"> →</span></a>
-      <a href="${book}#page=${Number(page)}" target="_blank" rel="noopener noreferrer">查看手册第 ${Number(page)} 页 ↗</a>
+      <a class="wf-assist" href="${assistantHref(item)}">选模型<span aria-hidden="true"> →</span></a>
+      <a href="${book}#page=${Number(page)}" target="_blank" rel="noopener noreferrer">手册第 ${Number(page)} 页 ↗</a>
     </div>
   </div>
   <article class="wf-detail">
@@ -117,7 +117,7 @@ function detail(view, item, signal) {
         aria-describedby="wf-hint" placeholder="${esc(item.need)}"></textarea>
       <p id="wf-hint">仅在本页拼接指令，离开即清空。分享链接不会带上材料。请先移除个人信息和密钥。</p>
       <div class="wf-actions">
-        <button type="button" class="btn primary" data-wf-copy="${item.id}">复制指令</button>
+        <button type="button" class="btn primary" data-wf-copy="${esc(item.id)}">复制指令</button>
         ${save(item)}
         <button type="button" data-wf-share>复制链接</button>
       </div>

@@ -15,26 +15,28 @@ function tabs(labs) {
 }
 
 function shot(item, eager = false) {
-  return `<span class="store-shot"><img src="${item.image}" alt="" width="1448" height="1086"
+  return `<span class="store-shot"><img src="${esc(item.image)}" alt="" width="1448" height="1086"
     loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`;
 }
 
 function saveButton(item) {
-  return `<button type="button" class="save-item" data-save="${item.href}" data-kind="好物"
+  return `<button type="button" class="save-item" data-save="${esc(item.href)}" data-kind="好物"
     data-title="${esc(item.name)}">收藏</button>`;
 }
 
 function entry(item, index) {
+  const meta = item.download ? [item.format, fileSize(item.bytes)] : [item.format, item.price];
   return `<article class="store-entry">
-    <a class="store-more" href="${item.href}">
+    <a class="store-more" href="${esc(item.href)}">
       ${shot(item, index < 3)}
-      ${item.isNew ? '<span class="store-new">新品</span>' : ''}
-      <p class="store-meta">${item.format}<span>${item.price}</span></p>
       <h2>${esc(item.short)}</h2>
+      <p class="store-meta">${meta.map(esc).join(' · ')}</p>
     </a>
     <div class="store-quick">
+      ${item.download ? `<a download href="${esc(item.download)}" aria-label="免费下载${esc(item.short)}">下载</a>` :
+        item.route ? `<a href="${esc(item.route)}" aria-label="在线使用${esc(item.short)}">使用</a>` : ''}
       ${saveButton(item)}
-      <button type="button" data-compare="${item.id}" aria-pressed="false"
+      <button type="button" data-compare="${esc(item.id)}" aria-pressed="false"
         aria-label="对比，${esc(item.short)}">对比</button>
     </div>
   </article>`;
@@ -76,33 +78,36 @@ function searchRank(item, query) {
 }
 
 function catalogue(items) {
-  const feature = items.find(item => item.id === 'mat');
+  const feature = items.find(item => item.id === 'training-pro');
   return `${tabs(false)}
-    <a class="store-feature" href="${feature.href}">
-      <img src="${feature.image}" width="1448" height="1086" fetchpriority="high" alt="桌垫上的电路逐渐延伸成跑道">
+    ${feature ? `<section class="store-feature" aria-label="本期推荐">
+      <img class="store-cover" src="/track-start.jpg" width="1600" height="937" fetchpriority="high" alt="">
+      <img class="store-mark" src="/assets/hlgdw-logo-transparent.png" width="1521" height="534" alt="HLGDW">
+      <h2>训练记录表 2.0</h2>
+      <p>自动汇总周跑量，追踪四项短跑 PB。</p>
       <div>
-        <p>本期新作 · 概念周边</p>
-        <h2>当电路接上跑道</h2>
-        <p>Circuit × Track 桌垫</p>
-        <span class="btn primary">查看设计</span>
+        ${primaryAction(feature)}
+        <a href="${esc(feature.href)}" class="store-read">查看详情</a>
       </div>
-    </a>
+    </section>` : ''}
     <section aria-label="好物目录" class="store-catalogue">
       <div class="store-tools">
         <div class="store-groups" role="group" aria-label="好物分类">
           ${Object.entries(groups).map(([key,[name]]) =>
             `<button type="button" aria-controls="storeShelf" data-group="${key}">${name}</button>`).join('')}
         </div>
-        <input type="search" id="storeSearch" placeholder="搜索训练表、壁纸或文件格式" aria-label="搜索好物名称、用途或文件格式" maxlength="64" autocomplete="off">
+        <input type="search" id="storeSearch" placeholder="搜好物、用途或格式" enterkeyhint="search" aria-label="搜索好物名称、用途或文件格式" maxlength="64" autocomplete="off">
+        <div class="store-total">
+          <span role="status"></span><button type="button" hidden data-reset>重置</button>
+        </div>
         <select id="storeMode" aria-label="获取方式">
           <option value="">获取方式</option><option value="download">直接下载</option>
           <option value="online">在线使用</option><option value="interest">登记意向</option>
         </select>
         <select id="storeSort" aria-label="好物排序">
-          <option value="new">最新上架</option><option value="name">名称排序</option><option value="mode">获取方式排序</option>
+          <option value="new">推荐排序</option><option value="name">名称排序</option><option value="mode">按方式排</option>
         </select>
       </div>
-      <div class="store-total"><span role="status"></span><button type="button" hidden data-reset>重置筛选</button></div>
       <div class="store-shelf" id="storeShelf"></div>
       <aside class="store-tray" aria-label="已选择的好物" hidden>
         <span role="status"></span><button type="button" data-clear>清空</button>
@@ -112,7 +117,7 @@ function catalogue(items) {
     <p class="store-note">数字资源免费使用。周边均为概念设计，仅登记意向，无需付款。</p>`;
 }
 
-// 浏览器后退时恢复本条历史记录的搜索、选择和滚动位置。分享链接保持干净。
+// 筛选与对比只属于当前历史记录。滚动位置和焦点交给路由恢复。
 function bindCatalogue(page, items, signal) {
   const find = selector => page.querySelector(selector);
   const result = find('.store-shelf');
@@ -120,16 +125,27 @@ function bindCatalogue(page, items, signal) {
   const mode = find('#storeMode');
   const sort = find('#storeSort');
   const tray = find('.store-tray');
-  const total = find('.store-total');
+  const tools = find('.store-tools');
   const state = history.state?.store;
   let group = Object.hasOwn(groups, state?.group) ? state.group : 'all';
-  const chosen = new Set(items.filter(i => Array.isArray(state?.ids) && state.ids.includes(i.id)).slice(0, 3).map(i => i.id));
+  const ids = Array.isArray(state?.ids) ? state.ids : [];
+  const chosen = new Set(ids.filter(id => items.some(item => item.id === id)).slice(0, 3));
   if (typeof state?.search === 'string') search.value = state.search.slice(0, 64);
   if (state?.mode) mode.value = state.mode;
   if (state?.sort) sort.value = state.sort;
   if (mode.selectedIndex < 0) mode.selectedIndex = 0;
   if (sort.selectedIndex < 0) sort.selectedIndex = 0;
-  let scrolled = false;
+  const visit = history.state?.hlgdwVisit;
+  let timer;
+  function remember() {
+    clearTimeout(timer);
+    if (signal.aborted || history.state?.hlgdwVisit !== visit) return;
+    history.replaceState({ ...history.state, store: {
+      group, search: search.value, mode: mode.value, sort: sort.value, ids: [...chosen],
+      comparing: !!find('.store-dialog[open] .store-matrix'),
+    } }, '');
+  }
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
 
   const mark = () => {
     for (const button of result.querySelectorAll('[data-compare]')) {
@@ -147,10 +163,10 @@ function bindCatalogue(page, items, signal) {
       .sort((a, b) => b.rank - a.rank || a.index - b.index)
       .map(row => row.item);
   }
-  function scrollToResults() {
-    total.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+  function scrollToTools() {
+    tools.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
   }
-  function refresh({ scroll = false } = {}) {
+  function refresh() {
     const query = search.value;
     const needle = query.trim();
     const matches = items.filter(item =>
@@ -165,40 +181,52 @@ function bindCatalogue(page, items, signal) {
     for (const button of page.querySelectorAll('[data-group]')) {
       button.setAttribute('aria-pressed', String(group === button.dataset.group));
     }
-    page.classList.toggle('store-searching', Boolean(needle));
-    find('.store-total span').textContent = ordered.length + ' 件好物';
+    find('.store-total span').textContent = ordered.length + ' 件';
     find('[data-reset]').hidden = !needle && !mode.value && sort.value === 'new' && group === 'all';
     result.innerHTML = ordered.length ? ordered.map(entry).join('') : `<div class="store-empty">
       <h2>没有匹配的好物</h2>
-      <p>没有找到与「<strong>${esc(needle)}</strong>」相关的结果。换一个关键词，或点下面的建议直接查看：</p>
+      <p>换个关键词，或试试以下搜索建议。</p>
       <div class="store-suggest" role="group" aria-label="搜索建议">
         ${suggestions.map(term => `<button type="button" data-suggest="${esc(term)}">${esc(term)}</button>`).join('')}
       </div>
       <p>也可以重置上方筛选，查看全部 ${items.length} 件好物。</p>
     </div>`;
     mark();
-    if (scroll && needle) scrollToResults();
+  }
+  function review() {
+    const dialog = compare(page, [...chosen].map(id => items.find(item => item.id === id)), signal);
+    dialog.addEventListener('close', remember, { once: true });
   }
   refresh();
-  if (Number.isFinite(state?.top) && state.top > 0) requestAnimationFrame(() => {
-    if (!signal.aborted) scrollTo({ top: state.top, behavior: 'instant' });
-  });
-  search.addEventListener('input', () => {
-    const hasQuery = Boolean(search.value.trim());
-    const shouldScroll = hasQuery && !scrolled;
-    scrolled = hasQuery;
-    refresh({ scroll: shouldScroll });
+  if (state?.comparing && chosen.size > 1) {
+    find('[data-review]').focus({ preventScroll: true });
+    review();
+  }
+  function applySearch(event) {
+    if (event.isComposing) return;
+    refresh();
+    clearTimeout(timer);
+    timer = setTimeout(remember, 180);
+  }
+  search.addEventListener('input', applySearch, { signal });
+  search.addEventListener('compositionend', applySearch, { signal });
+  search.addEventListener('change', remember, { signal });
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    search.blur();
+    scrollToTools();
   }, { signal });
-  for (const control of [mode, sort]) control.addEventListener('change', () => refresh(), { signal });
-  signal.addEventListener('abort', () => page.classList.remove('store-searching'), { once: true });
+  for (const control of [mode, sort]) control.addEventListener('change', () => {
+    if (mode.value && !items.some(item => groups[group][1](item) && item.mode === mode.value)) group = 'all';
+    refresh();
+    remember();
+  }, { signal });
 
   page.addEventListener('click', event => {
     const el = event.target.closest('button,a');
     if (!el) return;
     if (el.matches('a')) {
-      history.replaceState({ ...history.state, store: {
-        group, search: search.value, mode: mode.value, sort: sort.value, ids: [...chosen], top: scrollY,
-      } }, '');
+      return remember();
     } else if (el.dataset.group) {
       group = el.dataset.group;
       mode.value = '';
@@ -207,13 +235,14 @@ function bindCatalogue(page, items, signal) {
       group = 'all';
       search.value = mode.value = '';
       sort.value = 'new';
-      scrolled = false;
       refresh();
       search.focus({ preventScroll: true });
     } else if (el.dataset.suggest) {
+      group = 'all';
+      mode.value = '';
       search.value = el.dataset.suggest.slice(0, 64);
-      scrolled = true;
-      refresh({ scroll: true });
+      refresh();
+      scrollToTools();
       search.focus({ preventScroll: true });
     } else if (el.dataset.compare) {
       const id = el.dataset.compare;
@@ -226,8 +255,9 @@ function bindCatalogue(page, items, signal) {
       chosen.clear();
       mark();
     } else if (el.hasAttribute('data-review')) {
-      compare(page, [...chosen].map(id => items.find(item => item.id === id)), signal);
-    }
+      review();
+    } else return;
+    remember();
   }, { signal });
 }
 
@@ -261,47 +291,54 @@ function overlay(page, title, html, signal, step) {
 
 function compare(page, items, signal) {
   const rows = [['用途', 'desc'], ['规格', 'spec'], ['形式', 'format'], ['获取', 'price']];
-  overlay(page, '好物对比', `
+  return overlay(page, '好物对比', `
     <div class="store-matrix">
       <table>
-        <thead><tr><td></td>${items.map(item => `<th scope="col"><a href="${item.href}">${shot(item, true)}${esc(item.short)}</a></th>`).join('')}</tr></thead>
+        <thead><tr><td></td>${items.map(item => `<th scope="col"><a href="${esc(item.href)}">${shot(item, true)}${esc(item.short)}</a></th>`).join('')}</tr></thead>
         <tbody>${rows.map(([label, key]) => `<tr><th scope="row">${label}</th>${items.map(item =>
           `<td>${esc(item[key])}</td>`).join('')}</tr>`).join('')}
           <tr><th scope="row">详情</th>${items.map(item =>
-            `<td><a href="${item.href}" aria-label="查看${esc(item.short)}">查看</a></td>`).join('')}</tr>
+            `<td><a href="${esc(item.href)}" aria-label="查看${esc(item.short)}">查看</a></td>`).join('')}</tr>
         </tbody>
       </table>
     </div>`, signal);
 }
 
 
+// 两套演示模板直接展示文件封面，不再重复列出同一张缩略图。
+const isTemplate = item => ['slides', 'posters'].includes(item.id);
+
 function media(item) {
   const merch = item.mode === 'interest';
-  const slides = [[item.image, merch ? '概念效果图' : '封面效果图']];
+  const slides = [[item.image, isTemplate(item) ? item.preview[0] : merch ? '概念效果图' : '封面效果图']];
   if (merch) {
     slides.push([item.detailImage || '/assets/detail-' + item.id + '.webp', '设计细节 · 概念图']);
   }
-  item.preview?.forEach((caption, i) => slides.push(['/assets/preview-' + item.id + '-' + (i + 1) + '.webp', caption]));
+  item.preview?.forEach((caption, i) => {
+    if (!i && isTemplate(item)) return;
+    slides.push(['/assets/preview-' + item.id + '-' + (i + 1) + '.webp', caption]);
+  });
   return slides;
 }
 
 function gallery(item, slides) {
   return `<figure class="store-gallery">
     <button type="button" id="storeZoom" class="store-preview" aria-label="放大查看，${esc(item.short)}">
-      <img src="${item.image}" alt="${esc(item.short + ' · ' + slides[0][1])}" width="1448" height="1086" fetchpriority="high">
+      <img src="${esc(item.image)}" alt="${esc(item.short + ' · ' + slides[0][1])}" width="1448" height="1086" fetchpriority="high">
       <span>放大查看</span>
     </button>
     <figcaption>
       ${slides.length > 1 ? slides.map(([src, label], i) =>
         `<button type="button" data-spot="${i}" aria-pressed="${i === 0}" aria-label="查看${esc(label)}">
-          <img src="${src}" alt="" width="80" height="60" decoding="async"></button>`).join('') : ''}
-      <span aria-live="polite">${slides[0][1]}</span>
+          <img src="${esc(src)}" alt="" width="80" height="60" decoding="async"></button>`).join('') : ''}
+      <span aria-live="polite">${esc(slides[0][1])}</span>
     </figcaption>
   </figure>`;
 }
 
 function bindGallery(page, item, signal) {
   const slides = media(item);
+  const saved = history.state?.storeDetail;
   const zoom = page.querySelector('#storeZoom');
   const buttons = page.querySelectorAll('[data-spot]');
   const caption = page.querySelector('.store-gallery figcaption span');
@@ -317,11 +354,12 @@ function bindGallery(page, item, signal) {
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(active === i)));
     caption.textContent = label;
   }
+  if (saved?.id === item.id && Number.isInteger(saved.slide) && slides[saved.slide]) select(saved.slide);
   buttons.forEach((button, i) => button.addEventListener('click', () => select(i), { signal }));
   zoom.addEventListener('click', () => {
     const many = slides.length > 1;
     const box = overlay(page, item.short, `
-      <div class="store-canvas"><button type="button" aria-label="切换原尺寸" aria-pressed="false"><img alt="" src="${slides[active][0]}"></button></div>
+      <div class="store-canvas"><button type="button" aria-label="切换原尺寸" aria-pressed="false"><img alt="" src="${esc(slides[active][0])}"></button></div>
       <div class="store-controls">
         ${many ? '<button type="button" data-step="-1">上一张</button>' : ''}
         <span aria-live="polite"></span>
@@ -348,6 +386,7 @@ function bindGallery(page, item, signal) {
     }
     step(0);
   }, { signal });
+  return () => active;
 }
 
 function primaryAction(item) {
@@ -578,8 +617,7 @@ function provenanceBlock(item) {
   const updated = typeof item.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.updatedAt) ? item.updatedAt : '2026-12-30';
   const license = lineList(item.licenseNote ?? item.license);
   const source = sourceText(item.sources ?? item.source);
-  return `<section class="store-section store-provenance" aria-labelledby="storeSourceTitle">
-    <h2 id="storeSourceTitle">来源与授权</h2>
+  return `<section class="store-section store-provenance" aria-label="来源与授权">
     <dl>
       <div><dt>来源</dt><dd>${source}</dd></div>
       <div><dt>更新</dt><dd><time datetime="${esc(updated)}">${esc(updated)}</time></dd></div>
@@ -612,16 +650,17 @@ function detail(item, items, contents) {
   const included = includedRows(item);
   const includedTitle = item.mode === 'download' || item.download ? '包含文件' : merch ? '包含清单' : '包含内容';
   const stepsTitle = steps.length === 3 ? '三步使用' : `使用步骤（${steps.length} 步）`;
-  const readHref = Array.isArray(item.read) ? String(item.read[0] ?? '') : '';
+  const readHref = Array.isArray(item.read) && /^(#\/|https?:\/\/)/i.test(item.read[0]) ? String(item.read[0] ?? '') : '';
   const readLabel = Array.isArray(item.read) ? String(item.read[1] ?? '') : '';
   const externalRead = /^https?:\/\//i.test(readHref);
   return `<div class="store-back">
-      <a href="#/store">返回全部好物</a><span>${esc(item.cat || '')}</span>
+      <a href="#/store" data-return-list>返回好物列表</a><span>${esc(item.cat || '')}</span>
     </div>
     <article class="store-focus selected-product">
       ${gallery(item, media(item))}
       <div class="store-info">
         <h1>${esc(item.name)}</h1>
+        <p class="store-meta">${esc(item.format)}${item.bytes ? ' · ' + fileSize(item.bytes) : ''} · ${esc(item.price)}</p>
         <p class="store-blurb">${esc(item.desc || '')}</p>
         ${item.id === 'tee' ? `<div class="store-colors">
           <label for="storeColor">配色意向</label>
@@ -636,36 +675,46 @@ function detail(item, items, contents) {
           <button type="button" id="storeShare">复制链接</button>
         </div>
         ${merch ? '<p class="store-note">周边仅为概念设计。提交意向无需付款，也不会生成订单。</p>' : ''}
-        <h2>${merch ? '设计想法' : '打开之后'}</h2>
-        <p class="store-story">${esc(item.story || item.desc || '')}</p>
+        <div class="store-guide">
+          <details>
+            <summary>${merch ? '设计与适用场景' : '用途与适用人群'}</summary>
+            <p class="store-story">${esc(item.story || item.desc || '')}</p>
+            ${fitBlock(item)}
+          </details>
+          <details>
+            <summary>${stepsTitle}</summary>
+            <section class="store-section store-steps" aria-label="${stepsTitle}">
+              <ol>${steps.map(step => `<li><strong>${esc(step.title)}</strong>${step.text ? `<p>${esc(step.text)}</p>` : ''}</li>`).join('')}</ol>
+            </section>
+          </details>
+          <details>
+            <summary>${includedTitle}与规格</summary>
+            <section class="store-section store-included" aria-label="${includedTitle}">
+              <ul class="store-list">${included.map(row => `<li><span>${esc(row.name)}</span>${row.meta ? `<small>${esc(row.meta)}</small>` : ''}</li>`).join('')}</ul>
+            </section>
+            <section class="store-section store-specs" aria-label="规格">
+              <dl>${specs(item)}</dl>
+            </section>
+          </details>
+          <details>
+            <summary>来源与授权</summary>
+            ${provenanceBlock(item)}
+          </details>
+        </div>
+        ${contents}
         ${readHref ? `<a class="store-read" href="${esc(readHref)}"${externalRead ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(readLabel || readHref)}</a>` : ''}
-        ${fitBlock(item)}
-        <section class="store-section store-steps" aria-labelledby="storeStepsTitle">
-          <h2 id="storeStepsTitle">${stepsTitle}</h2>
-          <ol>${steps.map(step => `<li><strong>${esc(step.title)}</strong>${step.text ? `<p>${esc(step.text)}</p>` : ''}</li>`).join('')}</ol>
-        </section>
-        <section class="store-section store-included" aria-labelledby="storeIncludedTitle">
-          <h2 id="storeIncludedTitle">${includedTitle}</h2>
-          <ul class="store-list">${included.map(row => `<li><span>${esc(row.name)}</span>${row.meta ? `<small>${esc(row.meta)}</small>` : ''}</li>`).join('')}</ul>
-          ${contents}
-        </section>
-        <section class="store-section store-specs" aria-labelledby="storeSpecsTitle">
-          <h2 id="storeSpecsTitle">规格与文件</h2>
-          <dl>${specs(item)}</dl>
-        </section>
         ${questionBlock(item)}
-        ${provenanceBlock(item)}
       </div>
     </article>
     <section class="store-others">
       <h2>还可以看看</h2>
-      <div>${recommendations.map(other => `<a href="${other.href}">${shot(other)}<span>${esc(other.short)}</span></a>`).join('')}</div>
+      <div>${recommendations.map(other => `<a href="${esc(other.href)}">${shot(other)}<span>${esc(other.short)}</span></a>`).join('')}</div>
     </section>`;
 }
 
 async function showDetail(page, item, items, signal) {
   if (!item) {
-    page.innerHTML = '<div class="error-state"><h1>没有找到这件好物</h1><a class="btn ghost" href="#/store">浏览全部好物</a></div>';
+    page.innerHTML = '<div class="error-state"><h1>没有找到这件好物</h1><a class="btn ghost" href="#/store" data-return-list>浏览全部好物</a></div>';
     return;
   }
   let contents = '';
@@ -686,11 +735,27 @@ async function showDetail(page, item, items, signal) {
     </details>`;
   }
   page.innerHTML = detail(item, items, contents);
-  bindGallery(page, item, signal);
+  const currentSlide = bindGallery(page, item, signal);
+  const sections = [...page.querySelectorAll('.store-info details')];
+  const colorPicker = page.querySelector('#storeColor');
+  const saved = history.state?.storeDetail;
+  if (saved?.id === item.id) {
+    sections.forEach((section, index) => { section.open = !!saved.expanded?.[index]; });
+    if (colorPicker?.options[saved.color]) colorPicker.selectedIndex = saved.color;
+  }
+
+  // 从相关推荐或关联工具返回时，保持已经展开的内容、预览图和配色。
+  page.addEventListener('click', event => {
+    if (!event.target.closest('a[href^="#/"]')) return;
+    history.replaceState({ ...history.state, storeDetail: {
+      id: item.id, slide: currentSlide(), expanded: sections.map(section => section.open),
+      color: colorPicker?.selectedIndex,
+    } }, '');
+  }, { signal });
   const share = page.querySelector('#storeShare');
   share.addEventListener('click', () => copyText(publicLink(item.href), share), { signal });
   page.querySelector('[data-intent]')?.addEventListener('click', () => {
-    const color = page.querySelector('#storeColor')?.value;
+    const color = colorPicker?.value;
     openContact('项目合作', '登记意向：' + item.name + (color ? '\n偏好配色：' + color : ''));
   }, { signal });
 }

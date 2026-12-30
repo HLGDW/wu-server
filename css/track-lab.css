@@ -16,11 +16,13 @@
   line-height: 1.1;
   letter-spacing: -.04em;
 }
-.race-header p, .race-back, .race-caption span, .race-name span, .race-seek span, .race-notes p {
+.race-header p, .race-caption span, .race-name span, .race-seek span, .race-notes p {
   color: var(--muted);
 }
-.race-back { font-size: .875rem; }
-.race-back::before { content: '←'; margin-right: 8px; }
+.race-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.race-lab .race-next { padding-top: 10px; border-top: 1px solid var(--line); }
+.race-lab .race-next a { color: var(--muted); text-decoration: none; }
+.race-lab .race-next a:hover { color: var(--accent); }
 .race-form { flex: 0 0 316px; }
 .race-form label { font-size: .9375rem; font-weight: 600; }
 .race-entry { display: flex; gap: 12px; margin: 8px 0 6px; }
@@ -150,12 +152,13 @@
 .race-notes > div { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 24px; }
 .race-notes a { color: var(--gold); text-decoration: underline; text-underline-offset: .25em; }
 @media (hover: hover) {
-  .race-back:hover, .race-moments button:hover span, .race-notes a:hover { color: var(--text); }
+  .race-moments button:hover span, .race-notes a:hover { color: var(--text); }
   .race-controls button:hover { background: #ffffff1c; }
 }
 @media (max-width: 820px) {
   .race-header { display: grid; grid-template-columns: 1fr; gap: 16px; }
-  .race-header h1 { margin: 8px 0; }
+  .race-heading { justify-content: space-between; gap: 8px; }
+  .race-header h1 { margin: 8px 0; font-size: clamp(1.8rem, 7.7vw, 2.25rem); }
   .race-form { width: min(100%, 350px); }
   .race-lab { --rails: 7.5rem minmax(0, 1fr) 5.5rem; }
   .race-distance { font-size: 1.125rem; }

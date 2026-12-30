@@ -1,6 +1,5 @@
-/* 周刊主版。报头和报道标题用宋体，日期与读者交互沿用站内字体。 */
+/* 报道用主图与标题建立阅读顺序，续读入口和选题票数沿用同一强调色。 */
 .wk-edition {
-  --wk-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", SimSun, serif;
   --wk-gap: clamp(24px, 3vw, 44px);
   --wk-section: clamp(64px, 7.5vw, 104px);
 }
@@ -9,10 +8,12 @@
   align-items: center;
   gap: clamp(18px, 2.6vw, 38px);
   padding-bottom: 20px;
-  border-bottom: 4px double rgba(255,255,255,.58);
+  border-bottom: 1px solid var(--line);
 }
 .wk-masthead h1 {
-  font: 900 clamp(2.75rem, 5.8vw, 5.25rem)/1.08 var(--wk-serif);
+  font-size: clamp(2.75rem, 5.4vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.12;
   letter-spacing: -.045em;
 }
 .wk-issue {
@@ -47,7 +48,9 @@
 .wk-lead:only-child { grid-column: 1 / -1; max-width: 860px; }
 .wk-story a { display: block; }
 .wk-story h2 {
-  font: 700 clamp(1.4rem, 1.95vw, 1.85rem)/1.36 var(--wk-serif);
+  font-size: clamp(1.4rem, 1.95vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.36;
   letter-spacing: -.012em;
   text-wrap: balance;
   margin-block: 12px 16px;
@@ -64,6 +67,7 @@
 }
 .wk-lead img {
   width: 100%;
+  height: auto;
   aspect-ratio: 2 / 1;
   object-fit: cover;
   margin-bottom: 14px;
@@ -89,12 +93,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 12px;
+  min-height: 44px;
   color: var(--text);
   font-size: .86rem;
   font-weight: 600;
 }
-.wk-read span { color: var(--accent); font-size: 1rem; }
+.wk-read::after { content: "→"; color: var(--accent); font-size: 1rem; }
 .wk-briefs {
   padding-left: var(--wk-gap);
   border-left: 1px solid var(--line);
@@ -106,8 +111,9 @@
 }
 .wk-brief img {
   float: right;
-  width: 34%;
+  width: 33%;
   max-width: 144px;
+  height: auto;
   margin: 3px 0 8px 20px;
 }
 .wk-empty { padding-block: 24px; color: var(--muted); }
@@ -198,7 +204,9 @@
 .wk-edition [data-topic].on { border-color: var(--accent); color: var(--text); }
 .wk-question {
   margin-block: 26px 32px;
-  font: 700 clamp(1.35rem, 2vw, 1.9rem)/1.45 var(--wk-serif);
+  font-size: clamp(1.35rem, 2vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.45;
 }
 .wk-question:empty { display: none; }
 .wk-wall {
@@ -252,7 +260,9 @@
 @media (max-width: 600px) {
   .wk-briefs { grid-template-columns: minmax(0, 1fr); }
   .wk-brief + .wk-brief { padding-top: var(--wk-gap); border-top: 1px solid var(--line); }
-  .wk-byline { font-size: .74rem; }
+  .wk-byline { font-size: .75rem; }
+  .wk-byline span + span { display: none; }
+  .wk-brief .wk-summary p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .wk-poll .poll-opt { padding-block: 14px; }
 }
 @media (max-width: 375px) {

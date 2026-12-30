@@ -13,6 +13,8 @@ const labels = {
   saved: '收藏与关注', reading: '阅读进度', recent: '最近浏览', pb: '田径成绩',
   ranks: '榜单快照', search: '搜索历史'
 };
+// 只在当前标签页记住该次访问的内部列表位置，整页位置由路由管理。
+const shelfVisits = new Map();
 const historyKeys = ['reading', 'recent', 'search'];
 const watchBoards = [['aa', '综合能力榜'], ['arena', '人类盲测榜']];
 
@@ -198,24 +200,30 @@ function resumeMarkup() {
   const entry = getResume();
   const article = resolveArticle(entry?.href)?.article;
   const href = entry?.href || '#/weekly';
-  return `<a class="space-lead" href="${esc(href)}">
-    <img width="160" height="110" src="${esc(article?.img || '/hero-relay.jpg')}" alt="">
-    <div><span>${entry ? '继续阅读 · ' + entry.percent + '%' : '每周发布'}</span>
-      <strong>${esc(entry?.title || '从本期周刊开始阅读')}</strong>
-    </div><span aria-hidden="true">↗</span>
+  const title = entry?.title || '打开本期周刊';
+  return `<a id="spaceContinue" class="space-lead" href="${esc(href)}" title="${esc(title)}">
+    <img width="720" height="360" src="${esc(article?.img || '/hero-relay.jpg')}" alt="">
+    <div class="space-lead-copy">
+      <span>${entry ? '继续阅读 · 已读 ' + entry.percent + '%' : '每周发布'}</span>
+      <strong>${esc(title)}</strong>
+    </div>
+    <span class="space-lead-arrow" aria-hidden="true">→</span>
+    ${entry ? `<progress aria-hidden="true" max="100" value="${entry.percent}"></progress>` : ''}
   </a>`;
 }
 
-function recentMarkup() {
+function recentMarkup(order) {
   const recent = localList('recent');
+  // 刚点过的项目会被写到历史首位。返回时维持点击前的顺序，避免焦点被列表裁掉。
+  if (order?.length) recent.sort((a, b) => order.indexOf(a.href) - order.indexOf(b.href));
   const progress = new Map(localList('reading').map(item => [item.href, item]));
-  if (!recent.length) return '<p class="space-empty">访问栏目或打开文章后，可在这里找回最近 30 条记录。</p>';
+  if (!recent.length) return '<p class="space-empty">打开过的文章和栏目会留在这里，最多显示 30 条。</p>';
   return `<ol class="space-list">${recent.map(item => {
     const read = progress.get(item.href);
     const time = new Date(item.at);
     const label = read?.done ? '已读' : read?.percent ? '读到 ' + read.percent + '%' :
       (time.getMonth() + 1) + ' 月 ' + time.getDate() + ' 日';
-    return `<li><a href="${esc(item.href)}">${esc(item.title)}</a>
+    return `<li><a id="spaceRecent-${encodeURIComponent(item.href)}" href="${esc(item.href)}">${esc(item.title)}</a>
       <time datetime="${time.toISOString()}">${label}</time></li>`;
   }).join('')}</ol>`;
 }
@@ -223,9 +231,9 @@ function recentMarkup() {
 function savedMarkup(saved, filter) {
   if (!saved.length) {
     return `<div class="space-empty">
-      <p>收藏文章、赛事、好物和工具，或在双榜关注模型。</p>
-      <div class="space-links"><a href="#/track">看赛历 ↗</a><a href="#/ai">看双榜 ↗</a>
-        <a href="#/store">逛好物 ↗</a><a href="#/workflows">找工作流 ↗</a></div>
+      <p>点一下「收藏」，下次就能在这里找到。</p>
+      <div class="space-links"><a href="#/track">看赛历</a><a href="#/notes">制作手记</a>
+        <a href="#/store">逛好物</a><a href="#/workflows">找工作流</a></div>
     </div>`;
   }
   const available = ['全部', ...kinds.filter(kind => saved.some(item => item.kind === kind))];
@@ -234,7 +242,7 @@ function savedMarkup(saved, filter) {
       ${available.map(kind => `<button type="button" data-filter="${kind}" aria-pressed="${kind === filter}">${kind}</button>`).join('')}
     </div>
     <ul class="space-list">${subset.map(({ href, kind, title }) => `<li>
-      <a href="${esc(href)}"><small>${esc(kind)}</small>${esc(title)}</a>
+      <a id="spaceSaved-${encodeURIComponent(href)}" href="${esc(href)}"><small>${esc(kind)}</small>${esc(title)}</a>
       <button type="button" class="save-item" data-save="${esc(href)}" data-kind="${esc(kind)}" data-title="${esc(title)}">
         ${kind === '模型' ? '已关注' : '已收藏'}
       </button></li>`).join('')}</ul>`;
@@ -243,11 +251,12 @@ function savedMarkup(saved, filter) {
 export default function space(view, { signal }) {
   view.innerHTML = `<div class="space-head">
       <div><h1>我的空间</h1>
-        <p>记录只保存在当前浏览器。换设备前，请先导出备份。</p>
-        <nav class="space-quick" aria-label="空间快捷入口">
-          <a href="#/ai">AI 双榜 ↗</a>
-          <a href="#/ai-desk">AI 动态 ↗</a>
-          <a href="#/notes">制作手记 ↗</a>
+        <p>只保存在此浏览器。换设备前请先备份。</p>
+        <nav class="space-quick" aria-label="我的空间分区">
+          <button type="button" data-section="Shelf">收藏</button>
+          <button type="button" data-section="History">最近浏览</button>
+          <button type="button" data-section="Watch">排名变化</button>
+          <button type="button" data-section="Data">备份管理</button>
         </nav>
       </div>
       <div id="spaceResume"></div>
@@ -261,7 +270,7 @@ export default function space(view, { signal }) {
         <a href="#/pb" class="space-pb"><h2>田径成绩</h2><span id="spacePB"></span></a>
         <section aria-labelledby="spaceHistory">
           <div class="space-title">
-            <h2 id="spaceHistory">最近浏览</h2>
+            <h2 id="spaceHistory" tabindex="-1">最近浏览</h2>
             <button type="button" id="spaceHistoryClear">清除历史</button>
           </div>
           <div id="spaceRecent"></div>
@@ -276,8 +285,8 @@ export default function space(view, { signal }) {
       <div id="spaceWatchBody"></div>
     </section>
     <section class="space-data" aria-labelledby="spaceData">
-      <div><h2 id="spaceData">数据管理</h2>
-        <p>备份包含收藏与关注、阅读进度、浏览与搜索历史、田径成绩和榜单快照。请妥善保管个人文件。</p>
+      <div><h2 id="spaceData" tabindex="-1">备份与数据管理</h2>
+        <p>备份包含收藏、关注、阅读进度、历史记录、田径成绩和榜单快照。请妥善保管。</p>
       </div>
       <div class="space-controls">
         <button type="button" id="spaceExport" class="btn ghost">导出数据</button>
@@ -296,27 +305,62 @@ export default function space(view, { signal }) {
     </section>`;
   const el = id => view.querySelector('#space' + id);
   const on = (target, type, listener) => target.addEventListener(type, listener, { signal });
-  let filter = '全部';
+  const visit = history.state?.hlgdwVisit;
+  const previous = shelfVisits.get(visit);
+  let filter = previous?.filter || '全部';
+  let recentOrder = previous?.recentOrder;
+  on(el('Recent'), 'click', event => {
+    if (event.target.closest('a')) recentOrder = [...el('Recent').querySelectorAll('a')].map(a => a.hash);
+  });
+  const list = id => el(id).querySelector('.space-list');
+  signal.addEventListener('abort', () => {
+    if (!visit) return;
+    shelfVisits.set(visit, { filter, recentOrder, saved: list('Saved')?.scrollTop, recent: list('Recent')?.scrollTop });
+    if (shelfVisits.size > 20) shelfVisits.delete(shelfVisits.keys().next().value);
+  }, { once: true });
+  on(view.querySelector('.space-quick'), 'click', event => {
+    const section = event.target.closest('button')?.dataset.section;
+    if (!section) return;
+    const heading = el(section);
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start' });
+  });
   function renderSaved() {
     const rows = listSaved();
-    if (!rows.some(record => record.kind === filter)) filter = '全部';
+    const reset = filter !== '全部' && !rows.some(record => record.kind === filter);
+    if (reset) filter = '全部';
     const focused = document.activeElement;
     const holder = el('Saved');
     const index = Array.from(holder.querySelectorAll('.save-item')).indexOf(focused);
     const inShelf = holder.contains(focused);
     el('Count').textContent = rows.length;
+    const position = reset ? 0 : list('Saved')?.scrollTop;
     holder.innerHTML = savedMarkup(rows, filter);
+    if (position && list('Saved')) list('Saved').scrollTop = position;
     if (inShelf) {
-      const actions = holder.querySelectorAll('.save-item');
+      const actions = reset ? [] : holder.querySelectorAll('.save-item');
       const fallback = holder.querySelector('[data-filter][aria-pressed="true"]') || el('Shelf');
       (actions[Math.min(actions.length - 1, index)] || fallback).focus({ preventScroll: true });
     }
   }
   function renderRecent() {
-    el('Resume').innerHTML = resumeMarkup();
-    el('Recent').innerHTML = recentMarkup();
+    const position = list('Recent')?.scrollTop;
+    const resume = el('Resume');
+    const leadFocused = resume.contains(document.activeElement);
+    const recentFocus = el('Recent').contains(document.activeElement) && document.activeElement.hash;
+    resume.innerHTML = resumeMarkup();
+    el('Recent').innerHTML = recentMarkup(recentOrder);
+    if (position && list('Recent')) list('Recent').scrollTop = position;
+    if (leadFocused) resume.querySelector('a').focus({ preventScroll: true });
+    if (recentFocus) {
+      const link = [...el('Recent').querySelectorAll('a')].find(a => a.hash === recentFocus);
+      (link || el('History')).focus({ preventScroll: true });
+    }
   }
-  function renderPB() { el('PB').textContent = recordCount('pb') + ' 条记录 ↗'; }
+  function renderPB() {
+    const count = recordCount('pb');
+    el('PB').textContent = count ? count + ' 条记录 →' : '记一次成绩 →';
+  }
   let watch = { status: 'idle', data: null };
   function loadWatch() {
     getData('llm-top20').then(data => {
@@ -341,9 +385,8 @@ export default function space(view, { signal }) {
     if (context.state === 'empty') {
       holder.removeAttribute('aria-busy');
       holder.innerHTML = `<div class="space-empty space-watch-empty">
-        <p>还没有关注的模型。在 AI 双榜展开模型并点「关注」，这里会显示最新名次和相对更早快照的变化。</p>
-        <div class="space-links"><a href="#/ai">AI 双榜 ↗</a><a href="#/ai-desk">AI 动态 ↗</a>
-          <a href="#/workflows">工作流 ↗</a></div>
+        <p>在 AI 双榜关注模型后，这里会显示名次和变化。</p>
+        <div class="space-links"><a href="#/ai">AI 双榜</a><a href="#/ai-desk">AI 动态</a></div>
       </div>`;
     } else if (context.state === 'loading') {
       holder.setAttribute('aria-busy', 'true');
@@ -352,12 +395,12 @@ export default function space(view, { signal }) {
       holder.removeAttribute('aria-busy');
       const retry = context.state === 'insufficient'
         ? `<div class="space-watch-status" role="status">
-            <p>榜单数据暂时读取失败，无法核对最新名次与变化；已关注的模型仍保留在本机。</p>
+            <p>暂时读不到最新排名。你的关注记录仍保留在本机。</p>
             <button type="button" class="btn ghost" data-watch-retry>重试读取榜单</button>
           </div>` : '';
       holder.innerHTML = `${retry}<ul class="space-watch-list">${saved.map(entry => watchRowMarkup(entry, context)).join('')}</ul>
-        <div class="space-watch-foot"><p>名次取自最新双榜数据；变化只与更早的本机榜单快照比较，未访问的周不补记，无法对照时如实显示「暂无对照」或「数据不足」。</p>
-          <a href="#/ai">AI 双榜 ↗</a></div>`;
+        <div class="space-watch-foot"><p>当前排名与上一次在本机查看的榜单对比，未访问的期次不补记。</p>
+          <div class="space-links"><a href="#/ai">AI 双榜</a><a href="#/ai-desk">AI 动态</a></div></div>`;
     }
     if (inWatch) {
       const link = modelFocus
@@ -375,6 +418,8 @@ export default function space(view, { signal }) {
   renderSaved();
   renderRecent();
   renderPB();
+  if (previous?.saved && list('Saved')) list('Saved').scrollTop = previous.saved;
+  if (previous?.recent && list('Recent')) list('Recent').scrollTop = previous.recent;
   syncWatch();
   on(window, 'hlgdw:saves', renderSaved);
   on(window, 'hlgdw:saves', syncWatch);
@@ -390,7 +435,11 @@ export default function space(view, { signal }) {
   });
   on(el('Saved'), 'click', event => {
     const key = event.target.closest('[data-filter]')?.dataset.filter;
-    if (key) { filter = key; renderSaved(); }
+    if (key) {
+      filter = key;
+      list('Saved').scrollTop = 0;
+      renderSaved();
+    }
   });
 
   let pending, generation = 0;
@@ -400,7 +449,7 @@ export default function space(view, { signal }) {
     const trigger = pending?.trigger;
     pending = null;
     el('Review').hidden = true;
-    trigger?.focus({ preventScroll: true });
+    trigger?.focus();
   }
   function preview(trigger, message, names, data) {
     pending = { trigger, previous: dataSnapshot(names), data };
@@ -418,6 +467,9 @@ export default function space(view, { signal }) {
     if (!pending) return;
     try {
       replaceData(pending.previous, pending.data);
+      recentOrder = null;
+      shelfVisits.clear();
+      if (pending.data) renderRecent();
       const message = pending.data ? '已恢复备份。' : '已清除所选数据。';
       status(message);
       toast(message);

@@ -53,3 +53,9 @@
 
 /offline.js
   Cache-Control: no-cache
+
+/assets/share-*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/anton-latin.woff2
+  Cache-Control: public, max-age=0, must-revalidate

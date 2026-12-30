@@ -2,9 +2,19 @@ import { getData } from '../api.js';
 import { esc } from '../utils.js';
 
 const current = {
-  version: 'v3.0', date: '2026-12-30', title: 'HLGDW：跑出速度，算出未来。',
+  version: 'v3.1', date: '2026-12-30', title: 'SET THE PACE.',
   changes: [
-    '主标语定为「跑出速度，算出未来。」，首页改为五章叙事，启用「五色分道 · 注释系统」与品牌海报。',
+    '黑底白标开场，直达田径、AI 和创作。每个标签页只播放一次，开启减少动态效果时跳过。',
+    '返回时回到上次浏览的位置。导航按任务分组，手机也能一键回到上一页。',
+    '更新分享海报、纪念号码布、壁纸和链接预览，让每次分享都带上 HLGDW。',
+    '更新六款好物的封面与细节，调整训练表、规则卡和第三辑壁纸。'
+  ]
+};
+
+const third = {
+  version: 'v3.0', date: '2026-12-30', title: '田径资料台与 AI 动态',
+  changes: [
+    '首页改为五章叙事，启用「五色分道 · 注释系统」与品牌海报。',
     '新增田径资料台，收纳规则卡、赛事详情、官方入口与导读；AI 栏目新增 AI 动态、模型雷达与需求组合。',
     '新增合肥地区页，以及隐私与数据说明、内容准则、制作手记页面。',
     '全站共用搜索；修复好物空态与个人成绩到号码布的示例态，AI 选型结果可直接带入工作流。',
@@ -34,7 +44,7 @@ const earlier = {
   ]
 };
 
-const fixed = [current, previous, earlier];
+const fixed = [current, third, previous, earlier];
 
 export default async function render(page) {
   const { releases } = await getData('changelog');

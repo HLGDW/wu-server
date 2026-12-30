@@ -27,7 +27,18 @@
   font-size: .9375rem;
 }
 .pb button:not(.btn, .save-item):enabled:hover, .pb a:hover { color: var(--accent); }
-.pb-tabs { margin: 26px 0 20px; border-bottom: 1px solid var(--line); gap: clamp(18px, 4vw, 48px); }
+.pb-toolbar, .pb-jump {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.pb-toolbar { justify-content: space-between; margin: 22px 0; }
+.pb-jump button { padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; }
+.pb-jump button:first-child { background: var(--text); color: var(--bg0); }
+.pb .pb-jump button:first-child:enabled:hover { background: var(--accent); color: var(--bg0); }
+#pbFormTitle, #pbLogTitle { scroll-margin-top: 112px; }
+.pb-tabs { border-bottom: 1px solid var(--line); gap: clamp(18px, 4vw, 48px); }
 .pb-tabs button { color: var(--muted); padding: 0 3px 9px; border-bottom: 2px solid transparent; }
 .pb-tabs button[aria-pressed=true] { color: var(--text); border-color: var(--accent); }
 .pb-stage {
@@ -163,7 +174,10 @@
   .pb-photo { min-height: 236px; padding: 20px 18px 0; background-position: center, center, center 36%; }
   .pb-row { gap: 8px; }
   .pb-tabs, .pb-actions, .pb-links { justify-content: space-between; column-gap: 10px; }
-  .pb-tabs { margin-top: 20px; }
+  .pb-toolbar { display: grid; grid-template-columns: 1fr; gap: 16px; margin-block: 12px 20px; }
+  .pb-jump { gap: 12px; }
+  .pb-jump button { flex: 1; }
+  .pb-tabs { gap: 0 6px; }
   .pb-clock { margin-bottom: 6px; }
   .pb-actions .btn { padding-inline: 14px; }
   .pb-chart span { font-size: .75rem; }

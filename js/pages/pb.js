@@ -181,7 +181,7 @@ function setupRace(view, signal) {
 function recordMarkup() {
   return `<div class="pb-book">
     <section class="pb-write">
-      <h2 id="pbFormTitle">记下这一次</h2>
+      <h2 id="pbFormTitle" tabindex="-1">记下这一次</h2>
       <form id="pbForm" aria-labelledby="pbFormTitle">
         <label><span id="pbLabel"></span>用时（秒）<input name="seconds" type="text" inputmode="decimal" autocomplete="off" placeholder="精确到 0.01" maxlength="6" required></label>
         <label>日期<input type="date" name="date" value="${today()}" min="1900-01-01" max="${today()}" required></label>
@@ -196,7 +196,7 @@ function recordMarkup() {
     </section>
     <section class="pb-log" aria-labelledby="pbLogTitle">
       <div class="pb-row">
-        <h2 id="pbLogTitle">我的成绩</h2>
+        <h2 id="pbLogTitle" tabindex="-1">我的成绩</h2>
         <button type="button" id="pbExport">全部导出 Excel</button>
       </div>
       <p role="status" aria-live="polite" id="pbStatus"></p>
@@ -259,12 +259,25 @@ export default function render(view, {signal, params}) {
   view.innerHTML = `<div class="pb">
     <div class="pb-row"><h1>个人成绩档案</h1>
       <button type="button" class="save-item" data-kind="工具" data-save="#/pb" data-title="个人成绩档案">收藏</button></div>
-    <div class="pb-tabs" role="group" aria-label="选择项目">${distances.map(m =>
+    <div class="pb-toolbar">
+      <div class="pb-tabs" role="group" aria-label="选择项目">${distances.map(m =>
       `<button type="button" data-meters="${m}">${m} 米</button>`).join('')}</div>
+      <div class="pb-jump" role="group" aria-label="快速定位">
+        <button type="button" data-jump="FormTitle">记成绩</button>
+        <button type="button" data-jump="LogTitle">查记录</button>
+      </div>
+    </div>
     ${raceMarkup()}${recordMarkup()}
     <nav aria-label="其他田径工具" class="pb-links">
       <a href="#/track-lab">百米实验室</a><a href="#/tools">田径工具箱</a><a href="#/bib">纪念号码布</a>
     </nav></div>`;
+  for (const button of view.querySelectorAll('.pb-jump button')) {
+    button.addEventListener('click', () => {
+      const title = $(button.dataset.jump);
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+    }, { signal });
+  }
   const race = setupRace(view, signal);
   const form = $('Form'), field = form.elements, status = $('Status'), formError = $('FormError');
   const dates = () => records.filter(r => r.distance === distance).sort(newest);

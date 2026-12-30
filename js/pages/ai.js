@@ -4,6 +4,30 @@ import { historyFor, movement, recordRanks } from '../ranks.js';
 import { copyText, esc, navigateTo, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
 
+const sections = [
+  ['ai', '双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', '选模型'],
+  ['workflows', '工作流'], ['field-notes', '实测档案']
+];
+
+export function aiSections(current) {
+  return `<nav class="ai-sections" aria-label="AI 分区">${sections.map(([route, name]) =>
+    `<a href="#/${route}"${route === current ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</nav>`;
+}
+
+// 与路由共用访问编号。仅在当前标签页的内存中保留筛选条件，避免逐字改写浏览器历史。
+const views = new Map();
+export function aiVisit() {
+  const id = history.state?.hlgdwVisit;
+  return {
+    prior: views.get(id),
+    rememberAI(state) {
+      if (!id) return;
+      views.set(id, state);
+      if (views.size > 80) views.delete(views.keys().next().value);
+    }
+  };
+}
+
 const BOARDS = {
   aa: { label: '综合能力榜', source: 'Artificial Analysis', route: '#/ai', host: 'artificialanalysis.ai' },
   arena: { label: '人类盲测榜', source: 'Arena Text', route: '#/ai/arena', host: 'arena.ai' }
@@ -160,11 +184,11 @@ function compareTable(items) {
   </table><p class="ai-fine">两榜各自计分，分数仅可在同一榜内比较。破折号表示来源未提供该项。</p>`;
 }
 
-function rankingRow(model, item, highlight, other, key, records) {
+function rankingRow(model, item, highlight, other, key, records, open) {
   const otherRank = item.ranks[other]?.rank;
   const cross = otherRank ? `第 ${esc(otherRank)} 名` : '未入前 20';
   return `<div class="row2 ai-row${highlight ? ' ai-target' : ''}" data-rank="${esc(model.rank)}" data-model-id="${esc(item.id)}">
-    <details${highlight ? ' open' : ''}>
+    <details${open ? ' open' : ''}>
       <summary>
         <span class="ai-order">${esc(String(model.rank).padStart(2, '0'))}</span>
         <span class="ai-identity"><strong>${esc(model.name)}</strong>
@@ -204,23 +228,21 @@ export default async function render(page, { hash, params, signal }) {
   const leaders = [...new Set(Object.keys(BOARDS).map(k => data.boards[k].models[0]).filter(Boolean).map(modelId))];
   const raw = (params.get('compare') || '').split(',').filter(Boolean);
   let selected = [...new Set(raw)].filter(id => catalog.has(id)).slice(0, LIMIT);
-  let filter = '全部';
-  let expanded = (target?.ranks[key].rank ?? 0) > 10;
+  const { prior, rememberAI } = aiVisit();
+  let filter = FILTERS.has(prior?.filter) ? prior.filter : '全部';
+  let expanded = prior?.expanded ?? ((target?.ranks[key].rank ?? 0) > 10);
+  const openModels = new Set(prior?.openModels ?? (target ? [target.id] : []));
 
   page.innerHTML = `<div class="ai-lab">
-    <header class="ai-head">
-      <div><h1>AI 实验室</h1><p>大模型 Top 20 双榜，综合能力与人类偏好并排看。</p></div>
-      <nav class="ai-actions" aria-label="AI 工具">
-        <a href="#/ai-assistant" class="btn ghost">帮我选模型</a>
-        <a href="#/ai-desk" class="ai-link">AI 动态</a>
-        <a href="#/workflows" class="ai-link">工作流库</a>
-        <a href="#/field-notes" class="ai-link">真实踩坑档案</a>
-      </nav>
+    ${aiSections('ai')}
+    <header class="ai-title">
+      <h1>AI 实验室</h1>
+      <p>模型双榜 Top 20　·　${esc(data.updatedAt || '日期未知')} 同步</p>
     </header>
     <section id="modelCompare" class="ai-workbench" aria-labelledby="compareTitle">
-      <div class="ai-line">
+      <div>
         <h2 id="compareTitle" tabindex="-1">模型对比台</h2>
-        <span class="ai-fine">榜单文件最近同步　${esc(data.updatedAt || '日期未知')}</span>
+        <p class="ai-fine">不同推理档位分开列出</p>
       </div>
       <div class="ai-picker">
         <select id="compareSelect" aria-label="添加模型到对比台"></select>
@@ -243,28 +265,26 @@ export default async function render(page, { hash, params, signal }) {
         <div class="ai-filters" role="group" aria-label="筛选模型">
           ${[...FILTERS.keys()].map(name => `<button type="button" data-f="${name}" aria-pressed="${filter === name}" class="${filter === name ? 'on' : ''}">${name}</button>`).join('')}
         </div>
-        <input type="search" id="lbSearch" aria-label="搜索模型或厂商" placeholder="搜索模型或厂商" autocomplete="off">
-      </div>
-      <div class="ai-line ai-source">
-        <p class="ai-fine">${sourceCredit(key, board)}　${key === 'aa' ? '人工核验' : '每周自动同步'}</p>
-        <span class="ai-fine" role="status" id="rankCount"></span>
+        <input type="search" id="lbSearch" maxlength="120" aria-label="搜索模型或厂商" placeholder="搜索模型或厂商" autocomplete="off">
       </div>
       <div class="ai-context">
-        <p>${rankContext(records)} ${esc(message)}</p>
-        <details><summary>记录说明</summary>
+        <span role="status" id="rankCount"></span>
+        <details><summary>来源与排名变化</summary>
+          <p>${sourceCredit(key, board)}　${key === 'aa' ? '人工核验' : '每周自动同步'}</p>
+          <p>${rankContext(records)}</p>
           <p>每个榜单文件日期留一份记录，本机最多保留 26 期。只比较相同榜单，不补齐未查看的日期。未入前 20 时没有具体名次。文件同步日期不代表两榜都更新过。</p>
           <p>展开模型可关注、查看近 6 期变化。记录可在<a href="#/space">我的空间</a>备份或清除。</p>
         </details>
+        ${message ? `<p>${esc(message)}</p>` : ''}
       </div>
       <div class="ai-list">
-        <div class="ai-headings" aria-hidden="true"><span>排名</span><span>模型 / 厂商 / 区域 / 许可</span><span class="ai-features">特点</span><span class="ai-cross">${BOARDS[other].label}</span><span class="ai-change">变动</span><span class="ai-points">分数</span><span>对比</span></div>
+        <div class="ai-headings" aria-hidden="true"><span>排名</span><span>模型 / 厂商</span><span class="ai-features">特点</span><span class="ai-cross">${BOARDS[other].label}</span><span class="ai-change">变动</span><span class="ai-points">分数</span><span>对比</span></div>
         <div id="modelRows"></div>
         <button type="button" id="expand" aria-controls="modelRows"></button>
         <div class="ai-jump" hidden><button type="button" id="jumpCompare" class="btn primary"></button></div>
       </div>
       <div class="ai-line ai-tail">
         <button type="button" class="btn ghost like-btn" id="rankPoster">生成本榜 Top 5 分享图</button>
-        <a href="#/field-notes" class="ai-link">AI 工具与免费云实测 →</a>
       </div>
     </section>
   </div>`;
@@ -274,10 +294,15 @@ export default async function render(page, { hash, params, signal }) {
   const rows = find('#modelRows');
   const search = find('#lbSearch');
   const more = find('#expand');
+  search.value = prior?.query || '';
+  function remember() {
+    rememberAI({ filter, expanded, query: search.value, openModels: [...openModels],
+      source: find('.ai-context details').open, following: !!find('#aiFollowing details')?.open });
+  }
   const currentRoute = (boardKey = key) => BOARDS[boardKey].route + (selected.length ? `?compare=${selected.join(',')}` : '');
 
   function drawSelection(message = '') {
-    picker.innerHTML = `<option value="">${selected.length === LIMIT ? '已选满 3 个模型' : '从双榜添加模型…'}</option>` +
+    picker.innerHTML = `<option value="">${selected.length === LIMIT ? '已选满 3 个模型' : '选 2–3 款模型对比'}</option>` +
       sorted.filter(item => !selected.includes(item.id)).map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');
     picker.disabled = selected.length === LIMIT;
     const picked = selected.map(id => catalog.get(id));
@@ -289,7 +314,7 @@ export default async function render(page, { hash, params, signal }) {
     find('#shareCompare').disabled = selected.length < 2;
     find('#compareStatus').textContent = message || (selected.length >= 2
       ? `已选 ${selected.length} / ${LIMIT} 个模型`
-      : selected.length ? '再选 1 个即可对比。' : '选 2 至 3 个模型对比。不同推理档位分开列出。');
+      : selected.length ? '再选 1 个即可对比。' : '');
     find('#compareResult').innerHTML = picked.length >= 2 ? compareTable(picked) : '';
     updateButtons();
   }
@@ -313,10 +338,11 @@ export default async function render(page, { hash, params, signal }) {
     const visible = expanded ? models : models.slice(0, 10);
     rows.innerHTML = visible.map(model => {
       const item = catalog.get(modelId(model));
-      return item ? rankingRow(model, item, target === item, other, key, records) : '';
+      return item ? rankingRow(model, item, target === item, other, key, records, openModels.has(item.id)) : '';
     }).join('') || '<p class="ai-empty">没有符合条件的模型。<button type="button" data-reset>重置筛选</button></p>';
     find('#rankCount').textContent = `显示 ${visible.length} / ${models.length} 个模型`;
     more.hidden = models.length <= 10;
+    remember();
     more.setAttribute('aria-expanded', String(expanded));
     more.textContent = expanded ? '收起 ↑' : `展开其余 ${Math.max(0, models.length - 10)} 项 ↓`;
     updateButtons();
@@ -340,6 +366,18 @@ export default async function render(page, { hash, params, signal }) {
     }
   }, { signal });
   drawWatching();
+  find('.ai-context details').open = !!prior?.source;
+  if (prior?.following && find('#aiFollowing details')) find('#aiFollowing details').open = true;
+  root.addEventListener('toggle', event => {
+    const detail = event.target;
+    if (!(detail instanceof HTMLDetailsElement) || !root.contains(detail)) return;
+    const id = detail.parentElement.dataset.modelId;
+    if (id) {
+      if (detail.open) openModels.add(id);
+      else openModels.delete(id);
+    }
+    remember();
+  }, { capture: true, signal });
 
   function changeSelection(ids) {
     selected = ids;
@@ -407,7 +445,7 @@ export default async function render(page, { hash, params, signal }) {
   drawSelection(raw.some(id => !catalog.has(id)) ? '链接中有模型已不在双榜，已保留其余选项。' : '');
   drawRows();
   if (params.has('model') && !target) toast('该模型已不在双榜中');
-  if (target) requestAnimationFrame(() => {
+  if (target && !prior) requestAnimationFrame(() => {
     if (signal.aborted) return;
     const row = find('.ai-target');
     row?.querySelector('summary').focus({ preventScroll: true });

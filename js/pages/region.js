@@ -337,10 +337,10 @@ function renderRegion(page, region) {
       </div>
     </section>
 
-    <footer class="region-foot">
+    <div class="region-foot">
       <a class="region-back" href="#/region"><span aria-hidden="true">‹</span> 返回地区</a>
       <span class="region-foot-note">数据更新于 ${timeTag(region.verifiedAt)} · ${esc(region.coverage.scope)}</span>
-    </footer>
+    </div>
   </div>`;
 }
 

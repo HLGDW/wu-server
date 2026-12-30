@@ -99,10 +99,11 @@ function stories() {
   const featured = NEWS.findIndex(article => article.id === 'su-bingtian-tokyo-983');
   const lead = featured < 0 ? '' : `
     <a class="track-lead" href="${esc(newsHref(featured))}" title="${esc(NEWS[featured].title)}">
-      <img src="/su-bingtian.jpg" width="1920" height="1280" loading="eager" fetchpriority="high"
+      <img class="track-photo" src="/su-bingtian.jpg" width="1920" height="1280" loading="eager" fetchpriority="high"
            alt="身穿中国队红色队服的苏炳添在跑道上握拳庆祝">
+      <img class="track-mark" src="/assets/hlgdw-logo-transparent.png" alt="HLGDW">
       <div class="track-lead-copy">
-        <p>编辑精选 <span>东京奥运会 · 男子百米半决赛</span></p>
+        <p>东京奥运会 · 男子百米半决赛</p>
         <h2><strong>9.83<small> 秒</small></strong>苏炳添在东京的那一枪</h2>
       </div>
     </a>`;
@@ -122,7 +123,7 @@ function stories() {
   return `<div class="track-stories">
     ${lead}
     <section class="track-news" aria-labelledby="track-news-title">
-      <h2 id="track-news-title">往期专题与战报</h2>
+      <h2 id="track-news-title">专题与战报</h2>
       <ul role="list">${headlines}</ul>
     </section>
   </div>`;
@@ -207,20 +208,23 @@ export default function render(page, { signal, params }) {
   page.innerHTML = `<div class="track-page">
     <header class="track-heading">
       <h1>田径频道</h1>
-      <nav class="track-shortcuts" aria-label="田径应用">
+      <nav class="track-shortcuts" aria-label="田径频道分区">
+        <a href="#/track?view=calendar">2027 赛历</a>
         <a href="#/track-desk">田径资料台</a>
-        <a href="#/region/hefei">合肥地区</a>
-        <a href="#/pb">个人成绩</a>
-        <a href="#/bib">纪念号码布</a>
-        <a href="#/tools">田径工具箱</a>
-        <a class="track-lab-link" href="#/track-lab">百米计时对比 <span aria-hidden="true">→</span></a>
+        <a class="track-lab-link" href="#/track-lab">百米实验室 <span aria-hidden="true">→</span></a>
       </nav>
     </header>
     ${stories()}
+    <nav class="track-quick" aria-label="田径应用">
+      <a href="#/pb">个人成绩</a>
+      <a href="#/tools">田径工具箱</a>
+      <a href="#/bib">纪念号码布</a>
+      <a href="#/region/hefei">合肥地区</a>
+    </nav>
     <section class="track-calendar" aria-labelledby="track-calendar-title">
       <header>
         <div>
-          <h2 id="track-calendar-title">2027 重点赛历</h2>
+          <h2 id="track-calendar-title" tabindex="-1">2027 重点赛历</h2>
           <p>按举办地当地时间倒数至首日零点，发枪时间请查官方赛程。</p>
         </div>
         <div class="track-clock">
@@ -247,6 +251,10 @@ export default function render(page, { signal, params }) {
     if (button) downloadICS(CALENDAR_2027[Number(button.dataset.ics)]);
   }, { signal });
   countdown(calendar, signal, selected);
+  if (selected === undefined && params?.get('view') === 'calendar') {
+    calendar.querySelector('#track-calendar-title').focus({ preventScroll: true });
+    calendar.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   if (selected !== undefined) {
     const row = calendar.querySelector('#meet-' + selected);
     row.classList.add('is-target');

@@ -22,15 +22,15 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
-  scroll-padding-top: calc(84px + env(safe-area-inset-top));
 }
 #detailPage.open { display: block; }
+#detailPage .detail-inner :is(h2, :focus-visible) { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 #detailPage .detail-top {
   position: sticky;
   z-index: 2;
   top: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 20px;
   padding: calc(10px + env(safe-area-inset-top)) var(--reader-pad) 10px;
@@ -44,9 +44,22 @@
   transition: color .24s var(--ease);
 }
 #dBack { justify-self: start; font-size: 1rem; }
-#copyQuote { justify-self: end; color: #d9d9de; }
+#detailPage .reader-logo { width: 78px; max-height: 36px; object-fit: contain; filter: grayscale(1) brightness(4) contrast(1.2); }
+#copyQuote, #copyLink { color: #d9d9de; white-space: nowrap; min-inline-size: 4em; }
+#detailPage #articlePoster {
+  background: var(--text);
+  color: var(--bg0);
+  padding-inline: 19px;
+  font-weight: 650;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  #detailPage #articlePoster:hover { background: var(--accent); }
+}
 #dPager {
   display: flex;
+  justify-self: center;
   align-items: center;
   font-weight: 500;
 }
@@ -108,20 +121,14 @@
   font-size: .8125rem;
   line-height: 1.6;
 }
-/* 周刊保留报头、双线与宋体标题，新闻特稿使用全站的黑体。 */
-#detailPage.weekly-issue .article-opener {
-  position: relative;
-  padding-top: clamp(28px,3vw,44px);
-  border-top: 3px double rgba(255,255,255,.45);
-}
+/* 周刊沿用全站字族，以分句和标题字重区分导读。 */
 #detailPage.weekly-issue :is(#dTitle, .article-copy h2) {
-  font-family: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
   font-weight: 700;
   letter-spacing: -.015em;
   line-height: 1.32;
 }
 #detailPage.weekly-issue .article-headline { container-type: inline-size; }
-#detailPage.weekly-issue #dTitle { font-size: clamp(1.625rem, 9.6cqi, 3.125rem); }
+#detailPage.weekly-issue #dTitle { font-size: clamp(1.625rem, 9.2cqi, 3.125rem); }
 #detailPage.weekly-issue #dTag { letter-spacing: .12em; }
 #dBody {
   display: grid;
@@ -148,7 +155,8 @@
   color: var(--muted);
   transition: color .24s var(--ease);
 }
-#articlePoster { font-size: .875rem; padding-inline: 16px; }
+#detailPage .reader-contents { display: none; }
+#detailPage .article-rail nav button[aria-current] { color: var(--accent); }
 #detailPage .article-column { min-width: 0; }
 #detailPage .article-copy {
   line-height: 1.9;
@@ -163,6 +171,7 @@
   color: var(--text);
 }
 #detailPage .article-copy p + p { margin-top: 1.15em; }
+#detailPage .article-copy > h2:first-child { margin-top: 0; }
 #detailPage .article-copy strong { color: var(--text); font-weight: 680; }
 #detailPage .stat-grid {
   display: grid;
@@ -221,24 +230,33 @@
 }
 @media (max-width: 1100px), (max-height: 480px) {
   #dBody { grid-template-columns: minmax(0, var(--measure)); justify-content: center; margin-right: 0; }
-  #detailPage .article-rail { position: static; margin-bottom: 24px; }
+  #detailPage .article-rail { position: static; margin-bottom: 24px; gap: 0; }
+  #detailPage .reader-actions { width: 100%; }
+  #detailPage .reader-contents { display: inline-flex; align-items: center; gap: 8px; color: var(--text); margin-left: auto; }
+  #detailPage .reader-contents::after { content: "+"; }
+  #detailPage .reader-contents[aria-expanded="true"]::after { content: "−"; }
   #detailPage .article-rail nav { display: none; }
+  #detailPage .article-rail nav.expanded { display: grid; order: 1; margin: 8px 0 12px; }
+  #detailPage .article-opener { margin-bottom: 10px; padding-bottom: 22px; }
 }
 @media (max-width: 820px) {
   #detailPage .article-opener { grid-template-columns: minmax(0, var(--measure)); justify-content: center; gap: 26px; }
   #dTitle { font-size: clamp(1.875rem, 5.8vw, 2.7rem); }
 }
-@media (max-width: 560px) {
+@media (max-width: 690px) {
   #detailPage .detail-top {
-    grid-template-columns: auto 1fr auto auto;
+    grid-template-columns: auto minmax(0,1fr) auto auto auto;
     padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
     padding-block: calc(6px + env(safe-area-inset-top)) 6px;
-    gap: 10px;
+    gap: clamp(6px, 2.7vw, 16px);
     font-size: .8125rem;
   }
-  #dBack { font-size: .9375rem; }
-  #dPager { justify-self: center; }
-  #dIdx { min-width: 32px; font-size: .75rem; }
+  #dBack { font-size: .9375rem; white-space: nowrap; }
+  #detailPage .reader-logo { width: min(100%,66px); }
+  #detailPage #articlePoster { padding-inline: 12px; }
+  #dPager { display: none; }
+}
+@media (max-width: 560px) {
   #dTitle { margin: 14px 0 16px; }
   #dMeta { gap: 4px 12px; }
   #detailPage .article-copy { line-height: 1.85; }
@@ -250,8 +268,8 @@
   #detailPage .prevnext a { gap: 4px; }
 }
 @media (max-width: 350px) {
-  #dIdx { display: none; }
-  #detailPage .detail-top { gap: 6px; }
+  #detailPage .detail-top { gap: 6px; padding-inline: 8px; font-size: .75rem; }
+  #detailPage #articlePoster { padding-inline: 9px; }
 }
 
 #detailPage .reader-actions, #detailPage .reader-end {
@@ -283,5 +301,5 @@
 }
 @media (max-width: 390px) {
   #detailPage .reader-actions { gap: 6px 14px; }
-  #articlePoster { padding-inline: 12px; }
+
 }

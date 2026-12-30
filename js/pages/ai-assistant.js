@@ -1,6 +1,6 @@
 import { getData } from '../api.js';
 import { copyText, esc } from '../utils.js';
-import { followButton, makeCatalog, modelHref, modelId, sourceCredit } from './ai.js';
+import { aiSections, aiVisit, followButton, makeCatalog, modelHref, modelId, sourceCredit } from './ai.js';
 import { recordRanks } from '../ranks.js';
 import { WORKFLOWS, workflowText } from '../flows.js';
 import { matchesSearch } from '../search.js';
@@ -61,7 +61,6 @@ function flowCard(item) {
   const href = '#/workflows?id=' + encodeURIComponent(item.id);
   return `<li class="as-flow" data-flow="${esc(item.id)}">
     <div class="as-flow-main">
-      <p class="as-flow-meta">${esc(item.cat)}</p>
       <h3>${esc(item.title)}</h3>
       <p class="as-flow-desc">${esc(item.desc)}</p>
     </div>
@@ -132,26 +131,24 @@ export default async function render(page, { signal, params }) {
   if (signal.aborted) return;
   const catalog = makeCatalog(data.boards);
   recordRanks(data, modelId);
-  const choice = (key, set, fallback = 'any') => set.has(params.get(key)) ? params.get(key) : fallback;
+  const { prior, rememberAI } = aiVisit();
+  const choice = (key, set, fallback = 'any') => {
+    const value = prior?.[key] ?? params.get(key);
+    return set.has(value) ? value : fallback;
+  };
   const filters = { task: choice('task', tasks, 'code'), budget: choice('budget', budgets),
     speed: choice('speed', speeds), ability: choice('ability', capabilities) };
   const timings = new Map();
-  let expanded = false;
+  let expanded = !!prior?.expanded;
   page.innerHTML = `<div class="ai-lab ai-assistant">
-    <header class="ai-head">
-      <div><h1>模型选择助手</h1><p>选一个任务，用双榜已有的能力标签缩小范围。</p></div>
-      <nav class="ai-actions" aria-label="AI 工具">
-        <button type="button" class="save-item" data-save="#/ai-assistant" data-kind="工具" data-title="模型选择助手">收藏</button>
-        <a class="ai-link" href="#/ai-desk">AI 动态</a>
-        <a class="ai-link" href="#/workflows">工作流库</a>
-        <a class="ai-link" href="#/ai">回到双榜</a>
-      </nav>
+    ${aiSections('ai-assistant')}
+    <header class="ai-title">
+      <h1>模型选择助手</h1>
+      <button type="button" class="save-item" data-save="#/ai-assistant" data-kind="工具" data-title="模型选择助手">收藏</button>
     </header>
     <div class="as-columns">
       <section class="as-controls" aria-labelledby="asTaskHeading">
-        <div class="ai-line"><h2 id="asTaskHeading">你想做什么？</h2>
-          <button type="button" class="as-jump" aria-controls="assistMatches"></button>
-        </div>
+        <h2 id="asTaskHeading">你想做什么？</h2>
         <div class="as-tasks" role="group" aria-label="选择用途">
           ${[...tasks].map(([id, [label]]) => `<button type="button" data-task="${id}" aria-pressed="${filters.task === id}">${label}</button>`).join('')}
         </div>
@@ -186,7 +183,7 @@ export default async function render(page, { signal, params }) {
         </div>
         <section class="as-flows" id="assistWorkflows" aria-labelledby="assistFlowsHeading" hidden>
           <div class="as-flows-head">
-            <h2 id="assistFlowsHeading">选好模型，接着做</h2>
+            <h2 id="assistFlowsHeading">配套工作流</h2>
             <a class="ai-link" href="#/workflows">查看全部工作流 →</a>
           </div>
           <p class="as-flows-note" id="assistFlowsNote"></p>
@@ -209,6 +206,7 @@ export default async function render(page, { signal, params }) {
   const all = [...catalog.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }));
 
   function draw() {
+    rememberAI({ ...filters, expanded });
     buttonList.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.task === filters.task)));
     const [label, tags, hint] = tasks.get(filters.task);
     const picks = shortlist(catalog, filters, timings);
@@ -229,7 +227,6 @@ export default async function render(page, { signal, params }) {
       '模型名称'
     ].filter(Boolean);
     find('#assistRule').textContent = `匹配「${tags.join('」或「')}」，按${priority.join('、')}排序。${filters.speed === 'fast' ? '未测的排在后面。' : ''}`;
-    find('.as-jump').textContent = picks.length ? `查看 ${picks.length} 款 ↓` : '查看未匹配原因 ↓';
     const warning = find('#assistWarning');
     warning.hidden = filters.speed === 'any' || measured === preview.length;
     warning.textContent = `已录入 ${measured} / ${preview.length} 款候选的首字耗时。缺少实测时无法判断速度。`;
@@ -251,15 +248,15 @@ export default async function render(page, { signal, params }) {
     const mobilePick = find('#assistMobilePick');
     const top = picks[0];
     mobilePick.innerHTML = top
-      ? `<p class="as-mp-text">最匹配 <a href="${esc(modelHref(top.item.id))}">${esc(top.item.name)}</a><span>· ${picks.length} 款匹配</span></p>
+      ? `<p class="as-mp-text">首选 <a href="${esc(modelHref(top.item.id))}">${esc(top.item.name)}</a><span>共 ${picks.length} 款匹配</span></p>
           <button type="button" class="as-mp-jump" data-assist-jump aria-controls="assistMatches">查看候选 ↓</button>`
-      : `<p class="as-mp-text">当前条件暂无匹配模型<span>· 0 款匹配</span></p>
+      : `<p class="as-mp-text">当前条件暂无匹配模型</p>
           <button type="button" class="as-mp-jump" data-assist-jump aria-controls="assistMatches">查看原因 →</button>`;
     const panel = find('#assistWorkflows');
     if (panel.dataset.task !== filters.task) {
       panel.dataset.task = filters.task;
       const flows = workflowsFor(filters.task);
-      find('#assistFlowsNote').textContent = `当前任务「${label}」可接着用这 ${flows.length} 套工作流。复制指令，补上材料后交给模型。`;
+      find('#assistFlowsNote').textContent = `为「${label}」选了 ${flows.length} 套指令，打开即可填入材料。`;
       find('.as-flow-list').innerHTML = flows.map(flowCard).join('');
       panel.hidden = flows.length === 0;
     }
@@ -283,7 +280,7 @@ export default async function render(page, { signal, params }) {
       filters.task = 'code';
       change();
       buttonList[0].focus();
-    } else if (button.classList.contains('as-jump') || 'assistJump' in button.dataset) {
+    } else if ('assistJump' in button.dataset) {
       const heading = find('#assistHeading');
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -315,5 +312,6 @@ export default async function render(page, { signal, params }) {
     draw();
     timeModel.focus();
   }, { signal });
-  change();
+  test.open = filters.speed !== 'any';
+  draw();
 }

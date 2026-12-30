@@ -3,40 +3,47 @@ import { openPalette } from './palette.js';
 import { reducedMotion, syncLayers } from './utils.js';
 
 const primary = [
-  ['home', '首页'], ['track', '田径'], ['ai', 'AI'], ['region', '地区'],
-  ['weekly', '每周发布'], ['store', '好物'], ['contact', '联系反馈']
+  ['home', '首页'], ['track', '田径'], ['ai', 'AI'], ['store', '好物'],
+  ['weekly', '每周发布'], ['region', '地区'], ['space', '我的空间']
 ];
-const mobileLinks = [
-  ...primary.map(([id, label]) => [id, id === 'store' ? '好物与实验室' : label]),
-  ['field-notes', '真实踩坑档案'], ['sponsor', '赞助与合作'], ['changelog', '更新日志']
-];
-const shortcuts = [
-  ['track-desk', '田径资料台'], ['track-lab', '百米实验室'], ['pb', '个人 PB 档案'], ['bib', '纪念号码布'], ['tools', '田径工具箱'],
-  ['ai-desk', 'AI 动态'], ['ai-assistant', '选模型'], ['workflows', '工作流库']
+
+// Both menus expose the same destinations in the same order.
+const groups = [
+  ['发现', [
+    ['home', '首页'], ['space', '我的空间'], ['store', '好物'],
+    ['weekly', '每周发布'], ['region', '地区'], ['labs', '未来实验室']
+  ]],
+  ['田径', [
+    ['track', '田径频道'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
+    ['pb', '个人成绩'], ['bib', '纪念号码布'], ['tools', '田径工具箱']
+  ]],
+  ['AI', [
+    ['ai', '模型双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', '模型选择助手'],
+    ['workflows', '工作流库'], ['field-notes', '真实踩坑档案']
+  ]],
+  ['工作室', [
+    ['notes', '制作手记'], ['contact', '联系反馈'], ['sponsor', '赞助与合作'],
+    ['changelog', '更新日志'], ['standards', '内容准则'], ['privacy', '隐私与数据']
+  ]]
 ];
 const sections = {
   story: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
-  'track-desk': 'track', 'track-event': 'track',
-  'ai-assistant': 'ai', workflows: 'ai', 'ai-desk': 'ai',
-  region: 'region',
-  'ai-ranking': 'ai', poll: 'weekly', discuss: 'weekly', labs: 'store', join: 'contact'
+  'track-desk': 'track', 'track-event': 'track', 'field-notes': 'ai',
+  'ai-assistant': 'ai', workflows: 'ai', 'ai-desk': 'ai', 'ai-ranking': 'ai',
+  poll: 'weekly', discuss: 'weekly', labs: 'store', join: 'contact'
 };
 
-let header, menu, bar, burger, drawer, topButton, compact;
-let toolButton, toolList;
+let header, menu, burger, drawer, topButton, compact;
+let toolButton, toolList, backLink;
 let home = true;
 
 function setTools(open, restoreFocus = false) {
   if (!toolList) return;
   toolList.hidden = !open;
+  header.classList.toggle('tools-open', open);
   toolButton.setAttribute('aria-expanded', String(open));
+  if (open) toolList.scrollTop = 0;
   if (restoreFocus) toolButton.focus({ preventScroll: true });
-}
-
-function shortcutLinks() {
-  return shortcuts.map(([id, text]) =>
-    `<a href="#/${id}" data-extra="#/${id}">${text}</a>`
-  ).join('');
 }
 
 function links(items) {
@@ -45,22 +52,28 @@ function links(items) {
   ).join('');
 }
 
-function positionBar() {
-  const current = menu.querySelector('a.on');
-  bar.hidden = compact.matches || !current;
-  if (bar.hidden) return;
-  const bounds = current.getBoundingClientRect();
-  bar.style.left = `${bounds.left - menu.getBoundingClientRect().left}px`;
-  bar.style.width = `${bounds.width}px`;
+function directory(status) {
+  return `<div class="nav-directory">${groups.map(([label, items]) =>
+    `<div class="nav-group"><h2>${label}</h2>${links(items)}</div>`
+  ).join('')}</div>${status}`;
 }
 
 function markCurrent(container, id) {
-  for (const link of container.querySelectorAll('a[data-r], a[data-extra]')) {
-    const match = (link.dataset.r || link.dataset.extra) === `#/${id}`;
+  for (const link of container.querySelectorAll('a[data-r]')) {
+    const match = link.dataset.r === `#/${id}`;
     link.classList.toggle('on', match);
     if (match) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+}
+
+// Direct deep links have no previous in-site entry. The router uses this
+// destination only in that case; the browser owns actual back/forward travel.
+function fallback(page, child, section) {
+  if (page === 'track' && child === 'event') return 'track-desk';
+  if (child && ['store', 'track-desk', 'ai-desk', 'notes', 'region', 'ai'].includes(page)) return page;
+  if (page === 'workflows' && location.hash.includes('?')) return 'workflows';
+  return page === section ? 'home' : section;
 }
 
 function onScroll() {
@@ -70,15 +83,17 @@ function onScroll() {
 
 export function updateNav(target = '#/home') {
   if (!header) return;
-  const page = (target || '#/home').replace(/^#\/?/, '').split(/[/?]/, 1)[0];
+  const [page, child] = (target || '#/home').replace(/^#\/?/, '').split(/[/?]/, 2);
   const section = Object.hasOwn(sections, page) ? sections[page] : page;
   home = section === 'home';
-  markCurrent(menu, section === 'field-notes' ? 'ai' : section);
-  const detail = shortcuts.some(([id]) => page === id);
-  markCurrent(drawer, detail ? page : section);
-  markCurrent(toolList, page);
+  backLink.hidden = home;
+  backLink.href = '#/' + fallback(page, child, section);
+  const current = page === 'track' && child === 'event' ? 'track-desk'
+    : groups.some(([, items]) => items.some(([id]) => id === page)) ? page : section;
+  markCurrent(menu, section);
+  markCurrent(drawer, current);
+  markCurrent(toolList, current);
   setTools(false);
-  positionBar();
   onScroll();
 }
 
@@ -91,7 +106,6 @@ export function setDrawer(open) {
   header.classList.toggle('drawer-open', show);
   burger.setAttribute('aria-expanded', String(show));
   burger.setAttribute('aria-label', show ? '关闭菜单' : '打开菜单');
-  burger.textContent = show ? '✕' : '☰';
   syncLayers();
   if (show) {
     drawer.scrollTop = 0;
@@ -152,30 +166,27 @@ export function initNav() {
   const status = `<span class="nav-status" role="status"><span class="dot" aria-hidden="true"></span><span class="status-text">检查服务</span><span class="sr-only"></span></span>`;
   header = document.createElement('header');
   header.id = 'gnav';
-  const space = '<a href="#/space" data-extra="#/space">我的空间</a>';
   const keyboard = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   header.innerHTML = `
-    <a class="brand" href="#/home">
+    <a class="brand" href="#/home" aria-label="HLGDW 首页">
       <img src="/assets/hlgdw-logo-transparent.png" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
-      <small>个人工作室</small>
     </a>
-    <nav aria-label="主导航">${links(primary)}${space}<span id="gbar" aria-hidden="true" hidden></span></nav>
+    <a class="nav-back" data-route-back href="#/home" hidden><span aria-hidden="true"></span>返回</a>
+    <nav aria-label="主导航">${links(primary)}</nav>
     <div class="right">
       <div class="nav-tools">
-        <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">工具</button>
-        <div id="gToolList" hidden>${shortcutLinks()}</div>
+        <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">全部栏目</button>
+        <div id="gToolList" role="navigation" aria-label="全部栏目" hidden>${directory(status)}</div>
       </div>
-      <button class="kbd" id="gK" type="button" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette">${keyboard}</button>
-      ${status}
+      <button class="nav-search" id="gK" type="button" title="搜索与命令 (${keyboard})" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette"></button>
     </div>
-    <button id="burger" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false">☰</button>
-    <button id="msearch" type="button" aria-label="搜索" aria-haspopup="dialog" aria-controls="palette"></button>`;
+    <button id="msearch" class="nav-search" type="button" aria-label="搜索" aria-haspopup="dialog" aria-controls="palette"></button>
+    <button id="burger" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false"></button>`;
   drawer = document.createElement('nav');
   drawer.id = 'drawer';
   drawer.setAttribute('aria-label', '移动导航');
-  drawer.innerHTML = `<div class="drawer-main">${links(mobileLinks.slice(0, primary.length))}${space}</div>
-    <div class="drawer-group"><h2>常用工具</h2>${shortcutLinks()}</div>
-    <div class="drawer-group"><h2>更多</h2>${links(mobileLinks.slice(primary.length))}</div>${status}`;
+  drawer.innerHTML = directory(status);
+  backLink = header.querySelector('[data-route-back]');
   toolButton = header.querySelector('#gTools');
   toolList = header.querySelector('#gToolList');
   toolButton.addEventListener('click', () => setTools(toolList.hidden));
@@ -198,7 +209,6 @@ export function initNav() {
   document.addEventListener('pointerdown', dismiss);
   document.addEventListener('focusin', dismiss);
   menu = header.querySelector('nav');
-  bar = menu.querySelector('#gbar');
   burger = header.querySelector('#burger');
   topButton = document.createElement('button');
   topButton.id = 'topBtn';
@@ -236,9 +246,7 @@ export function initNav() {
   compact.addEventListener('change', () => {
     setDrawer(false);
     setTools(false);
-    positionBar();
   });
-  new ResizeObserver(positionBar).observe(menu);
   addEventListener('scroll', onScroll, { passive: true });
   updateNav(location.hash || '#/home');
   bindStatus();
