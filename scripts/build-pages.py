@@ -20,6 +20,7 @@ PUBLIC = re.compile(
     r"(?:(?:assets/)?[A-Za-z0-9][\w.-]*\.(?:jpg|jpeg|png|svg|webp|ico)"
     r"|assets/anton-latin\.woff2|offline\.js|share/[a-z0-9][a-z0-9-]*\.html"
     r"|downloads/[a-z][a-z0-9-]*\.(?:zip|pdf|xlsx|docx|pptx|ics)"
+    r"|downloads/hlgdw-black-8k\.png"
     r"|data/[A-Za-z0-9][\w.-]*\.json|model-notes\.json"
     r"|js/(?:pages/)?[A-Za-z0-9][\w.-]*\.js|css/[A-Za-z0-9][\w.-]*\.css"
     r"|[A-Za-z0-9][\w.-]*\.(?:html|txt|xml|xsl|css))"

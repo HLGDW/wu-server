@@ -5,6 +5,7 @@
 Uses only the Python standard library. No archive members are extracted.
 """
 import argparse
+from binascii import crc32
 from hashlib import sha256
 from http.client import HTTPConnection
 from io import BytesIO
@@ -12,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import runpy
+import struct
 import sys
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
@@ -27,7 +29,7 @@ DOWNLOADS = {
     "training": "training.xlsx", "scores": "scores.xlsx", "lab-notes": "lab-notes.docx",
     "wallpaper-2": "wallpaper-2.zip",
     "rules-card": "rules-card.pdf", "training-pro": "training-pro.xlsx",
-    "wallpaper-3": "wallpaper-3.zip",
+    "wallpaper-3": "wallpaper-3.zip", "mark-8k": "hlgdw-black-8k.png",
 }
 MERCH = ("tee", "badge", "cap", "towel", "mat", "bottle",
          "pcb-ruler", "bib-pocket", "brass-bookmark")
@@ -36,7 +38,7 @@ OFFICE = "application/vnd.openxmlformats-officedocument."
 MIME = {
     ".zip": "application/zip", ".pdf": "application/pdf", ".ics": "text/calendar",
     ".pptx": OFFICE + "presentationml.presentation", ".xlsx": OFFICE + "spreadsheetml.sheet",
-    ".docx": OFFICE + "wordprocessingml.document", ".webp": "image/webp",
+    ".docx": OFFICE + "wordprocessingml.document", ".webp": "image/webp", ".png": "image/png",
 }
 
 
@@ -96,10 +98,33 @@ def check_archive(data, ext):
         return {key: n for key, n in counts.items() if n}
 
 
+def check_wallpaper(data):
+    require(len(data) == 1078831 and data.startswith(b"\x89PNG\r\n\x1a\n"), "wrong 8K PNG size or signature")
+    require(data[8:16] == b"\0\0\0\rIHDR", "missing PNG header")
+    width, height = struct.unpack_from(">II", data, 16)
+    require((width, height) == (7680, 4800), "wrong 8K wallpaper dimensions")
+    offset, payload = 8, 0
+    while offset < len(data):
+        require(offset + 12 <= len(data), "incomplete PNG chunk")
+        size, tag = struct.unpack_from(">I4s", data, offset)
+        end = offset + size + 8
+        require(end + 4 <= len(data), "truncated PNG chunk")
+        require(crc32(data[offset + 4:end]) == int.from_bytes(data[end:end + 4], "big"), "PNG CRC mismatch")
+        offset = end + 4
+        if tag == b"IDAT":
+            payload += size
+        if tag == b"IEND":
+            require(size == 0 and payload and offset == len(data), "invalid PNG payload or trailer")
+            return {"width": width, "height": height}
+    raise ValueError("missing PNG trailer")
+
+
 def validate(data, ext):
     require(0 < len(data) < 25 * 1024 * 1024, "invalid asset size")
     if ext == ".pdf":
         require(data.startswith(b"%PDF-") and b"%%EOF" in data[-1024:], "invalid PDF boundaries")
+    elif ext == ".png":
+        return check_wallpaper(data)
     elif ext == ".webp":
         require(data.startswith(b"RIFF") and data[8:12] == b"WEBP"
                 and int.from_bytes(data[4:8], "little") + 8 == len(data), "incomplete WebP")
@@ -128,7 +153,7 @@ def check_all():
     paths.extend(f"assets/product-{key}.webp" for key in PRODUCTS)
     paths.extend(f"assets/detail-{key}.webp" for key in MERCH)
     paths.extend(f"assets/preview-{key}-{index}.webp"
-                 for key in DOWNLOADS if key != "calendar" for index in (1, 2))
+                 for key in DOWNLOADS if key not in ("calendar", "mark-8k") for index in (1, 2))
     paths.extend(["assets/bib-track.webp", "assets/bib-night.webp"])
     manifest = runpy.run_path(str(ROOT / "scripts/build-pages.py"))["manifest"](ROOT)
     results = []

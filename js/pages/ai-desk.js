@@ -1,3 +1,4 @@
+import { freshness } from '../decision.js';
 import { aiSections, aiVisit } from './ai.js';
 import { AI_BUNDLES, AI_DESK_UPDATED, AI_MODELS, AI_NEWS } from '../ai-desk.js';
 import { WORKFLOWS } from '../flows.js';
@@ -70,7 +71,7 @@ function newsCard(item) {
   const href = '#/ai-desk/' + encodeURIComponent(String(item.id));
   return `<article class="aid-card">
     <p class="aid-meta">
-      <time datetime="${esc(item.date || '')}">${esc(item.date || '日期未标注')}</time>
+      <time datetime="${esc(item.date || '')}">${esc(item.date || '日期未标注')} <span>${freshness(item.date)}</span></time>
       <span class="aid-cat" data-cat="${esc(category)}">${esc(category)}</span>
       <span class="aid-src">${esc(item.sourceName || '来源未标注')}</span>
     </p>
@@ -141,7 +142,7 @@ function bundleCard(bundle) {
       <ul class="aid-notes">${notes.map(note => `<li>${esc(note)}</li>`).join('')}</ul>
     </div>` : ''}
     <div class="aid-bundle-foot">
-      <a class="aid-assist" href="#/ai-assistant?task=${esc(encodeURIComponent(task))}">用选择助手继续筛选 <span aria-hidden="true">→</span></a>
+      <a class="aid-assist" href="#/ai-assistant?task=${esc(encodeURIComponent(task))}">到决策台实测 <span aria-hidden="true">→</span></a>
     </div>
   </article>`;
 }
@@ -153,7 +154,7 @@ function renderHome(view, signal) {
     ${aiSections('ai-desk')}
     <header class="ai-title">
       <h1>AI 动态</h1>
-      <p><time datetime="${esc(updated)}">${esc(updated)}</time> 更新</p>
+      <p id="aid-freshness">资料更新 · <time datetime="${esc(updated)}">${esc(updated)}</time>（${freshness(updated)}）</p>
     </header>
     <nav class="aid-jumps" aria-label="本页索引">
       <button type="button" data-jump="aid-news">动态 <span>${news.length}</span></button>
@@ -198,7 +199,7 @@ function renderHome(view, signal) {
       </div>
       ${bundles.length
         ? `<div class="aid-bundles">${bundles.map(bundleCard).join('')}</div>`
-        : '<div class="aid-empty"><p>需求组合整理中。</p><p class="aid-fine">可以先到模型选择助手按任务、预算与速度筛选。</p></div>'}
+        : '<div class="aid-empty"><p>需求组合整理中。</p><p class="aid-fine">可以先到AI 决策台按任务、预算与速度筛选。</p></div>'}
     </section>
 
     <aside class="aid-foot">
@@ -287,7 +288,7 @@ function renderModel(view, model) {
             <div><dt>模态</dt><dd>${esc(listText(model.modalities))}</dd></div>
             <div><dt>适合任务</dt><dd>${esc(listText(model.bestFor))}</dd></div>
             <div><dt>发布时间</dt><dd>${model.publishedAt ? `<time datetime="${esc(model.publishedAt)}">${esc(model.publishedAt)}</time>` : '未标注'}</dd></div>
-            <div><dt>核实日期</dt><dd>${verified ? `<time datetime="${esc(verified)}">${esc(verified)}</time>` : '未标注'}</dd></div>
+            <div><dt>核实日期</dt><dd>${verified ? `<time datetime="${esc(verified)}">${esc(verified)}</time>（${freshness(verified)}）` : '未标注'}</dd></div>
           </dl>
         </section>
         <aside class="aid-source-card" aria-labelledby="aid-source-title">
@@ -359,7 +360,7 @@ function renderNews(view, item) {
           <h2 id="aid-source-title">来源与核实</h2>
           <dl class="aid-source-facts">
             <div><dt>来源</dt><dd>${esc(item.sourceName || '未标注')}</dd></div>
-            <div><dt>核实日期</dt><dd>${verified ? `<time datetime="${esc(verified)}">${esc(verified)}</time>` : '未标注'}</dd></div>
+            <div><dt>核实日期</dt><dd>${verified ? `<time datetime="${esc(verified)}">${esc(verified)}</time>（${freshness(verified)}）` : '未标注'}</dd></div>
           </dl>
           ${url
             ? `<p><a class="aid-ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">阅读原文 ${esc(host)} <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a></p>`

@@ -11,6 +11,7 @@ function tabs(labs) {
         ? `<h1><a href="${url}" aria-current="page">${title}</a></h1>`
         : `<a href="${url}">${title}</a>`
     ).join('')}
+    ${labs ? '' : '<span class="store-imprint" lang="en">STUDIO RELEASES</span>'}
   </nav>`;
 }
 
@@ -24,14 +25,19 @@ function saveButton(item) {
     data-title="${esc(item.name)}">收藏</button>`;
 }
 
-function entry(item, index) {
+function entry(item, index, grouped = false) {
   const meta = item.download ? [item.format, fileSize(item.bytes)] : [item.format, item.price];
+  const heading = grouped ? 'h3' : 'h2';
   return `<article class="store-entry">
     <a class="store-more" href="${esc(item.href)}">
       ${shot(item, index < 3)}
-      <h2>${esc(item.short)}</h2>
-      <p class="store-meta">${meta.map(esc).join(' · ')}</p>
+      <${heading} class="store-name">${esc(item.short)}</${heading}>
+      <p class="store-scenario">${esc(item.scenario)}</p>
     </a>
+    <div class="store-media-bar">
+      <span class="store-meta">${meta.map(esc).join(' · ')}</span>
+      <button type="button" data-preview="${esc(item.id)}" aria-label="预览${esc(item.short)}">预览</button>
+    </div>
     <div class="store-quick">
       ${item.download ? `<a download href="${esc(item.download)}" aria-label="免费下载${esc(item.short)}">下载</a>` :
         item.route ? `<a href="${esc(item.route)}" aria-label="在线使用${esc(item.short)}">使用</a>` : ''}
@@ -42,6 +48,31 @@ function entry(item, index) {
   </article>`;
 }
 
+// 让赛场作品紧接壁纸主推位，同一张图不会在首屏出现两次。
+function seriesNames(items) {
+  const names = [...new Set(items.map(item => item.series))];
+  const lead = items.find(item => item.id === 'training')?.series;
+  return lead ? [lead, ...names.filter(name => name !== lead)] : names;
+}
+
+// 默认分辑浏览。检索和手动排序保留全目录的相关性与顺序。
+function shelf(items, grouped) {
+  const series = seriesNames(items);
+  if (!grouped || series.length === 1) {
+    return `<div class="store-grid">${items.map((item, i) => entry(item, i)).join('')}</div>`;
+  }
+  let index = 0;
+  return series.map(name => {
+    const batch = items.filter(item => item.series === name);
+    return `<section class="store-series">
+      <h2>${esc(name)} <span>${batch.length} 件</span></h2>
+      <div class="store-grid${batch.length === 4 ? ' store-quartet' : ''}">
+        ${batch.map(item => entry(item, index++, true)).join('')}
+      </div>
+    </section>`;
+  }).join('');
+}
+
 const groups = {
   all: ['全部', () => true],
   digital: ['数字资源', item => item.mode !== 'interest'],
@@ -49,7 +80,7 @@ const groups = {
   free: ['免费下载', item => item.mode === 'download'],
 };
 
-const suggestions = ['训练记录表', 'XLSX', '壁纸', '周边', 'AI 评分表'];
+const suggestions = ['训练记录表', '8K', '壁纸', '周边', 'AI 评分表'];
 
 function aliasList(item) {
   if (Array.isArray(item.aliases)) return item.aliases.filter(value => typeof value === 'string');
@@ -59,7 +90,7 @@ function aliasList(item) {
 function searchFields(item) {
   return [
     item.title, item.name, item.short, item.desc, item.story, item.spec,
-    item.cat, item.format, item.price, item.file, ...aliasList(item),
+    item.cat, item.format, item.price, item.file, item.series, item.scenario, ...aliasList(item),
   ];
 }
 
@@ -78,18 +109,23 @@ function searchRank(item, query) {
 }
 
 function catalogue(items) {
-  const feature = items.find(item => item.id === 'training-pro');
+  const feature = items.find(item => item.id === 'mark-8k');
+  const series = seriesNames(items);
   return `${tabs(false)}
-    ${feature ? `<section class="store-feature" aria-label="本期推荐">
-      <img class="store-cover" src="/track-start.jpg" width="1600" height="937" fetchpriority="high" alt="">
-      <img class="store-mark" src="/assets/hlgdw-logo.svg" width="1521" height="534" alt="HLGDW">
-      <h2>训练记录表 2.0</h2>
-      <p>自动汇总周跑量，追踪四项短跑 PB。</p>
+    ${feature ? `<section class="store-feature" aria-label="本期发行">
+      <img class="store-cover" src="${esc(feature.image)}" width="1200" height="750" fetchpriority="high" alt="黑底五色丝带标志">
+      <p class="store-edition">五色丝带 · 桌面壁纸</p>
+      <h2>黑曜 <span>8K</span></h2>
+      <p>${esc(feature.spec)}</p>
       <div>
         ${primaryAction(feature)}
         <a href="${esc(feature.href)}" class="store-read">查看详情</a>
       </div>
     </section>` : ''}
+    <nav class="store-online" aria-label="在线体验">
+      <span>在线体验</span>
+      <a href="#/training">训练日</a><a href="#/pace">节奏卡</a><a href="#/ai-assistant">AI 决策台</a>
+    </nav>
     <section aria-label="好物目录" class="store-catalogue">
       <div class="store-tools">
         <div class="store-groups" role="group" aria-label="好物分类">
@@ -100,6 +136,10 @@ function catalogue(items) {
         <div class="store-total">
           <span role="status"></span><button type="button" hidden data-reset>重置</button>
         </div>
+        <select id="storeScene" aria-label="适用场景">
+          <option value="">全部场景</option>
+          ${series.map(name => `<option value="${esc(name)}">${esc(name)}</option>`).join('')}
+        </select>
         <select id="storeMode" aria-label="获取方式">
           <option value="">获取方式</option><option value="download">直接下载</option>
           <option value="online">在线使用</option><option value="interest">登记意向</option>
@@ -123,6 +163,7 @@ function bindCatalogue(page, items, signal) {
   const result = find('.store-shelf');
   const search = find('#storeSearch');
   const mode = find('#storeMode');
+  const scene = find('#storeScene');
   const sort = find('#storeSort');
   const tray = find('.store-tray');
   const tools = find('.store-tools');
@@ -131,6 +172,7 @@ function bindCatalogue(page, items, signal) {
   const ids = Array.isArray(state?.ids) ? state.ids : [];
   const chosen = new Set(ids.filter(id => items.some(item => item.id === id)).slice(0, 3));
   if (typeof state?.search === 'string') search.value = state.search.slice(0, 64);
+  if (state?.scene && items.some(item => item.series === state.scene)) scene.value = state.scene;
   if (state?.mode) mode.value = state.mode;
   if (state?.sort) sort.value = state.sort;
   if (mode.selectedIndex < 0) mode.selectedIndex = 0;
@@ -141,7 +183,7 @@ function bindCatalogue(page, items, signal) {
     clearTimeout(timer);
     if (signal.aborted || history.state?.hlgdwVisit !== visit) return;
     history.replaceState({ ...history.state, store: {
-      group, search: search.value, mode: mode.value, sort: sort.value, ids: [...chosen],
+      group, search: search.value, scene: scene.value, mode: mode.value, sort: sort.value, ids: [...chosen],
       comparing: !!find('.store-dialog[open] .store-matrix'),
     } }, '');
   }
@@ -170,7 +212,8 @@ function bindCatalogue(page, items, signal) {
     const query = search.value;
     const needle = query.trim();
     const matches = items.filter(item =>
-      groups[group][1](item) && (!mode.value || item.mode === mode.value) &&
+      groups[group][1](item) && (!scene.value || item.series === scene.value) &&
+      (!mode.value || item.mode === mode.value) &&
       matchesSearch(query, searchFields(item)));
     if (sort.value === 'name') matches.sort((a, b) => a.short.localeCompare(b.short, 'zh-CN', { numeric: true }));
     if (sort.value === 'mode') {
@@ -182,8 +225,8 @@ function bindCatalogue(page, items, signal) {
       button.setAttribute('aria-pressed', String(group === button.dataset.group));
     }
     find('.store-total span').textContent = ordered.length + ' 件';
-    find('[data-reset]').hidden = !needle && !mode.value && sort.value === 'new' && group === 'all';
-    result.innerHTML = ordered.length ? ordered.map(entry).join('') : `<div class="store-empty">
+    find('[data-reset]').hidden = !needle && !scene.value && !mode.value && sort.value === 'new' && group === 'all';
+    result.innerHTML = ordered.length ? shelf(ordered, !needle && sort.value === 'new') : `<div class="store-empty">
       <h2>没有匹配的好物</h2>
       <p>换个关键词，或试试以下搜索建议。</p>
       <div class="store-suggest" role="group" aria-label="搜索建议">
@@ -216,8 +259,18 @@ function bindCatalogue(page, items, signal) {
     search.blur();
     scrollToTools();
   }, { signal });
-  for (const control of [mode, sort]) control.addEventListener('change', () => {
-    if (mode.value && !items.some(item => groups[group][1](item) && item.mode === mode.value)) group = 'all';
+  for (const control of [scene, mode, sort]) control.addEventListener('change', () => {
+    // 新选择优先。清除互斥的旧条件，让“周边 → 直接下载”等切换始终可用。
+    if (control === scene && scene.value) {
+      const series = items.filter(item => item.series === scene.value);
+      if (!series.some(groups[group][1])) group = 'all';
+      if (mode.value && !series.some(item => item.mode === mode.value)) mode.value = '';
+    }
+    if (control === mode && mode.value) {
+      const method = items.filter(item => item.mode === mode.value);
+      if (!method.some(groups[group][1])) group = 'all';
+      if (scene.value && !method.some(item => item.series === scene.value)) scene.value = '';
+    }
     refresh();
     remember();
   }, { signal });
@@ -229,21 +282,25 @@ function bindCatalogue(page, items, signal) {
       return remember();
     } else if (el.dataset.group) {
       group = el.dataset.group;
-      mode.value = '';
+      mode.value = scene.value = '';
       refresh();
     } else if (el.hasAttribute('data-reset')) {
       group = 'all';
-      search.value = mode.value = '';
+      search.value = mode.value = scene.value = '';
       sort.value = 'new';
       refresh();
       search.focus({ preventScroll: true });
     } else if (el.dataset.suggest) {
       group = 'all';
-      mode.value = '';
+      mode.value = scene.value = '';
       search.value = el.dataset.suggest.slice(0, 64);
       refresh();
       scrollToTools();
       search.focus({ preventScroll: true });
+    } else if (el.dataset.preview) {
+      const item = items.find(item => item.id === el.dataset.preview);
+      if (item) preview(page, item, signal);
+      return;
     } else if (el.dataset.compare) {
       const id = el.dataset.compare;
       if (chosen.has(id)) chosen.delete(id);
@@ -290,7 +347,7 @@ function overlay(page, title, html, signal, step) {
 }
 
 function compare(page, items, signal) {
-  const rows = [['用途', 'desc'], ['规格', 'spec'], ['形式', 'format'], ['获取', 'price']];
+  const rows = [['场景', 'scenario'], ['用途', 'desc'], ['规格', 'spec'], ['形式', 'format'], ['获取', 'price']];
   return overlay(page, '好物对比', `
     <div class="store-matrix">
       <table>
@@ -310,7 +367,9 @@ const isTemplate = item => ['slides', 'posters'].includes(item.id);
 
 function media(item) {
   const merch = item.mode === 'interest';
-  const slides = [[item.image, isTemplate(item) ? item.preview[0] : merch ? '概念效果图' : '封面效果图']];
+  const cover = item.id === 'mark-8k' ? '桌面预览 · 1200 × 750' :
+    isTemplate(item) ? item.preview[0] : merch ? '概念效果图' : '封面效果图';
+  const slides = [[item.image, cover]];
   if (merch) {
     slides.push([item.detailImage || '/assets/detail-' + item.id + '.webp', '设计细节 · 概念图']);
   }
@@ -356,37 +415,41 @@ function bindGallery(page, item, signal) {
   }
   if (saved?.id === item.id && Number.isInteger(saved.slide) && slides[saved.slide]) select(saved.slide);
   buttons.forEach((button, i) => button.addEventListener('click', () => select(i), { signal }));
-  zoom.addEventListener('click', () => {
-    const many = slides.length > 1;
-    const box = overlay(page, item.short, `
-      <div class="store-canvas"><button type="button" aria-label="切换原尺寸" aria-pressed="false"><img alt="" src="${esc(slides[active][0])}"></button></div>
-      <div class="store-controls">
-        ${many ? '<button type="button" data-step="-1">上一张</button>' : ''}
-        <span aria-live="polite"></span>
-        ${many ? '<button type="button" data-step="1">下一张</button>' : ''}
-      </div>`, signal, step);
-    const canvas = box.querySelector('.store-canvas');
-    const toggle = canvas.querySelector('button');
-    const image = canvas.querySelector('img');
-    function magnify(on) {
-      toggle.setAttribute('aria-pressed', String(on));
-      canvas.scrollTo(0, 0);
-    }
-    function step(delta) {
-      select(active + delta);
-      image.removeAttribute('data-fallback');
-      image.src = slides[active][0];
-      image.alt = item.short + ' · ' + slides[active][1];
-      box.querySelector('.store-controls span').textContent = slides[active][1] + (many ? '  ' + (active + 1) + ' / ' + slides.length : '');
-      magnify(false);
-    }
-    toggle.addEventListener('click', () => magnify(toggle.getAttribute('aria-pressed') !== 'true'));
-    for (const button of box.querySelectorAll('[data-step]')) {
-      button.addEventListener('click', () => step(Number(button.dataset.step)));
-    }
-    step(0);
-  }, { signal });
+  zoom.addEventListener('click', () => preview(page, item, signal, active, select), { signal });
   return () => active;
+}
+
+function preview(page, item, signal, active = 0, onSelect) {
+  const slides = media(item);
+  const many = slides.length > 1;
+  const box = overlay(page, item.short, `
+    <div class="store-canvas"><button type="button" aria-label="切换原尺寸" aria-pressed="false"><img alt="" src="${esc(slides[active][0])}"></button></div>
+    <div class="store-controls">
+      ${many ? '<button type="button" data-step="-1">上一张</button>' : ''}
+      <span aria-live="polite"></span>
+      ${many ? '<button type="button" data-step="1">下一张</button>' : ''}
+    </div>`, signal, step);
+  const canvas = box.querySelector('.store-canvas');
+  const toggle = canvas.querySelector('button');
+  const image = canvas.querySelector('img');
+  function magnify(on) {
+    toggle.setAttribute('aria-pressed', String(on));
+    canvas.scrollTo(0, 0);
+  }
+  function step(delta) {
+    active = (active + delta + slides.length) % slides.length;
+    onSelect?.(active);
+    image.removeAttribute('data-fallback');
+    image.src = slides[active][0];
+    image.alt = item.short + ' · ' + slides[active][1];
+    box.querySelector('.store-controls span').textContent = slides[active][1] + (many ? '  ' + (active + 1) + ' / ' + slides.length : '');
+    magnify(false);
+  }
+  toggle.addEventListener('click', () => magnify(toggle.getAttribute('aria-pressed') !== 'true'));
+  for (const button of box.querySelectorAll('[data-step]')) {
+    button.addEventListener('click', () => step(Number(button.dataset.step)));
+  }
+  step(0);
 }
 
 function primaryAction(item) {
@@ -496,7 +559,7 @@ function stepRows(item) {
   if (item.format === 'ZIP') return [
     { title: '下载解压', text: `点击「免费下载」保存 ${file || '压缩包'}，解压到本地文件夹。` },
     { title: '选用文件', text: '按文件名或尺寸说明，挑选自己需要的那一份。' },
-    { title: '替换使用', text: '用作模板或素材时，按自己的内容调整；原文件可留作备份。' },
+    { title: '设置壁纸', text: '电脑使用横版，手机使用竖版。在系统设置里选作桌面或锁屏背景。' },
   ];
   if (item.format === 'PDF') return [
     { title: '下载', text: `点击「免费下载」保存 ${file || 'PDF 文件'}。` },
@@ -614,13 +677,15 @@ function sourceText(value) {
 
 function provenanceBlock(item) {
   const merch = item.mode === 'interest';
-  const updated = typeof item.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.updatedAt) ? item.updatedAt : '2026-12-30';
+  const updated = typeof item.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.updatedAt) ? item.updatedAt : '';
   const license = lineList(item.licenseNote ?? item.license);
   const source = sourceText(item.sources ?? item.source);
   return `<section class="store-section store-provenance" aria-label="来源与授权">
     <dl>
       <div><dt>来源</dt><dd>${source}</dd></div>
-      <div><dt>更新</dt><dd><time datetime="${esc(updated)}">${esc(updated)}</time></dd></div>
+      <div><dt>版本</dt><dd>${esc(item.version || (merch ? '概念稿' : '未单独标注版本号'))}</dd></div>
+      ${updated ? `<div><dt>更新日期</dt><dd><time datetime="${esc(updated)}">${esc(updated)}</time></dd></div>` : ''}
+      ${item.releaseNote ? `<div><dt>发行说明</dt><dd>${esc(item.releaseNote)}</dd></div>` : ''}
       <div><dt>授权</dt><dd>${license.length ? license.map(esc).join('<br>') : esc(merch ? merchUse : digitalUse)}</dd></div>
     </dl>
   </section>`;
@@ -636,8 +701,6 @@ function specs(item) {
       ['画面处理', '原稿为 1448 × 1086 和 1086 × 1448，裁切后等比放大。4K 为输出尺寸。']);
   }
   if (item.download) rows.push(['文件', item.format + (item.bytes ? ' · ' + fileSize(item.bytes) : '')]);
-  rows.push(['版本', item.version || (merch ? '概念稿' : 'v1.0')]);
-  if (item.download) rows.push(['本次更新', item.isNew ? '首版发布' : '开放完整文件直接下载，无需申请。']);
   if (merch) rows.push(['当前进度', item.progress || '尚未量产。外观为设计示意，材质、尺寸和价格待定。']);
   return rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('');
 }
@@ -654,11 +717,12 @@ function detail(item, items, contents) {
   const readLabel = Array.isArray(item.read) ? String(item.read[1] ?? '') : '';
   const externalRead = /^https?:\/\//i.test(readHref);
   return `<div class="store-back">
-      <a href="#/store" data-return-list>返回好物列表</a><span>${esc(item.cat || '')}</span>
+      <a href="#/store" data-return-list>返回好物列表</a><span>${esc(item.series || item.cat || '')}</span>
     </div>
     <article class="store-focus selected-product">
       ${gallery(item, media(item))}
       <div class="store-info">
+        <p class="store-eyebrow">${esc(item.scenario)}</p>
         <h1>${esc(item.name)}</h1>
         <p class="store-meta">${esc(item.format)}${item.bytes ? ' · ' + fileSize(item.bytes) : ''} · ${esc(item.price)}</p>
         <p class="store-blurb">${esc(item.desc || '')}</p>
@@ -677,7 +741,7 @@ function detail(item, items, contents) {
         ${merch ? '<p class="store-note">周边仅为概念设计。提交意向无需付款，也不会生成订单。</p>' : ''}
         <div class="store-guide">
           <details>
-            <summary>${merch ? '设计与适用场景' : '用途与适用人群'}</summary>
+            <summary>${merch ? '设计与适用场景' : '适用场景与限制'}</summary>
             <p class="store-story">${esc(item.story || item.desc || '')}</p>
             ${fitBlock(item)}
           </details>
@@ -697,7 +761,7 @@ function detail(item, items, contents) {
             </section>
           </details>
           <details>
-            <summary>来源与授权</summary>
+            <summary>版本、更新与授权</summary>
             ${provenanceBlock(item)}
           </details>
         </div>
@@ -786,8 +850,9 @@ function laboratory(items) {
       </div>
     </article>` : ''}
     <nav class="store-lab-links" aria-label="更多实验工具">
+      <a href="#/training">训练日</a><a href="#/pace">节奏卡</a>
       <a href="#/pb">个人 PB 档案</a><a href="#/tools">田径工具箱</a>
-      <a href="#/bib">纪念号码布</a><a href="#/ai-assistant">选模型</a>
+      <a href="#/bib">纪念号码布</a><a href="#/ai-assistant">AI 决策台</a>
     </nav>
     <p class="store-note">催更数字为初始值加上你的选择，仅保存在当前浏览器。再次点击即可取消。</p>
     ${items.filter(item => item !== track).map(item => `<article class="store-project">

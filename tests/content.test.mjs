@@ -15,7 +15,7 @@ import { TRUST_PAGES, NOTES } from '../js/trust-data.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OLD_IDS = ['handbook', 'wallpaper', 'tee', 'badge', 'slides', 'training', 'wallpaper-2', 'mat',
   'calendar', 'posters', 'scores', 'workflows', 'lab-notes', 'cap', 'towel', 'bottle'];
-const NEW_IDS = ['rules-card', 'training-pro', 'wallpaper-3', 'pcb-ruler', 'bib-pocket', 'brass-bookmark'];
+const NEW_IDS = ['rules-card', 'training-pro', 'wallpaper-3', 'pcb-ruler', 'bib-pocket', 'brass-bookmark', 'mark-8k'];
 
 test('日期与 URL 校验辅助函数', () => {
   assert.equal(isValidDate('2026-12-30'), true);
@@ -33,7 +33,7 @@ test('verify-content 全量校验通过', async () => {
   const report = await validateContent({ root: ROOT });
   assert.deepEqual(report.errors, []);
   assert.equal(report.ok, true);
-  assert.equal(report.stats.catalogue.total, 22);
+  assert.equal(report.stats.catalogue.total, 23);
   assert.equal(report.stats.track.rules, 8);
   assert.equal(report.stats.track.events, 6);
   assert.ok(report.stats.track.news >= 8);
@@ -43,14 +43,14 @@ test('verify-content 全量校验通过', async () => {
   assert.equal(report.stats.ai.bundles, 8);
 });
 
-test('好物目录 22 件：旧 16 保留、新增 6、bytes 与文件一致', async () => {
+test('好物目录 23 件，原有入口与 8K 壁纸的名称、大小和类型均匹配', async () => {
   const items = await getCatalogue();
-  assert.equal(items.length, 22);
+  assert.equal(items.length, 23);
   const ids = items.map(item => item.id);
-  assert.equal(new Set(ids).size, 22);
+  assert.equal(new Set(ids).size, 23);
   for (const id of [...OLD_IDS, ...NEW_IDS]) assert.ok(ids.includes(id), 'missing ' + id);
   assert.deepEqual(ids.filter(id => !OLD_IDS.includes(id)).sort(), [...NEW_IDS].sort());
-  assert.equal(items.filter(item => item.mode === 'download').length, 12);
+  assert.equal(items.filter(item => item.mode === 'download').length, 13);
   assert.equal(items.filter(item => item.mode === 'online').length, 1);
   assert.equal(items.filter(item => item.mode === 'interest').length, 9);
   const downloads = items.filter(item => item.mode === 'download');
@@ -63,6 +63,7 @@ test('好物目录 22 件：旧 16 保留、新增 6、bytes 与文件一致', a
   assert.deepEqual(Object.fromEntries(downloads.filter(item => NEW_IDS.includes(item.id))
     .map(item => [item.id, item.file])), {
     'rules-card': 'rules-card.pdf', 'training-pro': 'training-pro.xlsx', 'wallpaper-3': 'wallpaper-3.zip',
+    'mark-8k': 'hlgdw-black-8k.png',
   });
   for (const item of items) {
     for (const name of [`assets/product-${item.id}.webp`]) {
@@ -86,6 +87,15 @@ test('好物目录 22 件：旧 16 保留、新增 6、bytes 与文件一致', a
   for (const id of ['pcb-ruler', 'bib-pocket', 'brass-bookmark']) {
     assert.ok(existsSync(join(ROOT, `assets/detail-${id}.webp`)), id + ' detail');
   }
+  const mark = items.find(item => item.id === 'mark-8k');
+  assert.equal(mark.image, '/assets/product-mark-8k.webp');
+  assert.equal(mark.bytes, 1078831);
+  assert.equal(mark.format, 'PNG');
+  const png = readFileSync(join(ROOT, 'downloads', mark.file));
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal(png.subarray(12, 16).toString(), 'IHDR');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [7680, 4800]);
+  assert.equal(png.subarray(-8, -4).toString(), 'IEND');
   const training = items.find(item => item.id === 'training');
   assert.ok(training.aliases.includes('训练表'));
 });
@@ -164,13 +174,16 @@ test('地区、信任页与手记：首期仅合肥，隐私/准则与两篇手�
   }
 });
 
-test('分享页 30 个（含 6 个新品）且 sitemap 同步', () => {
+test('31 个分享页含 23 件好物，站点地图 33 条链接完整且唯一', () => {
   const shares = readdirSync(join(ROOT, 'share')).filter(name => name.endsWith('.html'));
-  assert.equal(shares.length, 30);
+  assert.equal(shares.length, 31);
   for (const id of [...OLD_IDS, ...NEW_IDS]) assert.ok(shares.includes(`store-${id}.html`), 'share ' + id);
   const sitemap = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8');
-  assert.equal((sitemap.match(/<loc>https:\/\/hlgdw\.pages\.dev\/share\//g) || []).length, 30);
-  for (const id of NEW_IDS) assert.ok(sitemap.includes(`/share/store-${id}`), 'sitemap ' + id);
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.equal(urls.length, 33);
+  const site = 'https://hlgdw.pages.dev/';
+  assert.deepEqual(urls.sort(), [site, site + 'rss',
+    ...shares.map(name => site + 'share/' + name.slice(0, -5))].sort());
   const workflowShare = readFileSync(join(ROOT, 'share/store-rules-card.html'), 'utf8');
   assert.match(workflowShare, /<title>.*HLGDW<\/title>/);
   assert.match(workflowShare, /data-entry="#\/store\/rules-card"/);

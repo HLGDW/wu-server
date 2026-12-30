@@ -13,6 +13,9 @@ import { initMotion, setMotionActive } from './motion.js';
 const routes = new Map([
   ['ai-assistant', () => import('./pages/ai-assistant.js')],
   ['tools', () => import('./pages/tools.js')],
+  ['training', () => import('./pages/training.js')],
+  ['pace', () => import('./pages/pace.js')],
+  ['credits', () => import('./pages/credits.js')],
   ['pb', () => import('./pages/pb.js')],
   ['bib', () => import('./pages/bib.js')],
   ['space', () => import('./pages/space.js')],
@@ -34,8 +37,8 @@ const routes = new Map([
   ['standards', () => import('./pages/trust.js')],
   ['notes', () => import('./pages/trust.js')]
 ]);
-const landing = new Map([['story','home'], ['join','contact'], ['discuss','weekly'], ['poll','weekly'], ['labs','store']]);
-const anchors = new Map([['story','.matrix'],['discuss','#discuss'],['poll','#pollBox']]);
+const landing = new Map([['reaction','home'], ['story','home'], ['join','contact'], ['discuss','weekly'], ['poll','weekly'], ['labs','store']]);
+const anchors = new Map([['reaction','#reaction'],['story','.matrix'],['discuss','#discuss'],['poll','#pollBox']]);
 // A public share page has its own social metadata. Normalise the address once
 // so subsequent history, relative links and hash routing stay at the site root.
 const entry = document.body.dataset.entry;
@@ -189,8 +192,15 @@ async function render() {
     }
   }
   const anchor = anchors.get(key);
+  if (key === 'reaction') document.title = '起跑反应测试 · HLGDW';
   if (point) restoreVisit(point);
-  else if (anchor) document.querySelector(anchor)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  else if (anchor) {
+    const destination = document.querySelector(anchor);
+    destination?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (key === 'reaction') {
+      destination?.querySelector('#reactionPad')?.focus({ preventScroll: true });
+    }
+  }
   root.dataset.ready = 'true';
 }
 
@@ -233,6 +243,7 @@ document.addEventListener('error', event => {
   const img = event.target;
   if (!(img instanceof HTMLImageElement) || img.id === 'qrImg' || img.dataset.fallback) return;
   img.dataset.fallback = 'true';
+  img.removeAttribute('srcset');
   img.src = '/og.jpg';
 }, true);
 render();

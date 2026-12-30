@@ -1,7 +1,10 @@
 import { getData } from './api.js';
 import { NEWS, ARTICLES, newsHref } from './content.js';
-import { copyText, navigateTo, storageGet, storageSet, syncLayers, toast } from './utils.js';
+import { copyText, navigateTo, publicLink, storageGet, storageSet, syncLayers, toast } from './utils.js';
 import { localKey, localList } from './library.js';
+import {
+  normalizeSearch as normalize, compactSearch as compact, searchTokens, indexSearch, rankSearch, searchHistory
+} from './search.js';
 
 const routes = [
   ['首页', 'home', '从首页查看工作室精选内容、每周发布和近期项目。'],
@@ -25,13 +28,17 @@ const routes = [
   ['地区·合肥', 'region', '查看合肥地区资料：场馆、赛事、体育局与田径协会来源。', '合肥 安徽 场馆 体育局 田径协会 地区'],
   ['田径资料台', 'track-desk', '查询田径规则、赛事资料与资讯，附来源与核实日期。', '田径知识 风速 规则 起跑 接力 全名 赛事 资讯'],
   ['AI 动态', 'ai-desk', '查看 AI 新闻、模型发布与任务组合，附原始来源。', 'AI 动态 新闻 模型 发布'],
+  ['来源与许可', 'credits', '查阅站内图片、字体和资料的出处与使用许可。', '版权 授权 许可 素材来源 署名 更正 来源许可与更正 credits'],
   ['隐私与数据说明', 'privacy', '了解本站收集哪些数据、如何使用与如何清除。', '隐私 数据 本机存储 清除'],
   ['内容准则与披露', 'standards', '查看内容准则、来源核实、纠错与 AI 使用披露。', '内容准则 披露 来源 核实 纠错'],
   ['制作手记', 'notes', '阅读本站制作过程的手记与复盘。', '制作手记 幕后 复盘'],
 ];
 
 const tools = [
-  ['Track Lab · 百米赛道实时模拟器', 'track-lab', '输入百米成绩，比较选手冲线时的身位差。', '百米模拟器 100米 跑步'],
+  ['训练日', 'training', '记录每次训练，查看周跑量和赛季成绩。', '训练日志 训练日记 训练打卡 训练记录 周跑量 training'],
+  ['节奏卡', 'pace', '选一张照片，配上成绩、训练记录和个人短句，导出横版或竖版卡片。', '配速卡 节奏卡片 训练卡 运动海报 pace'],
+  ['起跑反应测试', 'reaction', '在首页试试自己的起跑反应。', '起跑反应 反应测试 反应时间 反应速度 reaction'],
+  ['百米实验室', 'track-lab', '输入百米成绩，比较选手冲线时的身位差。', '百米模拟器 百米赛道实时模拟器 100米 TrackLab 跑步'],
   ['个人 PB 档案', 'pb', '保存短跑成绩、查看趋势，让两次成绩同场回放。', '百米 个人最好成绩 和自己比赛'],
   ['纪念号码布生成器', 'bib', '填写号码和昵称，制作自己的纪念号码布与手机壁纸。', '百米 参赛 跑步'],
   ['田径工具箱', 'tools', '换算速度、估算分段或设置训练倒计时。', '跑步计算器'],
@@ -41,12 +48,10 @@ const tools = [
   ['接力成绩估算', 'tools?tool=relay', '用各棒成绩估算接力总用时。'],
   ['训练倒计时', 'tools?tool=timer', '设置训练用时，打开计时器。', '计时器'],
   ['赛事倒计时', 'tools?tool=calendar', '查看离比赛日还有多久。', '赛历'],
-  ['AI 模型选择助手', 'ai-assistant', '根据任务、预算和能力需求选择模型。', '选模型 推荐大模型'],
+  ['AI 决策台', 'ai-assistant', '按任务、预算和能力偏好比较候选模型。', '决策台 模型决策台 AI模型决策台 决策卡 选模型 模型选择助手 AI模型选择助手 推荐大模型'],
   ['Agent 工作流库', 'workflows', '按场景挑选任务模板，复制到自己的 AI 工具。', 'Agent Hub 提示词 指令 模板'],
 ];
 
-const normalize = text => text.normalize('NFKC').toLowerCase().trim();
-const compact = text => normalize(text).replace(/[^\p{L}\p{N}]+/gu, '');
 const plain = value => typeof value === 'string' ? value.trim() : '';
 const textOf = (...values) => {
   for (const value of values) {
@@ -66,34 +71,37 @@ const withBody = (item, ...values) => {
   const body = htmlText(values);
   if (body) {
     item.body = body;
-    item.detail += compact(body);
+    item.detail += '\n' + compact(body);
   }
   return item;
 };
 
-function entry(group, title, target, summary, keywords = '', meta = '') {
+function entry(group, title, target, summary, keywords = '', meta = '', aliases = []) {
+  const terms = [group, keywords, meta, typeof target === 'string' ? target : ''];
   return {
     group, title, target, summary: plain(summary), meta: plain(meta),
-    name: compact(title),
-    terms: compact([title, group, keywords, meta, typeof target === 'string' ? target : ''].join(' ')),
-    detail: compact(plain(summary)),
+    ...indexSearch({ title, aliases, terms, summary: plain(summary) }),
   };
+}
+
+function destination(group, [title, path, summary, keywords = '']) {
+  return entry(group, title, '#/' + path, summary, '', '', [path, ...keywords.split(' ')]);
 }
 
 function articleEntry(article, target) {
   const item = entry('文章检索', article.title, target, article.intro, '', article.tag);
   item.body = article.body.join(' ').replace(/<[^>]*>/g, '');
-  item.detail += compact(item.body);
+  item.detail += '\n' + compact(item.body);
   return item;
 }
 
 const base = [
-  ...routes.map(([title, path, summary, keywords]) => entry('快速跳转', title, '#/' + path, summary, keywords)),
-  ...tools.map(([title, path, summary, keywords]) => entry('实用工具', title, '#/' + path, summary, keywords)),
+  ...routes.map(row => destination('快速跳转', row)),
+  ...tools.map(row => destination('实用工具', row)),
   ...NEWS.map((article, index) => articleEntry(article, newsHref(index))),
   ...Object.entries(ARTICLES).map(([key, article]) => articleEntry(article, '#/weekly/' + key)),
-  entry('快捷操作', '复制当前页面链接', () => copyText(location.href), '将当前页地址复制到剪贴板。', '分享'),
-  entry('快捷操作', '跳到最新一期每周发布', '#/weekly/w1', ARTICLES.w1.title),
+  entry('快捷操作', '复制当前页面链接', () => copyText(publicLink(location.hash || '#/home')), '将当前页地址复制到剪贴板。', '分享'),
+  entry('快捷操作', '阅读田径周报第一期', '#/weekly/w1', ARTICLES.w1.title),
   entry('快捷操作', '下载 2027 田径赛历', () => {
     const link = document.createElement('a');
     link.href = '/downloads/calendar.ics';
@@ -134,11 +142,13 @@ const sources = new Map([
   ['档案', async () => (await getData('field-notes')).notes.filter(note => plain(note?.name))
     .map(note => entry('踩坑档案', note.name, '#/field-notes?tool=' + encodeURIComponent(note.name),
       [note.verdictText, note.free].filter(Boolean).join(' '), note.forWho, note.category))],
-  ['好物', async () => (await (await import('./catalogue.js')).getCatalogue()).map(item =>
-    entry('灵感好物', item.name, item.href, item.desc, [item.short, item.id === 'training' ? '百米' : ''].join(' '),
-      [item.cat, item.format, item.price].join(' · ')))],
+  ['好物', async () => (await (await import('./catalogue.js')).getCatalogue()).map(item => ({
+    ...entry('灵感好物', item.name, item.href, item.desc, [item.short, item.spec, item.file, item.series, item.scenario].filter(Boolean).join(' '),
+      [item.cat, item.format, item.price].join(' · '), item.aliases),
+    image: item.image,
+  }))],
   ['工作流', async () => (await import('./flows.js')).WORKFLOWS.map(flow =>
-    entry('工作流', flow.title, '#/workflows?id=' + encodeURIComponent(flow.id), flow.desc, 'Agent 提示词', flow.cat))],
+    entry('工作流', flow.title, '#/workflows?id=' + encodeURIComponent(flow.id), flow.desc, 'Agent 提示词', flow.cat, flow.aliases))],
   ['赛事', async () => (await import('./pages/track.js')).CALENDAR_2027.map((meet, index) =>
     entry('赛事', meet.name, '#/track?event=' + index, meet.highlightNote, meet.englishName,
       [meet.startDate, meet.location].join(' · ')))],
@@ -157,7 +167,7 @@ const sources = new Map([
   ['田径规则', async () => (await import('./track-desk.js')).TRACK_RULES.map(rule => {
     const slug = textOf(rule.slug, rule.id);
     const title = textOf(rule.title, rule.name, rule.question);
-    const keywords = ['风速', '规则', '起跑', '接力', '全名', listOf(rule.tags), listOf(rule.keywords), listOf(rule.aliases), listOf(rule.terms), listOf(rule.keyPoints), listOf(rule.basis), textOf(rule.category), textOf(rule.summary), textOf(rule.desc)].filter(Boolean).join(' ');
+    const keywords = ['规则', listOf(rule.tags), listOf(rule.keywords), listOf(rule.aliases), listOf(rule.terms), listOf(rule.keyPoints), listOf(rule.basis), textOf(rule.category), textOf(rule.summary), textOf(rule.desc)].filter(Boolean).join(' ');
     const item = entry('田径知识', title, '#/track-desk/' + encodeURIComponent(slug),
       textOf(rule.summary, rule.desc, rule.intro, rule.excerpt), keywords,
       [textOf(rule.category), textOf(rule.sourceName), textOf(rule.verifiedAt, rule.updatedAt)].filter(Boolean).join(' · '));
@@ -217,8 +227,11 @@ const categories = {
   'AI 动态': 'AI 动态', '制作手记': '文章'
 };
 const historyKey = localKey('search');
-let palette, input, list, preview, status, trigger, filters, historyBar;
-let category = '全部', tokens = [], recent = new Set();
+const quick = ['training', 'pace', 'reaction', 'ai-assistant', 'track-lab', 'space']
+  .map(path => base.find(item => item.target === '#/' + path));
+const actions = base.filter(item => item.group === '快捷操作');
+let palette, input, list, preview, status, trigger, filters, historyBar, reset, retry;
+let category = '全部', tokens = [], recent = new Set(), refreshFrame;
 let matches = [], selected = 0, moved = false;
 
 function loadSources() {
@@ -229,59 +242,42 @@ function loadSources() {
       // 下次打开面板时重试未成功的来源。
     }).finally(() => {
       pending.delete(key);
-      if (palette.classList.contains('open')) renderResults(true);
+      if (refreshFrame || !palette.classList.contains('open')) return;
+      refreshFrame = requestAnimationFrame(() => {
+        refreshFrame = null;
+        if (palette.classList.contains('open')) renderResults(true);
+      });
     });
   }
 }
 
-// 容许一个漏字、错字、多字或相邻字母交换，限定在标题，避免正文产生大量噪声。
-function nearTitle(text, word) {
-  if (word.length < 3 || word.length > 32 || /^\d+$/.test(word)) return false;
-  for (let i = 0; i <= text.length - word.length + 1; i++) {
-    let j = 0;
-    while (j < word.length && text[i + j] === word[j]) j++;
-    const tail = word.slice(j + 1);
-    if (text.startsWith(tail, i + j + 1) || text.startsWith(tail, i + j) ||
-        text.startsWith(word.slice(j), i + j + 1) ||
-        (j + 1 < word.length && text[i + j] === word[j + 1] && text[i + j + 1] === word[j] &&
-          text.startsWith(word.slice(j + 2), i + j + 2))) return true;
-  }
-  return false;
-}
-
 function search(query) {
   const entries = base.concat(...Array.from(sources.keys(), key => loaded.get(key) || []))
-    .filter(item => category === '全部' || categories[item.group] === category);
+    .filter(item => category === '全部' || categories[item.group] === category ||
+      (category === '田径' && /^#\/(?:track(?:-desk|-lab)?|training|pace|reaction|pb|bib|tools)(?:[/?]|$)/.test(item.target)));
   recent = new Set();
-  tokens = [...new Set(query.split(/\s+/).map(compact).filter(Boolean))].sort((a, b) => b.length - a.length);
-  if (!query) {
-    if (category === '全部') {
-      for (const { href } of localList('recent')) {
-        const item = entries.find(row => row.target === href);
-        if (item) recent.add(item);
-        if (recent.size === 4) break;
-      }
+  tokens = searchTokens(query).sort((a, b) => b.length - a.length);
+  if (query) return rankSearch(entries, query, tokens);
+  if (category !== '全部') return entries;
+  // Keep common actions stable as optional indexes arrive. Show only known
+  // destinations in history and do not repeat the current page or a shortcut.
+  const shortcuts = quick.filter(item => item.target !== location.hash);
+  const shown = new Set([location.hash, ...shortcuts.map(item => item.target)]);
+  for (const { href } of localList('recent')) {
+    if (shown.has(href)) continue;
+    const item = entries.find(row => row.target === href);
+    if (item) {
+      recent.add(item);
+      shown.add(href);
     }
-    return [...recent, ...entries.filter(item => !recent.has(item))];
+    if (recent.size === 3) break;
   }
-  const full = compact(query);
-  if (!full) return [];
-  const buckets = [[], [], [], [], [], []];
-  for (const item of entries) {
-    if (item.name === full) buckets[0].push(item);
-    else if (item.name.startsWith(full)) buckets[1].push(item);
-    else if (tokens.every(word => item.name.includes(word))) buckets[2].push(item);
-    else if (tokens.every(word => item.terms.includes(word))) buckets[3].push(item);
-    else if (tokens.every(word => item.terms.includes(word) || item.detail.includes(word))) buckets[4].push(item);
-    else if (tokens.every(word => item.name.includes(word) || nearTitle(item.name, word))) buckets[5].push(item);
-  }
-  return buckets.flat();
+  return [...shortcuts, ...recent, ...actions.filter(item => !shown.has(item.target))];
 }
 
 function readHistory() {
   try {
-    const rows = JSON.parse(storageGet(historyKey, '[]'));
-    if (Array.isArray(rows)) return rows.filter(item => plain(item) && item.length <= 256).slice(0, 30);
+    return searchHistory(JSON.parse(storageGet(historyKey, '[]')));
   } catch { /* 损坏或不可访问的历史不阻止搜索。 */ }
   return [];
 }
@@ -307,13 +303,21 @@ function showHistory() {
     const button = element('button', '', query);
     button.type = 'button';
     button.dataset.query = query;
-    historyBar.append(button);
+    const remove = element('button', 'history-remove', '×');
+    remove.type = 'button';
+    remove.dataset.remove = query;
+    remove.setAttribute('aria-label', '移除搜索记录「' + query + '」');
+    historyBar.append(button, remove);
   }
 }
 
 function setFilter(name) {
   category = name;
-  for (const button of filters.children) button.setAttribute('aria-pressed', String(button.dataset.filter === name));
+  for (const button of filters.children) {
+    const current = button.dataset.filter === name;
+    button.tabIndex = current ? 0 : -1;
+    button.setAttribute('aria-pressed', String(current));
+  }
   if (name === '全部') filters.scrollLeft = 0;
 }
 
@@ -355,6 +359,7 @@ function highlighted(tag, text) {
 }
 
 function showPreview(item) {
+  const retainFocus = preview.contains(document.activeElement);
   preview.replaceChildren();
   if (!item) return;
   const label = element('span', 'palette-meta', item.meta || item.group);
@@ -370,8 +375,20 @@ function showPreview(item) {
   }
   const description = highlighted('p', summary);
   description.id = 'palette-description';
-  preview.append(label, title, description);
-  preview.scrollTop = 0;
+  if (item.image && /^\/assets\/product-[a-z0-9-]+\.webp$/.test(item.image)) {
+    const photo = element('img', 'palette-product');
+    photo.alt = '';
+    photo.src = item.image;
+    photo.addEventListener('error', () => { photo.hidden = true; }, { once: true });
+    preview.append(photo);
+  }
+  const action = element('button', 'palette-go', typeof item.target === 'function' ? item.title : '打开');
+  action.type = 'button';
+  action.setAttribute('aria-label', typeof item.target === 'function' ? item.title : '打开' + item.title);
+  action.addEventListener('click', () => run(selected));
+  preview.append(label, title, description, action);
+  if (retainFocus) action.focus({ preventScroll: true });
+  else preview.scrollTop = 0;
 }
 
 function select(index, scroll = true) {
@@ -395,8 +412,10 @@ function renderResults(refresh = false) {
   const query = normalize(input.value);
   matches = search(query);
   if (!refresh) showHistory();
+  reset.hidden = !input.value;
   selected = Math.max(0, matches.indexOf(previous));
   const fragment = document.createDocumentFragment();
+  const exact = compact(query);
   if (query === 'hlgdw') {
     const egg = element('div', 'egg', 'HLGDW · Horizon · Logic · Growth · Drive · World');
     egg.append(element('strong', '', '何 · 刘 · 郭 · 戴 · 吴 — 五个人，一起向前。'));
@@ -404,7 +423,7 @@ function renderResults(refresh = false) {
   }
   let lastGroup;
   matches.forEach((item, index) => {
-    const group = recent.has(item) ? '最近访问' : item.group;
+    const group = recent.has(item) ? '最近访问' : !query && category === '全部' && quick.includes(item) ? '常用入口' : item.group;
     if (!query && group !== lastGroup) {
       const heading = element('h5', '', group);
       heading.setAttribute('aria-hidden', 'true');
@@ -417,7 +436,9 @@ function renderResults(refresh = false) {
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', 'false');
     row.append(highlighted('b', item.title));
-    const context = query && category === '全部' ? [categories[item.group], item.meta].filter(Boolean).join(' · ') : item.meta;
+    const alias = query && tokens.some(word => !item.name.includes(word)) && item.aliases.includes(exact)
+      ? input.value.trim() : '';
+    const context = [query && category === '全部' && categories[item.group], alias, item.meta].filter(Boolean).join(' · ');
     if (context) row.append(highlighted('span', context));
     fragment.append(row);
   });
@@ -431,7 +452,8 @@ function renderResults(refresh = false) {
   else showPreview(null);
   const unavailable = [...sources.keys()].filter(key => !loaded.has(key) && !pending.has(key));
   const hint = pending.size ? ' · 读取中' : unavailable.length ? ' · ' + unavailable.join('、') + '暂不可用' : '';
-  status.textContent = matches.length + ' 项结果' + hint;
+  retry.hidden = pending.size > 0 || !unavailable.length;
+  status.textContent = matches.length + (query ? ' 项结果' : ' 个入口') + hint;
 }
 
 function run(index) {
@@ -439,7 +461,7 @@ function run(index) {
   if (!item) return;
   const query = input.value.trim();
   if (query) {
-    writeHistory([query, ...readHistory().filter(row => normalize(row) !== normalize(query))].slice(0, 30));
+    writeHistory(searchHistory([query, ...readHistory()]));
   }
   closePalette();
   if (typeof item.target === 'function') item.target();
@@ -481,7 +503,12 @@ export function closePalette() {
   input.setAttribute('aria-expanded', 'false');
   input.removeAttribute('aria-activedescendant');
   syncLayers();
-  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  if (trigger?.isConnected && trigger !== document.body && trigger.getClientRects().length) {
+    trigger.focus({ preventScroll: true });
+  } else {
+    const control = document.getElementById(matchMedia('(max-width: 1024px)').matches ? 'msearch' : 'gK');
+    control?.focus({ preventScroll: true });
+  }
   trigger = null;
 }
 
@@ -490,7 +517,7 @@ export function initPalette() {
   palette = document.getElementById('palette');
   input = document.getElementById('paletteInput');
   list = document.getElementById('paletteList');
-  input.placeholder = '搜索文章、模型、工具或好物';
+  input.placeholder = '搜工具、文章、模型或好物';
   input.maxLength = 256;
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-label', '站内搜索');
@@ -505,10 +532,24 @@ export function initPalette() {
   close.type = 'button';
   close.setAttribute('aria-label', '关闭搜索');
   input.before(bar);
-  bar.append(input, close);
+  reset = element('button', 'palette-reset', '×');
+  reset.type = 'button';
+  reset.setAttribute('aria-label', '清空关键词');
+  reset.addEventListener('click', () => {
+    input.value = '';
+    moved = false;
+    renderResults();
+    input.focus({ preventScroll: true });
+  });
+  const logo = element('img', 'palette-logo');
+  logo.src = '/assets/hlgdw-logo.svg';
+  logo.width = 1521;
+  logo.height = 534;
+  logo.alt = '';
+  bar.append(logo, input, reset, close);
   const controls = element('div', 'palette-controls');
   filters = element('div', 'palette-filters');
-  filters.setAttribute('role', 'group');
+  filters.setAttribute('role', 'toolbar');
   filters.setAttribute('aria-label', '按类型筛选');
   for (const name of ['全部', '工具', '文章', '好物', '工作流', '模型', '赛事', '档案', '栏目', '地区', '田径', 'AI 动态']) {
     const button = element('button', '', name);
@@ -519,6 +560,17 @@ export function initPalette() {
   historyBar = element('div', 'palette-history');
   controls.append(filters, historyBar);
   bar.after(controls);
+  filters.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const buttons = [...filters.children];
+    const index = buttons.indexOf(event.target);
+    const next = { Home: 0, End: -1, ArrowLeft: index - 1, ArrowRight: (index + 1) % buttons.length };
+    if (!Object.hasOwn(next, event.key)) return;
+    event.preventDefault();
+    const target = buttons.at(next[event.key]);
+    for (const button of buttons) button.tabIndex = button === target ? 0 : -1;
+    target.focus();
+  });
   filters.addEventListener('click', event => {
     const button = event.target.closest('button[data-filter]');
     if (!button) return;
@@ -533,6 +585,8 @@ export function initPalette() {
     if (!button) return;
     if ('clear' in button.dataset) {
       if (!writeHistory([])) toast('当前浏览器无法清空搜索历史。');
+    } else if ('remove' in button.dataset) {
+      if (!writeHistory(readHistory().filter(row => row !== button.dataset.remove))) toast('当前浏览器无法移除搜索记录。');
     } else {
       input.value = button.dataset.query;
       moved = false;
@@ -548,7 +602,17 @@ export function initPalette() {
   const footer = element('div', 'palette-footer');
   status = element('span');
   status.setAttribute('role', 'status');
-  footer.append(status, element('span', 'palette-help', '↑ ↓ 选择　Enter 打开　Esc 关闭'));
+  retry = element('button', 'palette-retry', '重试');
+  retry.type = 'button';
+  retry.addEventListener('click', () => {
+    loadSources();
+    renderResults(true);
+    input.focus({ preventScroll: true });
+  });
+  const help = element('span', 'palette-help', '↑ ↓ 选择　Enter 打开　Esc 关闭');
+  help.id = 'palette-help';
+  input.setAttribute('aria-describedby', help.id);
+  footer.append(status, retry, help);
   list.after(preview, footer);
 
   close.addEventListener('click', closePalette);
@@ -566,24 +630,28 @@ export function initPalette() {
     moved = true;
     select(Number(row.dataset.i), false);
   });
-  input.addEventListener('input', () => {
+  function updateQuery(event) {
+    if (event.isComposing) return;
     moved = false;
     renderResults();
-  });
+  }
+  input.addEventListener('input', updateQuery);
+  input.addEventListener('compositionend', updateQuery);
   input.addEventListener('keydown', event => {
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       run(selected);
-    } else if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    } else if (['ArrowDown', 'ArrowUp', 'PageUp', 'PageDown'].includes(event.key)) {
       event.preventDefault();
       moved = true;
-      const next = selected + (event.key === 'ArrowDown' ? 1 : -1);
+      const step = event.key.startsWith('Page') ? Math.max(1, Math.floor(list.clientHeight / 56)) : 1;
+      const next = selected + (event.key.endsWith('Down') ? step : -step);
       select(Math.max(0, Math.min(matches.length - 1, next)));
     }
   });
   document.addEventListener('keydown', event => {
-    if (event.isComposing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+    if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
     event.preventDefault();
     if (event.repeat) return;
     if (palette.classList.contains('open')) closePalette();

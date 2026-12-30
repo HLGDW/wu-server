@@ -13,11 +13,12 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const OLD_IDS = ['handbook', 'wallpaper', 'tee', 'badge', 'slides', 'training', 'wallpaper-2', 'mat',
   'calendar', 'posters', 'scores', 'workflows', 'lab-notes', 'cap', 'towel', 'bottle'];
-const NEW_IDS = ['rules-card', 'training-pro', 'wallpaper-3', 'pcb-ruler', 'bib-pocket', 'brass-bookmark'];
+const NEW_IDS = ['rules-card', 'training-pro', 'wallpaper-3', 'pcb-ruler', 'bib-pocket', 'brass-bookmark', 'mark-8k'];
 const NEW_DOWNLOADS = {
   'rules-card': 'rules-card.pdf',
   'training-pro': 'training-pro.xlsx',
   'wallpaper-3': 'wallpaper-3.zip',
+  'mark-8k': 'hlgdw-black-8k.png',
 };
 const NEW_MERCH = ['pcb-ruler', 'bib-pocket', 'brass-bookmark'];
 const BUNDLE_TASKS = ['code', 'study', 'write', 'image', 'math', 'agent', 'long', 'budget'];
@@ -118,7 +119,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
   const STATIC_ROUTES = new Set(['', 'home', 'story', 'join', 'contact', 'poll', 'discuss', 'weekly',
     'track', 'track-lab', 'track-desk', 'ai', 'ai-ranking', 'ai/arena', 'ai-desk', 'ai-assistant',
     'field-notes', 'store', 'sponsor', 'changelog', 'workflows', 'tools', 'pb', 'bib', 'space',
-    'labs', 'region', 'region/hefei', 'privacy', 'standards', 'notes']);
+    'training', 'pace', 'credits', 'reaction', 'labs', 'region', 'region/hefei', 'privacy', 'standards', 'notes']);
 
   const checkInternal = (raw, scope) => {
     if (!isNonEmptyString(raw)) { add(scope, '内部链接为空'); return; }
@@ -198,7 +199,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
   // ---------- 好物目录 ----------
   const catScope = 'catalogue';
   if (catalogueMod) {
-    if (items.length !== 22) add(catScope, `商品总数应为 22，实际 ${items.length}`);
+    if (items.length !== 23) add(catScope, `商品总数应为 23，实际 ${items.length}`);
     const ids = items.map(item => item.id);
     checkUnique(catScope, 'id', ids);
     for (const id of [...OLD_IDS, ...NEW_IDS]) {
@@ -283,7 +284,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
     }
     stats.catalogue = { total: items.length, download: modes.download.length,
       online: modes.online.length, interest: modes.interest.length };
-    if (modes.download.length !== 12) add(catScope, `下载类商品应为 12，实际 ${modes.download.length}`);
+    if (modes.download.length !== 13) add(catScope, `下载类商品应为 13，实际 ${modes.download.length}`);
     if (modes.online.length !== 1) add(catScope, `在线商品应为 1，实际 ${modes.online.length}`);
     if (modes.interest.length !== 9) add(catScope, `概念周边应为 9，实际 ${modes.interest.length}`);
     for (const id of OLD_IDS) if (!catalogueIds.has(id)) add(catScope, `旧商品 id 丢失：${id}`);
@@ -299,11 +300,23 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
       const item = items.find(row => row.id === id);
       if (!item) continue;
       if (item.file !== file) add(catScope, `${id}.file 应为 ${file}`);
-      if (!Array.isArray(item.preview) || item.preview.length < 2) add(catScope, `${id} 应有 2 个预览`);
+      if (item.mode !== 'download') add(catScope, `${id} 应提供直接下载`);
+      if (id === 'mark-8k') {
+        const path = `downloads/${file}`;
+        if (!fileExists(path)) continue;
+        const png = readFileSync(join(root, path));
+        if (png.length !== 1078831 || png.subarray(0, 16).toString('hex') !== '89504e470d0a1a0a0000000d49484452' ||
+            png.readUInt32BE(16) !== 7680 || png.readUInt32BE(20) !== 4800 ||
+            png.subarray(-12).toString('hex') !== '0000000049454e44ae426082') {
+          add(catScope, `${id} 应为完整的 7680 × 4800 PNG 原图`);
+        }
+      } else if (!Array.isArray(item.preview) || item.preview.length < 2) {
+        add(catScope, `${id} 应有 2 个预览`);
+      }
     }
     if (catalogueMod.NEW_GOODS !== undefined) {
       const newGoods = catalogueMod.NEW_GOODS;
-      if (!Array.isArray(newGoods) || newGoods.length < NEW_IDS.length) add(catScope, 'NEW_GOODS 必须列出 6 件新品');
+      if (!Array.isArray(newGoods) || newGoods.length < NEW_IDS.length) add(catScope, 'NEW_GOODS 必须列出 7 件新品');
       else for (const good of newGoods) {
         if (!isStringArray(good.aliases, 1)) add(catScope, `NEW_GOODS.${good.id || '?'} 缺少 aliases`);
       }
@@ -587,30 +600,36 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
     stats.trust = { pages: pages ? Object.keys(pages).length : 0, notes: notes.length };
   }
 
-  // ---------- 分享页与站点地图（应包含 22 个商品分享页；总分享页 30） ----------
+  // ---------- 分享页与站点地图（23 个好物入口，共 31 个分享页） ----------
   if (catalogueMod) {
     const shareScope = 'share';
     for (const id of catalogueIds) {
       const relPath = `share/store-${id}.html`;
       if (!fileExists(relPath)) add(shareScope, `缺少分享页 ${relPath}`);
+      else if (!readFileSync(join(root, relPath), 'utf8').includes(`data-entry="#/store/${id}"`)) {
+        add(shareScope, `好物分享页入口不匹配 ${relPath}`);
+      }
     }
     if (fileExists('share/')) {
-      const shareCount = readdirSync(join(root, 'share')).filter(name => name.endsWith('.html')).length;
+      const shares = readdirSync(join(root, 'share')).filter(name => name.endsWith('.html'));
+      const shareCount = shares.length;
       let storeShareCount = 0;
       for (const id of catalogueIds) {
         if (fileExists(`share/store-${id}.html`)) storeShareCount += 1;
       }
-      const expectedShares = 30;
+      const expectedShares = 31;
       if (shareCount !== expectedShares) add(shareScope, `分享页总数应为 ${expectedShares}，实际 ${shareCount}`);
-      if (storeShareCount !== 22) add(shareScope, `商品分享页应为 22 个，实际 ${storeShareCount}`);
+      if (storeShareCount !== 23) add(shareScope, `商品分享页应为 23 个，实际 ${storeShareCount}`);
       if (!fileExists('share/news-su-bingtian-tokyo-983.html')) add(shareScope, '缺少旧新闻分享页');
       if (!fileExists('sitemap.xml')) add(shareScope, '缺少 sitemap.xml');
       else {
         const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
-        const sitemapShares = (sitemap.match(/<loc>https:\/\/hlgdw\.pages\.dev\/share\/[^<]+<\/loc>/g) || []).length;
-        if (sitemapShares !== expectedShares) add(shareScope, `sitemap.xml 分享页数量应为 ${expectedShares}，实际 ${sitemapShares}`);
-        for (const id of NEW_IDS) {
-          if (!sitemap.includes(`/share/store-${id}`)) add(shareScope, `sitemap.xml 缺少新品分享页 store-${id}`);
+        const site = 'https://hlgdw.pages.dev/';
+        const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+        checkUnique(shareScope, 'sitemap.xml URL', urls);
+        if (urls.length !== 33) add(shareScope, `sitemap.xml 应有 33 条，实际 ${urls.length}`);
+        for (const path of ['', 'rss', ...shares.map(name => 'share/' + name.slice(0, -5))]) {
+          if (!urls.includes(site + path)) add(shareScope, `sitemap.xml 缺少 ${site + path}`);
         }
       }
       stats.share = { expected: expectedShares, total: shareCount, cataloguePages: storeShareCount };

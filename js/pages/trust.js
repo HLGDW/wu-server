@@ -171,14 +171,15 @@ function actionLink({ label, href, external = false, className = 'trust-action' 
 function contactBlock(kind) {
   const section = el('section', 'trust-contact');
   section.setAttribute('aria-labelledby', 'trustContactTitle');
-  const heading = el('h2', 'trust-contact-title', '来源与联系');
+  const heading = el('h2', 'trust-contact-title', '来源与更正');
   heading.id = 'trustContactTitle';
   const copy = kind === 'note'
-    ? '这篇手记依据 HLGDW 仓库当前代码、README 与页面实现整理，核实日期为 2026-12-30。发现事实错误、来源失效或表述不清，欢迎通过联系页指出。'
-    : '本页依据 HLGDW 仓库当前代码、README 与页面实现整理，核实日期为 2026-12-30。发现事实错误、来源失效或表述不当，欢迎通过联系页指出；导出或清除本机记录请前往我的空间。';
+    ? '这篇手记依据工作室的开发记录和站内功能整理。发现遗漏或错误，请附上相关页面和可供查证的材料。'
+    : '本页依据工作室的开发记录与站内功能整理。图片出处、字体许可和纠错记录可在来源页查阅。导出或清除个人记录，请前往我的空间。';
 
   const actions = el('div', 'trust-actions');
   actions.append(
+    actionLink({ label: '来源、许可与更正', href: '#/credits' }),
     actionLink({ label: '纠错与反馈', href: '#/contact' }),
     actionLink({ label: '我的空间', href: '#/space' }),
     actionLink({ label: 'GitHub · HLGDW', href: 'https://github.com/HLGDW', external: true })
@@ -208,6 +209,40 @@ function backNav(back, related = []) {
   return nav;
 }
 
+function sectionIndex(sections) {
+  const nav = el('nav', 'trust-index');
+  nav.setAttribute('aria-label', '页内目录');
+  for (const { id, title } of sections) {
+    const button = el('button', '', title.replace(/（.*）$/, ''));
+    button.type = 'button';
+    button.setAttribute('aria-controls', 'trust-' + id);
+    button.addEventListener('click', () => {
+      const section = document.getElementById('trust-' + id);
+      if (!section) return;
+      section.tabIndex = -1;
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    nav.append(button);
+  }
+  return nav;
+}
+
+function noteSequence(note) {
+  const index = NOTES.indexOf(note);
+  const items = [];
+  for (const step of [-1, 1]) {
+    const other = NOTES[index + step];
+    if (!other || !SLUG.test(other.slug)) continue;
+    items.push({ label: other.title, note: step === 1 ? '下一篇' : '上一篇', href: '#/notes/' + other.slug });
+  }
+  items.push({ label: '回到周刊专题', note: '制作手记', href: '#/weekly?series=notes' });
+  const nav = el('nav', 'trust-sequence');
+  nav.setAttribute('aria-label', '制作手记连载');
+  nav.append(linksNode(items));
+  return nav;
+}
+
 function renderTrustPage(view, page) {
   if (!page) {
     renderNotFound(view);
@@ -218,7 +253,7 @@ function renderTrustPage(view, page) {
   article.append(buildHeader({
     eyebrow: page.eyebrow, title: page.title, summary: page.summary, updatedAt: page.updatedAt || UPDATED_AT
   }));
-  article.append(renderSections(page.sections));
+  article.append(sectionIndex(page.sections), renderSections(page.sections));
   article.append(contactBlock('page'));
   const isPrivacy = page === TRUST_PAGES.privacy;
   article.append(backNav(
@@ -235,10 +270,10 @@ function renderNotesList(view) {
   article.setAttribute('aria-labelledby', 'trustTitle');
   const latest = NOTES.map(note => note.date).filter(Boolean).sort().at(-1) || UPDATED_AT;
   article.append(buildHeader({
-    eyebrow: '制作手记',
+    eyebrow: 'STUDIO NOTES',
     title: '制作手记',
     updatedAt: latest,
-    summary: '记录 HLGDW 里的工具链路、取舍与维护方式：数字从哪里来，页面怎么搭，哪些事情坚持不做。'
+    summary: '写下一个工具从想法到上线的过程，讲清每个数字从哪里来，设计为什么这样取舍。'
   }));
 
   const section = el('section', 'trust-section');
@@ -298,7 +333,7 @@ function renderNote(view, slug) {
 
   const body = el('div', 'trust-prose trust-note-body');
   body.append(blocksFragment(note.body));
-  article.append(body, contactBlock('note'));
+  article.append(body, noteSequence(note), contactBlock('note'));
   article.append(backNav(
     { label: '← 返回制作手记', href: '#/notes' },
     [{ label: '隐私与数据', href: '#/privacy' }, { label: '内容准则与披露', href: '#/standards' }]

@@ -2,16 +2,18 @@ import { esc, storageGet, toast } from '../utils.js';
 import { getData } from '../api.js';
 import { resolveArticle } from '../content.js';
 import { movement, validateRanks } from '../ranks.js';
+import { localDate, readTraining, TRAINING_KEY, validTraining, weeklyTraining } from '../training-log.js';
 import { makeCatalog, modelHref, modelId } from './ai.js';
 import {
   getResume, kinds, listSaved, localKey, localList, managedKeys, notifyLibraryChange, validList
 } from '../library.js';
 
 const backupType = 'HLGDW-space';
-const bytesLimit = 3 * 1024 * 1024;
+const bytesLimit = 6 * 1024 * 1024;
+const legacyKeys = ['saved', 'reading', 'recent', 'pb', 'ranks', 'search'];
 const labels = {
   saved: '收藏与关注', reading: '阅读进度', recent: '最近浏览', pb: '田径成绩',
-  ranks: '榜单快照', search: '搜索历史'
+  ranks: '榜单快照', search: '搜索历史', training: '训练记录'
 };
 // 只在当前标签页记住该次访问的内部列表位置，整页位置由路由管理。
 const shelfVisits = new Map();
@@ -22,46 +24,59 @@ function dataSnapshot(names = managedKeys) {
   return Object.fromEntries(names.map(name => [name, localStorage.getItem(localKey(name))]));
 }
 
-function envelope(snapshot) {
+export function envelope(snapshot) {
   return {
-    type: backupType, version: 1, created: new Date().toISOString(),
+    type: backupType, version: 2, created: new Date().toISOString(),
     data: Object.fromEntries(managedKeys.map(name => [name, JSON.parse(snapshot[name] ?? '[]')]))
   };
 }
 
 export async function validBackup(backup) {
   const data = backup?.data;
-  if (backup?.type !== backupType || backup.version !== 1 || !data ||
-      !managedKeys.every(name => Array.isArray(data[name])) ||
-      Object.keys(data).length !== managedKeys.length) return false;
+  if (backup?.type !== backupType || ![1, 2].includes(backup.version) || !data) return false;
+  const keys = backup.version === 1 ? legacyKeys : managedKeys;
+  if (Object.keys(data).length !== keys.length ||
+      !keys.every(name => Object.hasOwn(data, name) && Array.isArray(data[name]))) return false;
+  if (backup.version === 2 && !validTraining(data.training)) return false;
   if (!['saved','reading','recent'].every(name => validList(data[name], name))) return false;
   if (data.search.length > 30 || !data.search.every(s => typeof s === 'string' && s.length <= 256)) return false;
   if (data.pb.length && !(await import('./pb.js')).validatePB(data.pb)) return false;
-  if (data.ranks.length && !(await import('../ranks.js')).validateRanks(data.ranks)) return false;
+  if (data.ranks.length && !validateRanks(data.ranks)) return false;
   return true;
 }
 
-// 只替换预览中列出的项目。先校验有无其他标签页的新记录，配额不足时恢复旧值。
-function replaceData(previous, next) {
+// 只更新预览中列出的组。先完成序列化与版本检查，先缩减再扩充，写入失败时逆序撤回。
+export function replaceData(previous, next, storage = localStorage) {
   const names = Object.keys(previous);
-  if (names.some(name => localStorage.getItem(localKey(name)) !== previous[name])) {
+  if (names.some(name => !managedKeys.includes(name) || (next && !Array.isArray(next[name])))) {
+    throw new Error('备份分组不完整，原记录未改动。');
+  }
+  const changes = names.map(name => {
+    const before = previous[name];
+    const after = next ? JSON.stringify(next[name]) : null;
+    return { key: localKey(name), before, after, size: (after?.length || 0) - (before?.length || 0) };
+  }).filter(row => row.before !== row.after).sort((a, b) => a.size - b.size);
+  if (names.some(name => storage.getItem(localKey(name)) !== previous[name])) {
     throw new Error('另一处刚更新了数据，请重新确认。');
   }
-  const remove = () => names.forEach(name => localStorage.removeItem(localKey(name)));
-  const write = source => {
-    for (const name of names) {
-      if (source[name] != null) localStorage.setItem(localKey(name), source[name]);
-    }
+  const write = (key, value) => {
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, value);
   };
+  const written = [];
   try {
-    remove();
-    if (next) write(Object.fromEntries(names.map(name => [name, JSON.stringify(next[name])])));
+    for (const row of changes) {
+      write(row.key, row.after);
+      written.push(row);
+    }
   } catch {
-    remove();
-    write(previous);
+    let restored = true;
+    for (const row of written.reverse()) {
+      try { write(row.key, row.before); } catch { restored = false; }
+    }
+    if (!restored) throw new Error('写入中断，部分记录未能还原。请检查存储权限并用备份恢复。');
     throw new Error('写入失败，已恢复原记录。请检查浏览器剩余空间。');
   }
-  notifyLibraryChange(names);
 }
 
 async function exportData() {
@@ -196,6 +211,37 @@ function watchModel(saved, status, data) {
   return { saved, state: 'ready', catalog, snapshots, current, previous, updatedAt };
 }
 
+function weekMarkup(rows, today) {
+  if (!rows) return '<p class="space-empty" role="status">暂时无法读取训练记录。请检查本机存储或从备份恢复。</p>';
+  const { start, end, meters, days, sets } = weeklyTraining(rows, today);
+  const short = date => date.slice(5).replace('-', '.');
+  const size = (n, length) => String(n).length > length ? ' class="is-long"' : '';
+  const byDate = new Map();
+  for (const row of rows) {
+    if (row.date < start || row.date > end) continue;
+    byDate.set(row.date, (byDate.get(row.date) || 0) + row.distance * row.sets);
+  }
+  const ticks = [...'一二三四五六日'].map((weekday, index) => {
+    const date = new Date(Date.parse(start) + index * 86400000).toISOString().slice(0, 10);
+    const distance = byDate.get(date);
+    const label = `${short(date)} 周${weekday} · ${distance ? distance + ' 米' : '无记录'}`;
+    return `<li${distance ? ' class="is-trained"' : ''} title="${label}">
+      <time datetime="${date}"${date === today ? ' aria-current="date"' : ''}>
+        <span class="sr-only">${label}</span><span aria-hidden="true">${date === today ? '今天' : weekday}</span>
+      </time>
+    </li>`;
+  }).join('');
+  return `<div class="space-week-label"><h2 id="spaceWeekTitle">本周训练</h2>
+      <span><time datetime="${start}">${short(start)}</time> — <time datetime="${end}">${short(end)}</time></span>
+    </div>
+    <dl class="space-totals">
+      <div><dt>累计距离（米）</dt><dd id="spaceMeters"${size(meters, 6)}>${meters}</dd></div>
+      <div><dt>天数</dt><dd id="spaceDays">${days}</dd></div>
+      <div><dt>组数</dt><dd id="spaceSets"${size(sets, 3)}>${sets}</dd></div>
+    </dl>
+    <ol class="space-weekdays" aria-label="本周训练日">${ticks}</ol>`;
+}
+
 function resumeMarkup() {
   const entry = getResume();
   const article = resolveArticle(entry?.href)?.article;
@@ -204,7 +250,7 @@ function resumeMarkup() {
   return `<a id="spaceContinue" class="space-lead" href="${esc(href)}" title="${esc(title)}">
     <img width="720" height="360" src="${esc(article?.img || '/hero-relay.jpg')}" alt="">
     <div class="space-lead-copy">
-      <span>${entry ? '继续阅读 · 已读 ' + entry.percent + '%' : '每周发布'}</span>
+      <span>${entry ? '继续阅读 · 已读 ' + entry.percent + '%' : 'HLGDW WEEKLY'}</span>
       <strong>${esc(title)}</strong>
     </div>
     <span class="space-lead-arrow" aria-hidden="true">→</span>
@@ -249,33 +295,46 @@ function savedMarkup(saved, filter) {
 }
 
 export default function space(view, { signal }) {
-  view.innerHTML = `<div class="space-head">
+  view.innerHTML = `<header class="space-head">
       <div><h1>我的空间</h1>
-        <p>只保存在此浏览器。换设备前请先备份。</p>
-        <nav class="space-quick" aria-label="我的空间分区">
-          <button type="button" data-section="Shelf">收藏</button>
-          <button type="button" data-section="History">最近浏览</button>
-          <button type="button" data-section="Watch">排名变化</button>
-          <button type="button" data-section="Data">备份管理</button>
-        </nav>
+        <p>记录只保存在当前浏览器，换设备前请先备份。</p>
       </div>
-      <div id="spaceResume"></div>
+      <nav class="space-quick" aria-label="我的空间分区">
+        <button type="button" data-section="Shelf">收藏</button>
+        <button type="button" data-section="History">最近浏览</button>
+        <button type="button" data-section="Watch">排名变化</button>
+        <button type="button" data-section="Data">备份管理</button>
+      </nav>
+    </header>
+    <div class="space-overview">
+      <section class="space-week" aria-label="训练概览">
+        <div id="spaceWeekly"></div>
+        <div class="space-actions">
+          <a href="#/training" id="spaceTraining" class="btn primary">记录训练</a>
+          <a href="#/pb" class="space-pb">田径成绩<span id="spacePB"></span></a>
+        </div>
+      </section>
+      <div class="space-rail">
+        <div id="spaceResume"></div>
+        <a href="#/pace" id="spacePace" class="space-pace">
+          <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534">
+          <div><h2>制作节奏卡</h2><p>自选记录，生成横版或竖版图片</p></div>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
     </div>
     <div class="space-columns">
       <section aria-labelledby="spaceShelf">
         <div class="space-title"><h2 id="spaceShelf" tabindex="-1">我的收藏 <span id="spaceCount"></span></h2></div>
         <div id="spaceSaved"></div>
       </section>
-      <div>
-        <a href="#/pb" class="space-pb"><h2>田径成绩</h2><span id="spacePB"></span></a>
-        <section aria-labelledby="spaceHistory">
-          <div class="space-title">
-            <h2 id="spaceHistory" tabindex="-1">最近浏览</h2>
-            <button type="button" id="spaceHistoryClear">清除历史</button>
-          </div>
-          <div id="spaceRecent"></div>
-        </section>
-      </div>
+      <section aria-labelledby="spaceHistory">
+        <div class="space-title">
+          <h2 id="spaceHistory" tabindex="-1">最近浏览</h2>
+          <button type="button" id="spaceHistoryClear">清除历史</button>
+        </div>
+        <div id="spaceRecent"></div>
+      </section>
     </div>
     <section class="space-watch" aria-labelledby="spaceWatch">
       <div class="space-title">
@@ -286,7 +345,7 @@ export default function space(view, { signal }) {
     </section>
     <section class="space-data" aria-labelledby="spaceData">
       <div><h2 id="spaceData" tabindex="-1">备份与数据管理</h2>
-        <p>备份包含收藏、关注、阅读进度、历史记录、田径成绩和榜单快照。请妥善保管。</p>
+        <p>JSON 备份含训练记录、田径成绩、收藏与关注、榜单快照、阅读进度及浏览与搜索历史。请妥善保管。</p>
       </div>
       <div class="space-controls">
         <button type="button" id="spaceExport" class="btn ghost">导出数据</button>
@@ -357,9 +416,17 @@ export default function space(view, { signal }) {
       (link || el('History')).focus({ preventScroll: true });
     }
   }
+  function renderWeek() {
+    const today = localDate();
+    let rows;
+    try { rows = readTraining(localStorage.getItem(TRAINING_KEY) ?? '[]'); }
+    catch { /* 存储被禁用时避免将无法读取误报为零。 */ }
+    el('Weekly').innerHTML = weekMarkup(rows, today);
+    el('Training').textContent = rows ? '记录训练' : '查看训练';
+  }
   function renderPB() {
     const count = recordCount('pb');
-    el('PB').textContent = count ? count + ' 条记录 →' : '记一次成绩 →';
+    el('PB').textContent = count ? count + ' 条 →' : '→';
   }
   let watch = { status: 'idle', data: null };
   function loadWatch() {
@@ -417,6 +484,7 @@ export default function space(view, { signal }) {
   }
   renderSaved();
   renderRecent();
+  renderWeek();
   renderPB();
   if (previous?.saved && list('Saved')) list('Saved').scrollTop = previous.saved;
   if (previous?.recent && list('Recent')) list('Recent').scrollTop = previous.recent;
@@ -427,6 +495,8 @@ export default function space(view, { signal }) {
   on(window, 'hlgdw:reading', renderRecent);
   on(window, 'hlgdw:recent', renderRecent);
   on(window, 'hlgdw:pb', renderPB);
+  on(window, 'hlgdw:training', renderWeek);
+  on(document, 'visibilitychange', () => { if (!document.hidden) renderWeek(); });
   on(el('WatchBody'), 'click', event => {
     if (!event.target.closest('[data-watch-retry]') || watch.status === 'loading') return;
     watch = { status: 'loading', data: null };
@@ -469,8 +539,9 @@ export default function space(view, { signal }) {
       replaceData(pending.previous, pending.data);
       recentOrder = null;
       shelfVisits.clear();
-      if (pending.data) renderRecent();
-      const message = pending.data ? '已恢复备份。' : '已清除所选数据。';
+      notifyLibraryChange(Object.keys(pending.previous));
+      const message = !pending.data ? '已清除所选数据。'
+        : pending.data.training ? '已恢复备份。' : '已恢复旧版备份，本机训练记录已保留。';
       status(message);
       toast(message);
     } catch (error) { status(error.message || '浏览器无法写入，请检查存储权限。'); }
@@ -493,11 +564,15 @@ export default function space(view, { signal }) {
       const backup = JSON.parse(await file.text());
       if (!await validBackup(backup)) throw new Error();
       if (job !== generation || signal.aborted) return;
-      const summary = managedKeys.map(key => labels[key] + ' ' + backup.data[key].length).join('、');
-      preview(el('Import'), `备份含${summary}。确认后将替换上述全部本机记录，建议先导出当前数据。`,
-        managedKeys, backup.data);
+      // v1 缺少训练分组，预览和写入均不触碰这部分数据。v2 空数组则表示明确清空。
+      const keys = backup.version === 1 ? legacyKeys : managedKeys;
+      const summary = keys.map(key => labels[key] + ' ' + backup.data[key].length).join('、');
+      const note = backup.version === 1 ? '旧版备份不含训练记录，将保留本机训练记录。'
+        : !backup.data.training.length && recordCount('training') ? '备份中的训练记录为 0 条，恢复将清空本机训练记录。' : '';
+      preview(el('Import'), `${note}备份含${summary}。确认后将替换上述分组，建议先导出当前数据。`,
+        keys, backup.data);
     } catch {
-      if (job === generation) status('未能导入。请选择 3 MB 内的完整空间备份，并检查存储权限。原记录未改动。');
+      if (!signal.aborted && job === generation) status('未能导入。请选择 6 MiB 内的完整空间备份，并检查存储权限。原记录未改动。');
     }
   });
   for (const id of ['HistoryClear', 'Clear']) {
@@ -505,8 +580,8 @@ export default function space(view, { signal }) {
       cancel();
       try {
         const all = id === 'Clear';
-        preview(el(id), all ? '清除本机全部空间数据，包括收藏、田径成绩、榜单快照和所有历史。此操作无法撤销。'
-          : '清除浏览、搜索历史和阅读进度，保留收藏、成绩与榜单快照。此操作无法撤销。',
+        preview(el(id), all ? '清除本机全部空间数据，包括训练记录、田径成绩、收藏与关注、榜单快照和所有历史。此操作无法撤销。'
+          : '清除浏览、搜索历史和阅读进度，保留训练记录、田径成绩、收藏与关注及榜单快照。此操作无法撤销。',
         all ? managedKeys : historyKeys);
       } catch { status('浏览器无法访问本地数据，请检查存储权限。'); }
     });

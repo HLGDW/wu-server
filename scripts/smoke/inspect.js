@@ -25,16 +25,37 @@
     requireVisible('#list .card a');
   } else {
     check(footers.length === 1 && footers[0].id === 'gfoot', 'footer count: ' + footers.length);
-    check(copyrights === 1 && text('#gfoot')?.includes('©'), 'copyright count: ' + copyrights);
+    check(copyrights === 1 && /©\s*\d{4}\s+HLGDW/.test(text('#gfoot')), 'copyright count: ' + copyrights);
     check(!!one('#gfoot a[href="#/home"]'), 'missing footer home link');
     check(!one('#page .error-state'), 'route error');
     if (article) {
       requireVisible('#detailPage.open #dTitle');
       requireVisible('#dBody .article-copy p');
       check(text('#dTitle') === article, 'incorrect article title');
-    } else if (section === 'home' || section === 'story') {
+    } else if (['home', 'story', 'reaction'].includes(section)) {
       requireVisible('main #home');
       if (section === 'story') requireVisible('main .matrix [data-surname]');
+      if (section === 'reaction') {
+        requireVisible('main #reaction #reactionPad[data-state="idle"]');
+        check(text('#reactionCount') === '0', 'reaction session should start empty');
+        const box = one('main #reaction')?.getBoundingClientRect();
+        check(box && box.bottom > 64 && box.top < innerHeight, 'reaction anchor outside viewport');
+      }
+      if (section === 'home') {
+        const destinations = [
+          'home', 'space', 'store', 'weekly', 'region', 'labs', 'track', 'track-desk', 'track-lab', 'tools',
+          'training', 'pace', 'pb', 'bib', 'ai', 'ai-desk', 'ai-assistant', 'workflows', 'field-notes',
+          'notes', 'contact', 'sponsor', 'changelog', 'standards', 'credits', 'privacy',
+        ].map(id => '#/' + id);
+        for (const menu of ['#drawer', '#gToolList']) {
+          const links = all(menu + ' .nav-directory a[data-r]');
+          check(links.length === destinations.length, menu + ' expected 26 destinations');
+          for (const href of destinations) {
+            check(links.some(link => link.hash === href && link.dataset.r === href && link.textContent.trim()),
+              menu + ' missing destination ' + href);
+          }
+        }
+      }
     } else {
       requireVisible('#page.show h1');
       if (product) {
@@ -70,6 +91,8 @@
           standards: '#page[data-route="standards"] h1',
           track: '#page a[href^="#/news/"]', 'track-lab': '#page h1', changelog: '#page h1',
           space: '#spaceExport', pb: '#pbForm [name="seconds"]', tools: '#pace-distance',
+          training: '#trainingForm [name="seconds"]', pace: '#pacePreview',
+          credits: '.credits .credit-photos button[data-credit]',
           bib: '#bibName', workflows: '#wf-search', 'ai-assistant': '#assistMatches [data-recommend]',
         };
         requireVisible(markers[section]);
@@ -79,6 +102,15 @@
           check(slugs.size === catalogue.length, 'unexpected catalogue size ' + slugs.size);
           for (const slug of catalogue) check(slugs.has(slug), 'missing catalogue link ' + slug);
         }
+        if (section === 'credits') {
+          requireVisible('.credits a[href="/anton-OFL.txt"]');
+          requireVisible('.credits a[href="#/store/mark-8k"]');
+        }
+        if (section === 'pace') {
+          requireVisible('#paceDownload:not([disabled])');
+          check(!text('#paceStatus'), 'pace card fallback: ' + text('#paceStatus'));
+        }
+        if (section === 'training') requireVisible('#trainingWeekly');
         if (section === 'join') check(one('#ctype')?.value === '加入共创', 'join intent');
         if (section === 'labs') requireVisible('#page [data-lab]');
         if (section === 'field-notes') check(all('.fn-card').length === 15, 'field notes count');

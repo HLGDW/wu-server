@@ -1,583 +1,198 @@
-/* 地区中心与地区详情：沿用 base.css 的深色变量与 1200 版心；仅深色主题。 */
+/* 两页共用城市刊头。地点、赛期与入口并排，移动端依阅读顺序堆叠。 */
 .region-page {
+  --region-space: clamp(38px, 5vw, 70px);
   display: grid;
-  gap: clamp(40px, 5.5vw, 76px);
+  gap: var(--region-space);
   min-width: 0;
-  padding-top: clamp(8px, 2vw, 28px);
+}
+.region-page :where(a, button, summary) {
+  min-height: var(--touch-min);
+  display: inline-flex;
+  gap: .4em;
+  align-items: center;
+  font-size: .9rem;
+  font-weight: 600;
+}
+.region-page summary {
+  display: flex;
+  list-style: none;
+  gap: 12px;
+}
+.region-page summary::-webkit-details-marker { display: none; }
+.region-page summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+.region-page details[open] > summary::after { content: '−'; }
+.region-page details[open] > summary { margin-bottom: 8px; }
+.region-page details > p, .region-note ul, .region-section-head p,
+.region-event p, .region-org p, .region-calendar p, .region-venue p {
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.7;
+}
+.region-page h3 { line-height: 1.45; font-size: 1.15rem; }
+.region-page h2 { scroll-margin-top: 98px; }
+.region-page h2:focus { outline-offset: 6px; }
+.region-page :where(.region-hero, .region-links, .region-jumps, .region-section-head,
+  .region-note, .region-calendar, .region-event-top, .region-event-source, .region-event-foot,
+  .region-actions, .region-org-links) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+}
+.region-hero, .region-section-head, .region-note, .region-calendar, .region-event-top, .region-org-links {
+  justify-content: space-between;
 }
 .region-hero {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-  padding-bottom: clamp(24px, 3vw, 36px);
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
-.region-hero-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px 32px;
-  min-width: 0;
-}
-.region-hero-row > div { min-width: 0; }
-.region-hero h1 {
-  margin-top: .18em;
-  font-size: clamp(2.5rem, 5.4vw, 4.5rem);
-  letter-spacing: -.045em;
-}
-.region-lead {
-  max-width: 32em;
-  margin-top: .55rem;
+.region-hero h1 { font-size: clamp(1.75rem, 4vw, 3rem); }
+.region-verified, .region-org-links > span, .region-event-source > span {
   color: var(--muted);
-  font-size: clamp(1.05rem, 1.7vw, 1.35rem);
-  line-height: 1.65;
+  font-size: .8rem;
+  font-weight: 400;
 }
-.region-intro {
-  max-width: 48em;
-  color: #c7c7cc;
-  font-size: .975rem;
-  line-height: 1.85;
-  overflow-wrap: anywhere;
-}
-.region-stamp {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px clamp(18px, 3vw, 36px);
-  margin: 0;
-}
-.region-stamp > div { min-width: 0; }
-.region-stamp dt {
-  color: var(--muted);
-  font-size: .75rem;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: .1em;
-}
-.region-stamp dd {
-  margin: .25rem 0 0;
-  font-size: 1rem;
-  font-weight: 650;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.region-quickfacts {
+.region-correction { color: var(--muted); }
+.region-out span[aria-hidden] { color: var(--accent); }
+.region-city-card, .region-spread {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin: 2px 0 0;
-  padding: 1px;
-  overflow: hidden;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--line);
-}
-.region-quickfacts li {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 14px 16px;
-  background: var(--bg1);
-}
-.region-quickfacts span { color: var(--muted); font-size: .78rem; line-height: 1.5; }
-.region-quickfacts strong { font-size: .98rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
-
-.region-crumbs {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  color: var(--muted);
-  font-size: .875rem;
-  line-height: 1.5;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+  gap: 5vw;
 }
-.region-crumbs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 2px;
-  color: var(--muted);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 4px;
-  transition: color .24s var(--ease), text-decoration-color .24s var(--ease);
+.region-word {
+  display: block;
+  font: 400 clamp(6rem, 13vw, 11rem)/1.08 Anton, Impact, sans-serif;
+  letter-spacing: -.018em;
+  text-transform: uppercase;
+  user-select: none;
 }
-.region-crumbs [aria-current="page"] { color: var(--text); font-weight: 600; }
-
-.region-section {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-  scroll-margin-top: 96px;
-}
-.region-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px 28px;
-  min-width: 0;
-}
-.region-section-head > div { min-width: 0; }
-.region-section-head h2 {
-  margin-top: 4px;
-  font-size: clamp(1.35rem, 2.3vw, 1.9rem);
-}
-.region-section-head > p {
-  max-width: 38em;
-  margin: 0;
-  color: var(--muted);
-  font-size: .9rem;
-  line-height: 1.7;
-}
-
-/* 入口导航卡 */
-.region-channel-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-.region-channel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 18px 20px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-  transition: transform .24s var(--ease), border-color .24s var(--ease), background-color .24s var(--ease);
-}
-.region-channel-kicker {
-  color: var(--accent);
-  font-size: .78rem;
-  font-weight: 650;
-  line-height: 1.5;
-  letter-spacing: .08em;
-}
-.region-channel strong { font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
-.region-channel > span:not(.region-channel-kicker):not(.region-channel-go) {
-  color: var(--muted);
-  font-size: .875rem;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.region-channel-go {
-  margin-top: auto;
-  padding-top: 8px;
-  color: var(--text);
-  font-size: .875rem;
-  font-weight: 600;
-  line-height: 1.5;
-  transition: color .24s var(--ease);
-}
-
-/* 地区卡 */
-.region-city-card {
-  position: relative;
-  display: grid;
-  gap: 22px;
-  min-width: 0;
-  padding: clamp(22px, 3vw, 36px);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(255,255,255,.055), rgba(255,255,255,.015) 55%), var(--card);
-}
-.region-city-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: linear-gradient(90deg, #ff453a, #ff9f0a, #ffd60a, #32d7e8, #0a84ff);
-}
-.region-city-main { display: grid; gap: 4px; min-width: 0; }
-.region-city-main h2 {
-  margin-top: 2px;
-  font-size: clamp(2rem, 3.4vw, 2.8rem);
-  letter-spacing: -.04em;
-}
-.region-city-sub { color: var(--muted); font-size: .9375rem; line-height: 1.6; }
-.region-city-copy {
-  max-width: 52em;
-  margin-top: 8px;
-  color: #c7c7cc;
-  font-size: .9375rem;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
-.region-counts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-.region-counts > div {
-  min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255,255,255,.02);
-}
-.region-counts dt { color: var(--muted); font-size: .78rem; line-height: 1.5; }
-.region-counts dd {
-  margin: 5px 0 0;
-  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+.region-city-card h2, .region-spread h1 {
+  margin-top: 16px;
+  font-size: clamp(1.65rem, 3vw, 2.5rem);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -.02em;
 }
-.region-counts dd span {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: .75rem;
-  font-weight: 500;
-  letter-spacing: 0;
+.region-index-copy p { max-width: 24em; font-size: clamp(1.2rem, 2vw, 1.75rem); line-height: 1.6; }
+.region-index-copy p:first-child { white-space: pre-line; }
+.region-index-copy p + p { margin: 12px 0 24px; color: var(--muted); font-size: .96rem; }
+.region-index-copy .region-verified { display: block; margin-top: 16px; }
+.region-index > .region-links { border-top: 1px solid var(--line); padding-top: 10px; }
+.region-spread { padding-top: clamp(20px, 3vw, 40px); }
+.region-jumps { margin-top: 14px; }
+.region-jumps button::after { content: '↓'; color: var(--accent); }
+.region-current {
+  padding-left: clamp(30px, 4vw, 60px);
+  border-left: 1px solid var(--line);
 }
-.region-counts dd.is-date {
-  padding-top: 5px;
-  font-size: clamp(1.05rem, 1.7vw, 1.35rem);
-  font-weight: 650;
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-.region-city-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-}
-.region-city-note { color: var(--muted); font-size: .875rem; line-height: 1.65; }
-
-/* 更多城市说明 */
-.region-soon {
+.region-event + .region-event { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 20px; }
+.region-event-top { font-size: .9rem; color: var(--muted); }
+.is-upcoming .region-event-top > span:first-child { color: var(--accent); font-weight: 600; }
+.region-event h3 { margin-block: 12px 8px; }
+.region-event h3 > span { display: block; font-weight: 500; font-size: 1rem; margin-bottom: 5px; }
+.region-event.is-upcoming h3 { font-size: clamp(1.75rem, 2.85vw, 2.5rem); line-height: 1.28; }
+.region-event-source { gap: 0 12px; margin: 8px 0 10px; }
+.region-event-source a, .region-org-links a { font-size: .85rem; }
+.region-event-source .region-verified { display: block; }
+.region-empty { padding-block: 20px; color: var(--muted); }
+.region-empty h3 { color: var(--text); margin-bottom: 8px; }
+.region-empty a { margin-top: 6px; color: var(--text); }
+.region-section-head { margin-bottom: 20px; }
+.region-section-head p { margin-top: 8px; }
+.region-filters {
   display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-  gap: clamp(18px, 3vw, 40px);
-  min-width: 0;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--card);
-}
-.region-soon > div { min-width: 0; }
-.region-soon h2 { margin-top: 4px; font-size: clamp(1.4rem, 2.4vw, 2rem); }
-.region-soon-copy { display: grid; gap: 10px; justify-items: start; min-width: 0; }
-.region-soon-copy p { color: #c7c7cc; font-size: .9375rem; line-height: 1.85; overflow-wrap: anywhere; }
-.region-soon-copy .btn { margin-top: 6px; }
-
-/* 事件卡片 */
-.region-event-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: 14px;
-}
-.region-event {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-}
-.region-event.is-upcoming {
-  border-color: rgba(255, 179, 0, .3);
-  background: linear-gradient(135deg, rgba(255, 179, 0, .085), rgba(255, 255, 255, .015) 55%), var(--card);
-}
-.region-event-top {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  grid-template-columns: minmax(180px, 1fr) minmax(150px, .48fr) auto auto;
+  gap: 10px 18px;
 }
-.region-event-date { color: var(--muted); font-size: .875rem; font-weight: 600; line-height: 1.5; }
-.region-event.is-upcoming .region-event-date { color: #f3d9a4; }
-.region-event h3 { font-size: clamp(1.05rem, 1.6vw, 1.2rem); line-height: 1.5; overflow-wrap: anywhere; }
-.region-event-place { color: #d1d1d6; font-size: .9rem; line-height: 1.65; overflow-wrap: anywhere; }
-.region-event-note { color: var(--muted); font-size: .875rem; line-height: 1.75; overflow-wrap: anywhere; }
-.region-event-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 14px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.region-event-verified { margin: 0; }
-.region-source { color: var(--muted); font-size: .8125rem; line-height: 1.6; overflow-wrap: anywhere; }
-.region-verified { color: var(--muted); font-size: .78rem; line-height: 1.6; overflow-wrap: anywhere; }
-
-/* 徽标 */
-.region-badge {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-height: 26px;
-  padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .04);
-  color: #d1d1d6;
-  font-size: .75rem;
-  font-weight: 600;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.region-badge.is-official { color: #ffd166; border-color: rgba(255, 179, 0, .38); background: rgba(255, 179, 0, .1); }
-.region-badge.is-column { color: #9fdcff; border-color: rgba(50, 215, 232, .32); background: rgba(50, 215, 232, .09); }
-.region-badge.is-proxy { color: #d7c4ff; border-color: rgba(160, 120, 255, .34); background: rgba(160, 120, 255, .1); }
-.region-badge.is-live { color: #ffd166; border-color: rgba(255, 179, 0, .45); background: rgba(255, 179, 0, .13); }
-.region-badge.is-past { color: var(--muted); background: rgba(255, 255, 255, .03); }
-.region-badge.is-kind { white-space: normal; border-radius: 8px; }
-
-/* 外链与文本链接 */
-.region-out {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 44px;
-  max-width: 100%;
-  padding-inline: 2px;
-  color: var(--text);
-  font-size: .875rem;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, .3);
-  text-underline-offset: 4px;
-  overflow-wrap: anywhere;
-  transition: color .24s var(--ease), text-decoration-color .24s var(--ease);
-}
-.region-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding-inline: 2px;
-  color: var(--text);
-  font-size: .875rem;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, .3);
-  text-underline-offset: 4px;
-  transition: color .24s var(--ease), text-decoration-color .24s var(--ease);
-}
-.region-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding-inline: 2px;
-  font-size: .9375rem;
-  font-weight: 600;
-  line-height: 1.5;
-  transition: color .24s var(--ease);
-}
-
-/* 官方机构卡片 */
-.region-org-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 14px;
-}
-.region-org {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-}
-.region-org-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-.region-org h3 { font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
-.region-org > p { color: var(--muted); font-size: .875rem; line-height: 1.75; overflow-wrap: anywhere; }
-.region-org-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
-
-/* 场馆列表 */
-.region-venue-list { display: grid; gap: 14px; }
+.region-filters :is(input[type="search"], select) { border-radius: 6px; background: var(--card); font-size: 1rem; }
+.region-filters :where(button, label) { min-height: 44px; padding-inline: 8px; cursor: pointer; }
+.region-distance { display: inline-flex; gap: 10px; align-items: center; font-size: .95rem; }
+.region-distance input { width: 18px; height: 18px; }
+.region-results { padding-block: 14px; color: var(--muted); font-size: .9rem; }
+.region-venue-list { border-top: 1px solid var(--line); }
 .region-venue {
   display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: clamp(20px, 2.5vw, 28px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-}
-.region-venue-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px 20px;
-}
-.region-venue-head > div { display: grid; gap: 8px; justify-items: start; min-width: 0; }
-.region-venue h3 { font-size: clamp(1.1rem, 1.8vw, 1.3rem); line-height: 1.45; overflow-wrap: anywhere; }
-.region-venue-facts { display: grid; gap: 10px; margin: 0; }
-.region-venue-facts > div {
-  display: grid;
-  grid-template-columns: minmax(76px, 96px) minmax(0, 1fr);
-  gap: 4px 18px;
-  min-width: 0;
-}
-.region-venue-facts dt { color: var(--muted); font-size: .8125rem; line-height: 1.75; }
-.region-venue-facts dd { margin: 0; color: #d6d6db; font-size: .9rem; line-height: 1.8; overflow-wrap: anywhere; }
-.region-venue-foot {
-  display: flex;
-  flex-wrap: wrap;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 16px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
+  gap: 6px 24px;
+  padding: 24px 0 14px;
+  border-bottom: 1px solid var(--line);
 }
-
-/* 空态 */
-.region-empty {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: clamp(20px, 2.6vw, 28px);
-  border: 1px dashed rgba(255, 255, 255, .22);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, .02);
+.region-venue-info h3 { margin-block: 4px; font-size: clamp(1.07rem, 1.65vw, 1.35rem); }
+.region-district {
+  display: inline-block;
+  padding-left: 9px;
+  border-left: 2px solid var(--accent);
+  font-size: .8rem;
+  line-height: 1.2;
 }
-.region-empty-title { font-size: 1.05rem; font-weight: 650; line-height: 1.5; }
-.region-empty p:not(.region-empty-title) { max-width: 48em; color: var(--muted); font-size: .9375rem; line-height: 1.8; overflow-wrap: anywhere; }
-.region-empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  margin-top: 4px;
-}
-
-/* 数据说明 */
-.region-notes {
-  gap: 18px;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-}
-.region-note-list {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding-left: 1.2em;
-  color: #c7c7cc;
-  font-size: .9rem;
-  line-height: 1.8;
-}
-.region-note-list li { overflow-wrap: anywhere; }
-.region-note-list li::marker { color: var(--accent); }
-.region-meta-grid {
+.region-venue-spec p { margin-top: 5px; }
+.region-actions button, .region-calendar a[download] { text-decoration: underline; text-underline-offset: 5px; }
+.region-venue details { grid-column: 1 / -1; }
+.region-venue summary { width: fit-content; font-size: .85rem; }
+.region-venue details p { max-width: 54em; }
+.region-venue .region-links { margin-top: 4px; }
+.region-org-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
-  margin: 0;
+  gap: clamp(28px, 5vw, 64px);
 }
-.region-meta-grid > div {
-  min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .02);
-}
-.region-meta-grid dt { margin-bottom: 4px; color: var(--muted); font-size: .78rem; font-weight: 600; line-height: 1.5; letter-spacing: .06em; }
-.region-meta-grid dd { margin: 0; color: #d6d6db; font-size: .9rem; line-height: 1.75; overflow-wrap: anywhere; }
-.region-disclaimer { color: var(--muted); font-size: .8125rem; line-height: 1.75; overflow-wrap: anywhere; }
-.region-review {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 20px;
-  padding-top: 18px;
+.region-org-grid > div > p { padding-block: 12px; color: var(--muted); font-size: .85rem; }
+.region-org {
   border-top: 1px solid var(--line);
+  padding: 20px 0 12px;
 }
-.region-review > div { min-width: 0; }
-.region-review h3 { margin-bottom: 4px; font-size: .95rem; line-height: 1.5; }
-.region-review p { color: var(--muted); font-size: .875rem; line-height: 1.75; overflow-wrap: anywhere; }
-
-/* 页脚 */
-.region-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 18px;
-  padding-top: 4px;
-}
-.region-foot-note { color: var(--muted); font-size: .8125rem; line-height: 1.65; overflow-wrap: anywhere; }
-
-/* 404 */
-.region-404 { padding-block: clamp(24px, 5vw, 72px); }
-.region-404 p:not(:first-child) { max-width: 34rem; }
+.region-org p, .region-calendar p { margin-top: 6px; }
+.region-org-links { margin-top: 6px; gap: 0 12px; }
+.region-archive { border-top: 1px solid var(--line); }
+.region-archive summary { padding-block: 12px; font-size: 1.05rem; }
+.region-archive > div { padding-bottom: 20px; }
+.region-archive .region-event-foot { margin-top: -6px; }
+.region-calendar { padding-block: 22px; border-block: 1px solid var(--line); }
+.region-note { align-items: flex-start; }
+.region-note details { flex: 1 1 65%; max-width: 48rem; }
+.region-note summary { max-width: 14em; }
+.region-note li + li { margin-top: 6px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .region-channel:hover {
-    border-color: rgba(255, 255, 255, .32);
-    background: #17171b;
-    transform: translateY(-2px);
-  }
-  .region-channel:hover .region-channel-go,
-  .region-out:hover,
-  .region-text-link:hover,
-  .region-back:hover,
-  .region-crumbs a:hover { color: var(--accent); }
-  .region-out:hover,
-  .region-text-link:hover,
-  .region-crumbs a:hover { text-decoration-color: var(--accent); }
+  .region-page :where(a, button, summary):not(.btn):hover { color: var(--accent); }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .region-channel, .region-out, .region-text-link, .region-back, .region-crumbs a { transition: none; }
-  .region-channel:hover { transform: none; }
+@media (max-width: 960px) {
+  .region-city-card, .region-spread { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 20px; }
+  .region-filters { column-gap: 10px; }
+  .region-venue { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+  .region-venue-spec { grid-column: 1; }
+  .region-venue-spec p { display: inline; margin-left: 12px; }
+  .region-actions { grid-column: 2; grid-row: 1 / 3; }
 }
-
-@media (max-width: 1024px) {
-  .region-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .region-review { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .region-city-card { background: var(--card); }
-}
-
-@media (max-width: 860px) {
-  .region-channel-grid { grid-template-columns: 1fr; }
-  .region-quickfacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .region-soon { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 680px) {
-  .region-page { gap: 38px; }
-  .region-hero-row { align-items: flex-start; }
-  .region-section-head { align-items: flex-start; }
-  .region-section-head > p { max-width: none; }
-  .region-counts { gap: 10px; }
-  .region-meta-grid, .region-review { grid-template-columns: 1fr; }
-  .region-venue-facts > div { grid-template-columns: 1fr; gap: 2px; }
-  .region-venue-head { gap: 8px; }
-  .region-event-foot, .region-venue-foot { align-items: flex-start; }
-}
-
-@media (max-width: 420px) {
-  .region-stamp { gap: 10px 18px; }
-  .region-counts > div { padding: 12px; }
-  .region-quickfacts li { padding: 12px; }
-  .region-event, .region-org { padding: 16px; }
-  .region-notes { padding: 18px 16px; }
+@media (max-width: 720px) {
+  .region-city-card, .region-spread, .region-org-grid { grid-template-columns: minmax(0, 1fr); }
+  .region-index { gap: 26px; }
+  .region-word { font-size: clamp(6rem, 26vw, 9rem); }
+  .region-spread h1, .region-city-card h2 { margin-top: 10px; }
+  .region-jumps { margin-top: 6px; gap: 0 18px; }
+  .region-current { padding: 20px 0 0; border: 0; border-top: 1px solid var(--line); }
+  .region-event-source { gap: 0 10px; }
+  .region-section-head { margin-bottom: 14px; }
+  .region-filters { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .region-filters input[type="search"] { grid-column: 1 / -1; }
+  .region-filters :is(button,label) { padding-inline: 4px; font-size: .875rem; }
+  .region-filters select { padding-inline: 8px; }
+  .region-distance { gap: 6px; }
+  .region-results { padding-block: 10px; }
+  .region-venue { grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding-block: 16px; }
+  .region-venue-spec strong { font-size: .92rem; }
+  .region-venue-spec p { display: block; margin: 0; }
+  .region-actions { grid-column: 1; grid-row: auto; justify-content: space-between; }
+  .region-venue details { border-top: 1px dashed var(--line); }
+  .region-venue summary { width: 100%; }
+  .region-note details { flex-basis: 100%; }
+  .region-note summary { max-width: none; }
+  .region-note, .region-calendar { gap: 14px; }
 }

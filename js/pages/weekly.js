@@ -1,4 +1,4 @@
-import { ARTICLES } from '../content.js';
+import { ARTICLES, NEWS, newsHref } from '../content.js';
 import { readState } from '../library.js';
 import { siteAPI, getData } from '../api.js';
 import { esc, storageGet, storageSet } from '../utils.js';
@@ -16,44 +16,106 @@ const choices = [
 const visible = item => item && !item.hidden && !item.deleted &&
   item.status !== 'hidden' && item.status !== 'deleted';
 
-function story([key, article], feature = false) {
+// 专题编号只表示阅读顺序。周刊、新闻和手记继续用各自原有的固定地址。
+const sections = [
+  ['', '本期'], ['track', '田径'], ['ai', 'AI'], ['notes', '制作手记'],
+];
+const issueHref = key => `#/weekly/${encodeURIComponent(key)}`;
+const labelOf = item => item.tag?.split('·').at(-1)?.trim() || '';
+const serial = n => String(n + 1).padStart(2, '0');
+
+function cover([key, article], feature = false) {
   const title = article.title || '';
-  const category = article.tag?.split('·').at(-1)?.trim() || '';
   const headline = title.replace(/^[^：]*第一期：/, '').split(/(?<=，)/u);
   const intro = (article.intro || article.lead || '')
     .replace(/^HLGDW 田径周报第一期：/, '')
     .replace(/^用 AI 干活[^。]*。/, '');
   const picture = /^\/[\w-]+\.(?:jpg|webp|png)$/i.test(article.img) ? article.img : '';
+  const href = issueHref(key);
   const [width, height] = feature ? [1920, 960] : key === 'w3' ? [1535, 1920] : [1920, 1280];
   const image = picture ? `<img src="${esc(picture)}" width="${width}" height="${height}"
-      loading="${feature ? 'eager' : 'lazy'}" alt="${esc(article.cap || title)}">` : '';
+    loading="${feature ? 'eager' : 'lazy'}" alt="${esc(article.cap || title)}">` : '';
   return `<article class="wk-story ${feature ? 'wk-lead' : 'wk-brief'}">
-    <a href="#/weekly/${encodeURIComponent(key)}" aria-label="${esc(title)}">
-      ${feature ? image : ''}
-      <div class="wk-byline"><span>${esc(category)}</span>
-        ${feature && picture ? `<span>${esc(article.cap || '')}</span>` : ''}
+    <a href="${href}">
+      ${image}
+      <div class="wk-copy">
+        <div class="wk-byline">${esc(labelOf(article))}</div>
+        <h2>${headline.map(part => `<span>${esc(part)}</span>`).join('')}</h2>
+        <p class="wk-summary">${esc(intro)}</p>
+        <span class="wk-read" data-reader-href="${href}"></span>
       </div>
-      <h2>${headline.map(part => `<span>${esc(part)}</span>`).join('')}</h2>
-      <div class="wk-summary">${feature ? '' : image}<p>${esc(intro)}</p></div>
-      <span class="wk-read" data-reader-href="#/weekly/${encodeURIComponent(key)}"></span>
     </a>
   </article>`;
 }
 
-export default function render(page, { signal } = {}) {
-  const [lead, ...briefs] = Object.entries(ARTICLES).filter(([, article]) => visible(article));
+function issue(entries) {
+  const [lead, ...briefs] = entries;
+  if (!lead) return '<p class="wk-empty">本期暂无文章。</p>';
+  return `<div class="wk-columns">${cover(lead, true)}
+    ${briefs.length ? `<div class="wk-briefs">${briefs.map(entry => cover(entry)).join('')}</div>` : ''}
+  </div>`;
+}
+
+async function series(key, entries) {
+  let title, more, items;
+  if (key === 'notes') {
+    const { NOTES } = await import('../trust-data.js');
+    title = '工作室的制作日记';
+    more = ['#/notes', '全部手记'];
+    items = NOTES.filter(visible).map(note => ({
+      href: '#/notes/' + encodeURIComponent(note.slug), title: note.title, tag: note.tag, summary: note.summary,
+    }));
+  } else {
+    const track = key === 'track';
+    title = track ? '从百米跑道到标枪赛场' : '从提问到选模型';
+    more = track ? ['#/track-desk', '田径资料台'] : ['#/ai-desk', '更多 AI 动态'];
+    items = entries.filter(([, article]) => labelOf(article).startsWith(track ? '田径' : 'AI'))
+      .map(([id, article]) => ({ href: issueHref(id), title: article.title, tag: labelOf(article) }));
+    if (track) {
+      for (const [index, item] of NEWS.entries()) {
+        if (visible(item) && item.tag?.startsWith('田径')) {
+          items.push({ href: newsHref(index), title: item.title, tag: labelOf(item) });
+        }
+      }
+    }
+  }
+  return `<section class="wk-series" aria-label="专题连载">
+    <header><h2>${title}</h2><a href="${more[0]}">${more[1]} <span aria-hidden="true">→</span></a></header>
+    <ol>${items.map((item, i) => `<li class="wk-story">
+      <a href="${esc(item.href)}">
+        <span class="wk-no" aria-hidden="true">${serial(i)}</span>
+        <div><div class="wk-byline">${esc(item.tag)}</div>
+          <h3>${esc(item.title)}</h3>
+          ${item.summary ? `<p class="wk-summary">${esc(item.summary)}</p>` : ''}
+        </div>
+        <span class="wk-read" ${key === 'notes' ? '' : `data-reader-href="${esc(item.href)}"`}>阅读全文</span>
+      </a></li>`).join('')}</ol>
+  </section>`;
+}
+
+export default async function render(page, { signal, params } = {}) {
+  const entries = Object.entries(ARTICLES).filter(([, article]) => visible(article));
+  const selected = sections.find(([id]) => id === params?.get('series'))?.[0] || '';
+  const content = selected ? await series(selected, entries) : issue(entries);
+  if (signal?.aborted) return;
   page.innerHTML = `<div class="wk-edition">
     <header class="wk-masthead">
-      <h1>每周发布</h1>
-      <div class="wk-issue"><strong>第一期</strong><time datetime="${issueDate}">${issueDate.replaceAll('-', '.')}</time></div>
-      <nav aria-label="周刊快捷入口">
-        <a href="#/poll">下期投票</a><a href="#/discuss">公开讨论墙</a>
-        <a href="/rss.html" target="_blank" rel="noopener">RSS 订阅 <span aria-hidden="true">↗</span></a>
-      </nav>
+      <div class="wk-title">
+        <span lang="en" aria-hidden="true">WEEKLY</span>
+        <h1>每周发布</h1>
+        ${!selected ? `<div class="wk-issue">第一期 <time datetime="${issueDate}">${issueDate.replaceAll('-', '.')}</time></div>` : ''}
+      </div>
+      <div class="wk-nav">
+        <nav id="weeklySeries" aria-label="周刊与专题连载">
+          ${sections.map(([key, label]) => `<a href="#/weekly${key ? '?series=' + key : ''}"${selected === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+        </nav>
+        <nav class="wk-shortcuts" aria-label="周刊快捷入口">
+          <a href="#/poll">下期投票</a><a href="#/discuss">公开讨论墙</a>
+          <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS 订阅 <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a>
+        </nav>
+      </div>
     </header>
-    ${lead ? `<div class="wk-columns">${story(lead, true)}
-      ${briefs.length ? `<div class="wk-briefs">${briefs.map(entry => story(entry)).join('')}</div>` : ''}
-    </div>` : '<p class="wk-empty">本期暂无文章。</p>'}
+    ${content}
     <div id="pollBox"></div>
     <section id="discuss" class="disc" aria-label="公开讨论墙"></section>
   </div>`;
@@ -66,7 +128,7 @@ export default function render(page, { signal } = {}) {
       if (action === label.textContent) continue;
       label.textContent = action;
       const link = label.closest('a');
-      link.setAttribute('aria-label', `${action}，${link.querySelector('h2').textContent}`);
+      link.setAttribute('aria-label', `${action}，${link.querySelector('h2, h3').textContent}`);
     }
   }
   refreshLinks();

@@ -32,10 +32,11 @@ HEIGHTS = {390: 844, 768: 1024, 1024: 768, 1440: 900}
 RELOAD = {
     "#/ai", "#/sponsor", "#/field-notes", "#/news/0",
     "#/store/slides", "#/workflows", "#/space", "#/pb",
+    "#/training", "#/pace", "#/credits", "#/reaction", "#/store/mark-8k",
 }
 SECTIONS = (
     "home track ai weekly store contact sponsor field-notes changelog track-lab "
-    "track-desk ai-desk region region/hefei notes privacy standards "
+    "track-desk ai-desk region region/hefei notes privacy standards training pace credits reaction "
     "track-desk/wind-legal track-desk/news/digest-wind-rounding track/event/doha-diamond-league-2027 "
     "story join poll discuss labs ai/arena ai-ranking space pb tools bib workflows ai-assistant"
 )

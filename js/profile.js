@@ -51,6 +51,7 @@ export function initFooter() {
         <a href="#/changelog">更新日志</a>
         <a href="#/notes">制作手记</a>
         <a href="#/standards">内容准则</a>
+        <a href="#/credits">来源与许可</a>
         <a href="#/privacy">隐私与数据</a>
         <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS 订阅</a>
         <a href="#/sponsor">赞助与合作</a>

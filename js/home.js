@@ -1,3 +1,4 @@
+import { bindReaction, reactionPanel } from './reaction.js';
 import { ARTICLES } from './content.js';
 import { esc, reducedMotion, activeLayer, storageGet } from './utils.js';
 import { mountProfile } from './profile.js';
@@ -44,7 +45,17 @@ const frames = [
     url: '#/pb',
   },
 ];
+const disciplines = ['100 M   /   FINISH', '100 M   /   START', 'ATHLETICS   /   STADIUM', 'AI   /   COMPUTING', 'CITY   /   SHANGHAI', 'CITY   /   NANJING', 'CITY   /   HANGZHOU'];
 const duration = 9000;
+function frameImage(index) {
+  const [name, w, h, alt] = frames[index].photo;
+  const preview = '/assets/hero-' + name.replace(/^hero-/, '') + '-960.webp';
+  const middle = index === 0 ? '/assets/hero-finish-1536.webp 1536w, ' : '';
+  return `<img src="/${name}.jpg" srcset="${preview} 960w, ${middle}/${name}.jpg ${w}w"
+    sizes="(max-width: 600px) 960px, 100vw" width="${w}" height="${h}" alt="${esc(alt)}"
+    decoding="async" fetchpriority="${index ? 'low' : 'high'}">`;
+}
+
 const twoDigits = value => String(value).padStart(2, '0');
 // 第一期的发布日期在内容、文章层、周刊页与 RSS 中长期一致；内容写了 pubDate 时优先取内容。
 const FIRST_ISSUE_DATE = '2026-12-28';
@@ -55,17 +66,15 @@ function hero() {
   return `
     <section class="chapter" id="home" aria-labelledby="homeTitle">
       <div class="carousel" id="carousel" role="group" aria-roledescription="轮播图" aria-label="赛场、科技与城市摄影">
-        ${frames.map(({ photo: [name, w, h, alt] }, i) => `
-          <div class="slide${i ? '' : ' on'}" aria-hidden="${i !== 0}">
-            <img src="/${name}.jpg" srcset="/assets/hero-${name.replace(/^hero-/, '')}-960.webp 960w, /${name}.jpg ${w}w" sizes="(max-aspect-ratio: 1/1) 156svh, 100vw" alt="${alt}" width="${w}" height="${h}" decoding="async"
-              loading="${i ? 'lazy' : 'eager'}" fetchpriority="${i ? 'low' : 'high'}">
-          </div>`).join('')}
+        ${frames.map((_, i) => `
+          <div class="slide${i ? '' : ' on'}" aria-hidden="${i !== 0}">${i ? '' : frameImage(0)}</div>`).join('')}
       </div>
       <div class="hero-center wrap" aria-live="off" aria-atomic="true">
-        <h1 class="hero-tag" id="homeTitle" lang="en"><span>SET THE</span> <span>PACE.</span></h1>
+        <p class="frame-discipline" lang="en">${disciplines[0]}</p>
+        <h1 class="hero-tag" id="homeTitle" lang="en"><span>SET THE</span> <span>PACE<i>.</i></span></h1>
         <div class="cta-row">
-          <button type="button" class="btn discover">探索工作室 <span aria-hidden="true">↓</span></button>
-          <a class="btn primary" href="${esc(first.url)}">${esc(first.action)}</a>
+          <a class="btn primary" href="#/reaction">测起跑反应 <span aria-hidden="true">↘</span></a>
+          <a class="frame-action" href="${esc(first.url)}">${esc(first.action)}</a>
         </div>
       </div>
       <div class="hero-controls wrap">
@@ -286,16 +295,16 @@ function refreshAi(card) {
 
 function lanes() {
   const sections = [
-    ['TRACK', '田径', 'track-desk', 'hero-start', [['赛历', 'track?view=calendar'], ['工具箱', 'tools'], ['百米模拟', 'track-lab']]],
-    ['AI', '人工智能', 'ai-desk', 'hero-ai2', [['模型榜', 'ai'], ['选模型', 'ai-assistant'], ['工作流', 'workflows']]],
-    ['STUDIO', '创作', 'story', 'studio-desk', [['实验室', 'labs'], ['好物', 'store'], ['制作手记', 'notes']]],
+    ['TRACK', '田径', 'track-desk', 'start', [['训练日', 'training'], ['赛历', 'track?view=calendar'], ['工具箱', 'tools']]],
+    ['AI', '人工智能', 'ai-desk', 'ai', [['决策台', 'ai-assistant'], ['模型榜', 'ai'], ['工作流', 'workflows']]],
+    ['STUDIO', '创作', 'story', 'studio', [['节奏卡', 'pace'], ['好物', 'store'], ['制作手记', 'notes']]],
   ];
   return `<section class="gal home-lanes wrap" tabindex="-1" aria-label="探索工作室">
     <div class="lanes-grid">
       ${sections.map(([title, name, route, image, links]) => `
         <article class="home-lane">
           <a class="lane-photo" href="#/${route}">
-            <img src="/${image}.jpg" alt="" loading="lazy" width="800" height="640">
+            <img src="/assets/hero-lane-${image}.webp" alt="" loading="lazy" width="800" height="640">
             <h2><span lang="en">${title}</span>${name}</h2>
             <span aria-hidden="true">↗</span>
           </a>
@@ -308,7 +317,7 @@ function lanes() {
 function flagship() {
   return `<section class="gal home-case wrap" aria-labelledby="caseTitle">
     <div class="case-visual">
-      <img src="/hero-relay.jpg" alt="运动员张开双臂冲过终点" loading="lazy" width="1200" height="800">
+      <img src="/assets/hero-lane-relay.webp" alt="运动员张开双臂冲过终点" loading="lazy" width="1200" height="800">
       <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="lazy">
     </div>
     <div class="case-story">
@@ -324,7 +333,7 @@ function flagship() {
 function updates() {
   return `
     <aside class="home-updates wrap" aria-label="工作室动态">
-      <a href="#/changelog"><span>最近更新</span><b>3.1 · SET THE PACE.</b></a>
+      <a href="#/changelog"><span>最近更新</span><b>4.0 · 我的节奏</b></a>
       <a href="#/space" id="homeResume"><span>我的空间</span><b>查看收藏与阅读记录</b></a>
     </aside>`;
 }
@@ -358,7 +367,7 @@ async function loadShelf(shelf) {
   shelf.setAttribute('aria-busy', 'true');
   try {
     const items = await getCatalogue();
-    const picks = ['brass-bookmark', 'training-pro', 'pcb-ruler', 'bib-pocket']
+    const picks = ['mark-8k', 'training-pro', 'pcb-ruler', 'bib-pocket']
       .map(id => items.find(item => item.id === id))
       .filter(item => item && /^\/assets\/product-[a-z0-9-]+\.webp$/.test(item.image));
     if (!picks.length) throw new Error();
@@ -494,6 +503,7 @@ function bindHero(root) {
   const toggle = root.querySelector('.hero-toggle');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let current = 0;
+  let requested = 0;
   let active = true;
   let visible = true;
   let paused = reducedMotion();
@@ -501,7 +511,13 @@ function bindHero(root) {
   let pressing = false;
   let timer, started, remaining = duration;
   const copy = root.querySelector('.hero-center');
-  const mainLink = copy.querySelector('.primary');
+  const mainLink = copy.querySelector('.frame-action');
+  let preloadTimer, request = 0;
+  function hydrate(i) {
+    const slide = slides[i];
+    if (!slide.firstElementChild) slide.innerHTML = frameImage(i);
+    return slide.firstElementChild;
+  }
 
   function schedule() {
     if (timer) {
@@ -509,23 +525,37 @@ function bindHero(root) {
       timer = undefined;
       remaining = Math.max(0, remaining - (performance.now() - started));
     }
+    clearTimeout(preloadTimer);
     const playing = active && visible && !document.hidden && !paused && !hovering && !pressing && !activeLayer();
     root.classList.toggle('playing', playing);
     copy.setAttribute('aria-live', paused ? 'polite' : 'off');
-    if (!playing) return;
+    if (!playing || requested !== current) return;
     started = performance.now();
+    // Hidden slides overlap the viewport, so loading=lazy alone fetches all seven.
+    if (!navigator.connection?.saveData) {
+      preloadTimer = setTimeout(() => hydrate((current + 1) % slides.length), Math.max(0, remaining - 3000));
+    }
     timer = setTimeout(() => show(current + 1), remaining);
   }
 
-  function show(index) {
+  async function show(index) {
     const next = (index + slides.length) % slides.length;
+    requested = next;
+    const ticket = ++request;
+    const img = hydrate(next);
     if (current !== next) {
+      remaining = duration;
+      clearTimeout(preloadTimer);
       clearTimeout(timer);
       timer = undefined;
-      remaining = duration;
+      if (!img.complete) {
+        try { await img.decode(); } catch { /* The global error handler supplies a fallback. */ }
+        if (ticket !== request) return;
+      }
     }
     current = next;
     const frame = frames[current];
+    root.querySelector('.frame-discipline').textContent = disciplines[current];
     mainLink.href = frame.url;
     mainLink.textContent = frame.action;
     slides.forEach((slide, i) => {
@@ -555,7 +585,7 @@ function bindHero(root) {
       event.preventDefault();
       const target = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: slides.length - 1 };
       show(target[event.key]);
-      dots[current].focus({ preventScroll: true });
+      dots[(target[event.key] + slides.length) % slides.length].focus({ preventScroll: true });
     });
   });
   toggle.addEventListener('click', () => pause(!paused));
@@ -579,7 +609,7 @@ function bindHero(root) {
     if (event.pointerType === 'mouse') { hovering = true; schedule(); }
   });
   mainLink.addEventListener('pointerleave', () => { hovering = pressing = false; schedule(); });
-  onSwipe(root, delta => show(current + delta));
+  onSwipe(root, delta => show(requested + delta));
   if ('IntersectionObserver' in globalThis) {
     const observer = new IntersectionObserver(entries => {
       visible = entries.at(-1).isIntersecting;
@@ -591,7 +621,11 @@ function bindHero(root) {
   show(0);
   return value => {
     active = value;
-    if (!active) hovering = pressing = false;
+    if (!active) {
+      hovering = pressing = false;
+      requested = current;
+      request++;
+    }
     schedule();
   };
 }
@@ -601,8 +635,8 @@ const landingPage = !document.body.dataset.entry && (!location.hash || ['#/', '#
 function showIdentity() {
   if (!landingPage || reducedMotion() || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
   try {
-    if (sessionStorage.getItem('hlgdw25:intro:31')) return;
-    sessionStorage.setItem('hlgdw25:intro:31', '1');
+    if (sessionStorage.getItem('hlgdw25:intro:40')) return;
+    sessionStorage.setItem('hlgdw25:intro:40', '1');
   } catch { /* 禁用存储时，每次加载最多挂载一次首页。 */ }
   const intro = document.createElement('div');
   intro.className = 'studio-intro';
@@ -625,13 +659,9 @@ let activateHero;
 export function initHome(main) {
   if (activateHero) return;
   showIdentity();
-  main.innerHTML = hero() + lanes() + happening() + flagship() + store() + updates()
+  main.innerHTML = hero() + reactionPanel() + lanes() + happening() + flagship() + store() + updates()
     + '<section class="gal home-profile wrap"><div class="matrix"></div><a class="home-more" href="#/join">加入共创 ↗</a></section>';
-  main.querySelector('.discover').addEventListener('click', () => {
-    const section = main.querySelector('.home-lanes');
-    section.focus({ preventScroll: true });
-    section.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth' });
-  });
+  bindReaction(main.querySelector('#reaction'));
   const now = main.querySelector('.home-now');
   const meetCard = now.querySelector('[data-now="meet"]');
   const aiCard = now.querySelector('[data-now="ai"]');

@@ -2,6 +2,17 @@ import { getData } from '../api.js';
 import { esc } from '../utils.js';
 
 const current = {
+  version: 'v4.0', date: '2026-12-31', title: '我的节奏',
+  changes: [
+    '在首页试一次起跑反应。看见信号再点，比较自己的最佳和中位数。',
+    '训练日记录每一组，回看周跑量和成绩变化。选中一条，就能带去更新个人最佳。',
+    '从我的空间制作节奏卡。用自己的训练照调整取景，或选纯黑背景，再保存竖版或横版。',
+    '在 AI 决策台填入用量、价格和实测速度，把比较结果导出为图片或 Markdown。',
+    '增加黑曜 8K 壁纸、合肥场馆指南、周刊专题和来源与许可。'
+  ]
+};
+
+const studio = {
   version: 'v3.1', date: '2026-12-30', title: 'SET THE PACE.',
   changes: [
     '黑底五色丝带标志开场，直达田径、AI 和创作。每个标签页只播放一次，开启减少动态效果时跳过。',
@@ -44,7 +55,7 @@ const earlier = {
   ]
 };
 
-const fixed = [current, third, previous, earlier];
+const fixed = [current, studio, third, previous, earlier];
 
 export default async function render(page) {
   const { releases } = await getData('changelog');

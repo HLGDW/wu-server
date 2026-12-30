@@ -1,7 +1,31 @@
 // 展示顺序由编辑选择。首页、搜索和商店使用同一份目录，旧链接沿用原 ID。
 const collection = [
   {
+    id: 'mark-8k', name: '五色丝带 · 黑曜 8K', file: 'hlgdw-black-8k.png', bytes: 1078831,
+    series: '桌面与壁纸', scenario: '16:10 宽屏桌面',
+    spec: '7680 × 4800 · 16:10',
+    desc: '纯黑桌面中央，只留五色丝带。为 16:10 屏幕制作的 7680 × 4800 PNG 壁纸。',
+    story: '桌面两侧给图标留白。使用其他宽高比的屏幕时，选择「适应」并把桌面底色设为黑色，可以完整保留画面。',
+    releaseNote: '本次新增单张 8K 桌面原图，直接下载 PNG，无需解压。',
+    aliases: ['壁纸', '桌面', '8K', '黑曜', '五色丝带', '品牌标志', 'PNG', '16:10'],
+    related: ['wallpaper-3', 'wallpaper-2', 'wallpaper'],
+    suitable: '使用 16:10 显示器，喜欢纯黑背景和居中图案的人。',
+    notSuitable: '需要手机竖版、透明标志或可编辑设计文件的人。',
+    steps: [
+      '下载 PNG 原图。页面展示的是缩小预览，设为桌面时请用下载的文件。',
+      '在系统的桌面背景设置中选择这张 PNG。',
+      '16:10 屏幕可铺满。其他比例建议选择「适应」，避免裁切。',
+    ],
+    faq: [
+      { q: '页面上的预览图就是 8K 文件吗？', a: '页面使用 1200 × 750 的 WebP 预览。点「免费下载 PNG」获取 7680 × 4800 的原图。' },
+      { q: '有手机竖版吗？', a: '这份文件只含桌面横版。下方三辑跑道壁纸另有手机竖版。' },
+    ],
+    licenseNote: '供个人桌面使用。商用、转发原文件或单独使用品牌标志，请先联系工作室确认授权。',
+  },
+  {
     id: 'slides', name: '运动视觉 PPT 模板', file: 'slides.pptx', bytes: 4721391,
+    series: '赛事与训练', scenario: '赛前提案和赛后复盘',
+    releaseNote: '横版 12 页，覆盖招募、赛程、预算和复盘。',
     spec: '16:9 横版 · 12 页', preview: ['封面', '预算图'],
     desc: '从招募到赛后复盘，用一套演示文稿讲清赛事计划。',
     story: '把赛程、分工和预算放在同一套视觉里。先替换赛事名和日期，再逐页填入自己的内容。示例信息仅作排版参考。',
@@ -10,6 +34,8 @@ const collection = [
   },
   {
     id: 'training', name: '田径训练与成绩记录表', file: 'training.xlsx', bytes: 26460,
+    series: '赛事与训练', scenario: '记录四项短跑成绩',
+    releaseNote: '区分手计时与电计时，支持 120 条记录和近 8 周跑量。',
     spec: '短跑四项 · 120 条记录', preview: ['总览', '记录表'],
     desc: '记下训练和比赛中的每一趟，分开查看不同计时方式的个人最好成绩。',
     story: '手计时和电计时要分开比较。支持 60、100、200、400 米，填完明细即可查看个人最好成绩和近 8 周跑量。',
@@ -18,6 +44,8 @@ const collection = [
   },
   {
     id: 'wallpaper-2', name: '破晓 · 跑道壁纸第二辑', file: 'wallpaper-2.zip', bytes: 2397758,
+    series: '桌面与壁纸', scenario: '日出山脊，电脑与手机',
+    releaseNote: '第二辑以日出为主题，横版与竖版分别构图。',
     desc: '山脊迎来日出，清晨的第一束光落在跑道上。',
     story: '桌面横版保留山脊的开阔，手机竖版沿着分道线望向远处。两张独立构图各有两种输出尺寸。',
     related: ['wallpaper', 'mat', 'posters'],
@@ -25,6 +53,8 @@ const collection = [
   },
   {
     id: 'mat', name: 'Circuit × Track 桌垫',
+    series: '工作室周边', scenario: '实验台与办公桌',
+    releaseNote: '电路走线与跑道弯道连接，材质和尺寸待打样确认。',
     spec: '电路走线 × 田径跑道', desc: '铜色走线穿过芯片，在桌面另一端汇成一道弯道。',
     story: '把实验台和运动场放在同一张桌垫上。信号从芯片的引脚出发，经过几次转折，顺着跑道的弧线延伸到五色标志。',
     related: ['badge', 'bottle', 'lab-notes'],
@@ -32,6 +62,8 @@ const collection = [
   },
   {
     id: 'calendar', name: '2027 田径精选赛历合集', file: 'calendar.ics', bytes: 2622,
+    series: '赛事与训练', scenario: '把比赛日加入日历',
+    releaseNote: '收录 2027 年 6 场精选赛事，按主办城市的比赛日导入。',
     spec: '6 场赛事 · 全天日历', desc: '一次导入 2027 年精选钻石联赛分站、总决赛及北京世锦赛。',
     story: '下载后用日历应用打开，选择目标日历并确认导入。日期按主办城市当地比赛日记录，具体开赛时间请以赛事官网为准。',
     read: ['#/track', '查看赛历与来源'], related: ['training', 'posters', 'slides'],
@@ -39,6 +71,8 @@ const collection = [
   },
   {
     id: 'posters', name: '田径赛事海报模板包', file: 'posters.pptx', bytes: 2661537,
+    series: '赛事与训练', scenario: '招募、倒计时与成绩发布',
+    releaseNote: '6 张竖版海报，可编辑文字后导出。',
     spec: '3:4 竖版 · 6 张', preview: ['报名海报', '倒计时海报'],
     desc: '从招募、倒计时到成绩发布，六张可编辑的竖版赛事海报。',
     story: '选一张适合当前赛程的版式，替换标题、时间与项目，再导出图片。发布前请逐项核对示例人名、赛程和成绩。',
@@ -47,6 +81,8 @@ const collection = [
   },
   {
     id: 'scores', name: 'AI 大模型实测评分表', file: 'scores.xlsx', bytes: 17137,
+    series: 'AI 与工程', scenario: '给不同模型做同题测试',
+    releaseNote: '可自设权重，按五个维度比较 8 个模型。',
     spec: '8 个模型 · 60 条评测', preview: ['得分总览', '评测表'],
     desc: '自己出题、调权重，找出最适合日常任务的模型。',
     story: '先给各模型相同的任务和输入，再记录五个维度的表现。根据自己的用途调节权重，查看百分制对比结果。',
@@ -55,6 +91,8 @@ const collection = [
   },
   {
     id: 'workflows', name: 'Agent 工作流与任务指令库', route: '#/workflows',
+    series: 'AI 与工程', scenario: '快速起草任务指令',
+    releaseNote: '学习、工程、创作和效率四类场景，在线选择并复制。',
     spec: '4 类场景 · 12 套工作流', desc: '把学习、工程、创作和效率任务拆成可复制的操作步骤。',
     story: '选一个任务，阅读输入示例，替换成自己的材料和交付要求。复制前请先移除个人信息、账号和密钥。',
     related: ['handbook', 'scores', 'lab-notes'],
@@ -62,6 +100,8 @@ const collection = [
   },
   {
     id: 'lab-notes', name: '电子实验与故障排查记录单', file: 'lab-notes.docx', bytes: 17303,
+    series: 'AI 与工程', scenario: '实验记录和故障复测',
+    releaseNote: '两页可编辑表单，分开记录测量条件与排障过程。',
     spec: 'A4 纵向 · 2 页', preview: ['测量记录', '排障复测'],
     desc: '记录测量条件、预期值和实测值，每轮排查只改一个变量。',
     story: '在实验台边先写清仪器设置和测量点，再按轮次记下故障现象、改动和复测结果。文档可编辑，也适合打印后手填。',
@@ -70,6 +110,8 @@ const collection = [
   },
   {
     id: 'cap', name: 'HLGDW 轻量运动帽', spec: '黑色帽身 · 五色绣标',
+    series: '工作室周边', scenario: '训练和日常出行',
+    releaseNote: '黑色帽身配五色绣标，帽型仍在征集意见。',
     desc: '把五色标识缩成一枚绣标，留在黑色帽身上。',
     story: '在深色主调上保留小面积的彩色细节，和 Run & Build 跑衫搭成一套。欢迎在意向留言里写下喜欢的帽型。',
     related: ['tee', 'towel', 'bottle'],
@@ -77,6 +119,8 @@ const collection = [
   },
   {
     id: 'towel', name: 'Track 01 运动毛巾', spec: '跑道分道线 · 终点线',
+    series: '工作室周边', scenario: '赛后擦汗与场边休息',
+    releaseNote: '以跑道分道线与终点线为图案，织法与尺寸待打样。',
     desc: '将跑道的分道线和终点线织进一条运动毛巾。',
     story: '从训练后的短暂停歇里取材，展开时能看到完整的跑道图案，折叠以后还留下一段线条。',
     related: ['bottle', 'tee', 'cap'],
@@ -84,6 +128,8 @@ const collection = [
   },
   {
     id: 'bottle', name: 'HLGDW 随行运动水杯', spec: '磨砂黑 · 五色细节',
+    series: '工作室周边', scenario: '上课和训练途中补水',
+    releaseNote: '磨砂黑杯身配五色细节，容量和杯盖结构待定。',
     desc: '从实验桌到训练场，一只带着五色标志的深色随行杯。',
     story: '让杯身保持简洁，只在局部点出工作室的颜色。容量、杯盖结构和材质还在讨论中，欢迎留下使用偏好。',
     related: ['mat', 'towel', 'cap'],
@@ -91,6 +137,8 @@ const collection = [
   },
   {
     id: 'handbook', name: 'HLGDW AI 提示词与 Agent 效率手册 (v1.0)', file: 'handbook.pdf', bytes: 785994,
+    series: 'AI 与工程', scenario: '从编写提示词到验收结果', version: 'v1.0',
+    releaseNote: '16 页中文手册，配合在线工作流练习。',
     short: 'AI 提示词与 Agent 效率手册', spec: '中文手册 · 16 页', preview: ['封面', '试读'],
     desc: '从三句话写清任务，到检查 Agent 的交付结果。',
     story: '遇到复杂任务时，先写清目标、限制和交付形式。用手册中的例子对照自己的任务，再配合在线工作流练习。',
@@ -99,6 +147,8 @@ const collection = [
   },
   {
     id: 'wallpaper', name: 'HLGDW 五色丝带 × 跑道 4K 极简壁纸套装', file: 'wallpaper.zip', bytes: 2886155,
+    series: '桌面与壁纸', scenario: '夜间跑道，电脑与手机',
+    releaseNote: '第一辑收录夜色弯道，两幅原稿各导出两种尺寸。',
     short: '踏夜 · 跑道壁纸第一辑', desc: '夜色里的跑道，五色微光沿弯道向前延伸。',
     story: '把标志的五种颜色放回夜间跑道。横、竖两幅原稿分别适配桌面和手机，留出图标摆放的空间。',
     related: ['wallpaper-2', 'mat', 'badge'],
@@ -106,6 +156,8 @@ const collection = [
   },
   {
     id: 'tee', name: 'HLGDW "Run & Build" 轻量速干运动 Tee',
+    series: '工作室周边', scenario: '训练日穿着',
+    releaseNote: '轻量跑衫概念方案，接受配色与尺码偏好。',
     short: 'Run & Build 速干 Tee', spec: '轻量跑衫 · 五色小标',
     desc: '一件为训练日设计的运动短袖，留下小小的五色标记。',
     story: '设计围绕轻量和速干展开。收集到 50 件意向后再评估打样与开团，欢迎写下偏好的尺码和配色。',
@@ -114,6 +166,8 @@ const collection = [
   },
   {
     id: 'badge', name: 'HLGDW 五色丝带金属徽章与贴纸套装',
+    series: '工作室周边', scenario: '装饰背包和笔记本',
+    releaseNote: '金属徽章与贴纸组合，工艺及编号以打样结果为准。',
     short: '五色丝带徽章与贴纸', spec: '金属徽章 · 贴纸',
     desc: '将工作室标志做成一套可以随身携带的小物件。',
     story: '同一个标志，两种用法。徽章别在背包上，贴纸留给笔记本。金属材质、贴纸工艺与编号以打样结果为准。',
@@ -122,6 +176,8 @@ const collection = [
   },
   {
     id: 'rules-card', name: '田径规则速查卡', file: 'rules-card.pdf', bytes: 1064320,
+    series: '赛事与训练', scenario: '现场观赛与赛前查阅',
+    releaseNote: '5 页 A4 摘要，保留官方入口，便于核对原文。',
     spec: 'PDF · A4 速查卡（5 页）', preview: ['封面', '规则卡'],
     desc: '把风速、起跑、分道、接力、计时、田赛、全能、路跑和 PB 口径收进 5 页 A4，打印出来随手查。',
     story: '从“+2.03 为什么算超风速”到“4×100 米接力区有多长”，把最容易记混的规则做成 5 页速查卡。每一页都留了世界田联与中国田协的官方入口和整理日期，方便回到原文核对。',
@@ -156,6 +212,8 @@ const collection = [
   },
   {
     id: 'training-pro', name: 'HLGDW 训练记录表 2.0', file: 'training-pro.xlsx', bytes: 53946,
+    series: '赛事与训练', scenario: '汇总周跑量和比赛记录', version: '2.0',
+    releaseNote: '新增每周训练与跑量、比赛记录、PB 说明三个工作表。',
     spec: '短跑四项 · 增强记录', preview: ['总览', '记录表'],
     desc: '120 行成绩模板、周跑量自动汇总、比赛记录和 PB 口径说明，把每一趟训练与比赛记清楚。',
     story: '手计时和电计时分开，超风速和缺测单独标出，60 / 100 / 200 / 400 米各看各的 PB。新增「周跑量与训练记录」「比赛记录」和「PB 说明」，示例行都已标注“示例”，删掉即可开始自己的记录。记录工具，不是训练处方。',
@@ -190,10 +248,12 @@ const collection = [
   },
   {
     id: 'wallpaper-3', name: '五色分道线 · 壁纸第三辑', file: 'wallpaper-3.zip', bytes: 5731547,
+    series: '桌面与壁纸', scenario: '五色跑道，电脑与手机',
+    releaseNote: '第三辑沿跑道展开五色分道线，含横竖两组画面。',
     spec: '4 张 JPEG · 桌面 4K / 手机竖版', preview: ['桌面版', '手机版'],
     desc: '晨光掠过黑色跑道，红、橙、黄、青、蓝五条分道线沿弯道向前。',
     story: '第三辑以“五色分道线”为题：桌面横版把五道色带拉成开阔的跑道，手机竖版顺着分道线向上延伸。共 4 张 JPEG，桌面 3840×2160、2560×1440，手机 1440×3120、1080×1920。',
-    related: ['wallpaper-2', 'wallpaper', 'mat'],
+    related: ['mark-8k', 'wallpaper-2', 'wallpaper', 'mat'],
     aliases: ['壁纸', '第三辑', '五色', '4k', 'zip', '分道线'],
     suitable: '喜欢深色极简、五色视觉和跑道分道线元素，想给电脑与手机换一套统一壁纸的人。',
     notSuitable: '需要可商用图库授权、可编辑源文件（PSD / AI）或 21:9 超宽屏专用尺寸的人。',
@@ -218,6 +278,8 @@ const collection = [
   },
   {
     id: 'pcb-ruler', name: 'Circuit × Track PCB 参考尺',
+    series: '工作室周边', scenario: '实验台上的长度参考',
+    releaseNote: '以 10 cm 刻度、走线和焊盘为设计元素，精度未经校准。',
     spec: '电路板材质 · 10 cm 刻度',
     desc: '把电路板的走线、焊盘与 10 cm 刻度压进一把参考尺，让电子实验台和跑道共用同一套比例感。',
     story: '从实验室的焊盘间距到跑道上的分道线，两者都靠精确的距离感工作。PCB 参考尺把电路板材质、走线与 10 cm 刻度放进同一件桌面工具；目前是概念设计，尚未量产。',
@@ -243,6 +305,8 @@ const collection = [
   },
   {
     id: 'bib-pocket', name: 'Bib Pocket 号码布收藏夹',
+    series: '工作室周边', scenario: '收藏比赛号码布',
+    releaseNote: '以号码布归档为主，内页结构与容量待定。',
     spec: '号码布收纳 · 纪念收藏',
     desc: '把一张张号码布收进专属收藏夹，留住比赛日的日期、赛道和号码。',
     story: '号码布是比赛日最直接的纪念：别在胸前，也值得被好好收起来。Bib Pocket 想把号码布、完赛记忆和对应赛事信息放进同一本收藏夹；目前是概念设计，尚未量产。也可以先在站内用「纪念号码布」工具做一张自己的纪念版。',
@@ -268,6 +332,8 @@ const collection = [
   },
   {
     id: 'brass-bookmark', name: 'Track Tick 黄铜刻度书签',
+    series: '工作室周边', scenario: '标记书页与训练笔记',
+    releaseNote: '五色刻度作为装饰，尚未确定是否提供测量功能。',
     spec: '黄铜 · 五色分道刻度',
     desc: '黄铜刻度压在书页上，五色分道刻度提醒你今天也向前一点。',
     story: '把跑道上的刻度做成一枚黄铜书签：边缘以五色分道线点色，主体保留金属的克制质感。Track Tick 想陪伴阅读与训练笔记的每一页；目前是概念设计，尚未量产。',

@@ -106,6 +106,9 @@
   line-height: 1.5;
 }
 .ai-desk .aid-meta time { color: var(--aid-secondary); }
+.ai-desk .aid-meta time span { margin-left: 5px; color: var(--muted); }
+.ai-desk .aid-card h3 a { display: flex; align-items: center; min-height: 44px; }
+.ai-desk :is(.aid-ref-list a, .aid-model h3 a, .aid-link-list a) { min-width: 44px; min-height: 44px; }
 .ai-desk .aid-cat { color: var(--accent); }
 .ai-desk .aid-card h3 { font-size: clamp(1.15rem, 2vw, 1.55rem); line-height: 1.42; letter-spacing: -.015em; }
 .ai-desk .aid-card h3 a::after { content: ''; position: absolute; inset: 0; }

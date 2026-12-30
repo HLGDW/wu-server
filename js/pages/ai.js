@@ -1,3 +1,4 @@
+import { freshness } from '../decision.js';
 import { getData } from '../api.js';
 import { listSaved } from '../library.js';
 import { historyFor, movement, recordRanks } from '../ranks.js';
@@ -5,7 +6,7 @@ import { copyText, esc, navigateTo, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
 
 const sections = [
-  ['ai', '双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', '选模型'],
+  ['ai', '双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', '决策台'],
   ['workflows', '工作流'], ['field-notes', '实测档案']
 ];
 
@@ -138,19 +139,28 @@ function rankHistory(rows, id, key) {
 function watching(catalog, records, saved) {
   const list = saved.filter(item => item.kind === '模型' && item.href.startsWith('#/ai?model='));
   if (!list.length) return '';
+  const changes = { aa: [], arena: [] };
   const lines = list.map(entry => {
     const id = new URLSearchParams(entry.href.slice(5)).get('model');
     const item = catalog.get(id);
     const place = key => {
       const model = item?.ranks[key];
       const delta = movement(records, key, id, model);
+      if (!['unknown', 'out'].includes(delta.kind)) changes[key].push(delta.kind);
       return model ? `第 ${esc(model.rank)} 名　${changeMark(delta)}`
         : delta.kind === 'down' ? changeMark(delta) : '未入前 20';
     };
     return `<li>${item ? `<a class="ai-link" href="${esc(modelHref(id))}">${esc(item.name)}</a>` : `<span>${esc(entry.title)}</span>`}
       <span>综合　${place('aa')}</span><span>盲测　${place('arena')}</span></li>`;
   });
-  return `<details class="ai-saved-models"><summary>关注的模型　${lines.length}</summary>
+  const summary = (key, name) => {
+    const comparable = changes[key];
+    if (!comparable.length) return `${name}暂无对照`;
+    const changed = comparable.filter(kind => kind !== 'same').length;
+    return `${name} ${changed} / ${comparable.length} 款有变`;
+  };
+  return `<details class="ai-saved-models"><summary>关注的模型　${lines.length} 款
+      <span id="aiFollowSummary">${summary('aa', '综合')}　${summary('arena', '盲测')}</span></summary>
     <p class="ai-fine">${rankContext(records)}　<a href="#/space">管理关注</a></p>
     <ul>${lines.join('')}</ul></details>`;
 }
@@ -237,7 +247,7 @@ export default async function render(page, { hash, params, signal }) {
     ${aiSections('ai')}
     <header class="ai-title">
       <h1>AI 实验室</h1>
-      <p>模型双榜 Top 20　·　${esc(data.updatedAt || '日期未知')} 同步</p>
+      <p>双榜文件 · ${esc(data.updatedAt || '日期未知')}（${freshness(data.updatedAt)}）</p>
     </header>
     <section id="modelCompare" class="ai-workbench" aria-labelledby="compareTitle">
       <div>

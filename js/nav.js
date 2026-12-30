@@ -15,20 +15,23 @@ const groups = [
   ]],
   ['田径', [
     ['track', '田径频道'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
-    ['pb', '个人成绩'], ['bib', '纪念号码布'], ['tools', '田径工具箱']
+    ['tools', '田径工具箱']
+  ]],
+  ['训练', [
+    ['training', '训练日'], ['pace', '节奏卡'], ['pb', '个人成绩'], ['bib', '纪念号码布']
   ]],
   ['AI', [
-    ['ai', '模型双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', '模型选择助手'],
+    ['ai', '模型双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
     ['workflows', '工作流库'], ['field-notes', '真实踩坑档案']
   ]],
   ['工作室', [
     ['notes', '制作手记'], ['contact', '联系反馈'], ['sponsor', '赞助与合作'],
-    ['changelog', '更新日志'], ['standards', '内容准则'], ['privacy', '隐私与数据']
+    ['changelog', '更新日志'], ['standards', '内容准则'], ['credits', '来源与许可'], ['privacy', '隐私与数据']
   ]]
 ];
 const sections = {
-  story: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
-  'track-desk': 'track', 'track-event': 'track', 'field-notes': 'ai',
+  story: 'home', reaction: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
+  training: 'track', pace: 'track', 'track-desk': 'track', 'track-event': 'track', 'field-notes': 'ai',
   'ai-assistant': 'ai', workflows: 'ai', 'ai-desk': 'ai', 'ai-ranking': 'ai',
   poll: 'weekly', discuss: 'weekly', labs: 'store', join: 'contact'
 };
@@ -70,10 +73,26 @@ function markCurrent(container, id) {
 // Direct deep links have no previous in-site entry. The router uses this
 // destination only in that case; the browser owns actual back/forward travel.
 function fallback(page, child, section) {
-  if (page === 'track' && child === 'event') return 'track-desk';
+  if (page === 'track' && child === 'event') return 'track-desk?section=events';
+  if (page === 'track-desk' && child === 'news') return 'track-desk?section=news';
   if (child && ['store', 'track-desk', 'ai-desk', 'notes', 'region', 'ai'].includes(page)) return page;
   if (page === 'workflows' && location.hash.includes('?')) return 'workflows';
   return page === section ? 'home' : section;
+}
+
+// The router replaces #page for each visit. Resolve the live heading when
+// activated, without creating an extra fragment or browser history entry.
+function skipToContent() {
+  const main = document.querySelector('main:not([hidden]), #page.show');
+  if (!main) return;
+  const heading = main.querySelector('h1');
+  const target = heading?.getClientRects().length ? heading : main;
+  if (!target.hasAttribute('tabindex')) {
+    target.tabIndex = -1;
+    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+  }
+  target.focus({ preventScroll: true });
+  scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function onScroll() {
@@ -93,6 +112,7 @@ export function updateNav(target = '#/home') {
   markCurrent(menu, section);
   markCurrent(drawer, current);
   markCurrent(toolList, current);
+  toolButton.classList.toggle('on', !menu.querySelector('a.on') && Boolean(toolList.querySelector('a.on')));
   setTools(false);
   onScroll();
 }
@@ -168,6 +188,7 @@ export function initNav() {
   header.id = 'gnav';
   const keyboard = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   header.innerHTML = `
+    <button class="nav-skip" type="button">跳至正文</button>
     <a class="brand" href="#/home" aria-label="HLGDW 首页">
       <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
     </a>
@@ -178,7 +199,7 @@ export function initNav() {
         <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">全部栏目</button>
         <div id="gToolList" role="navigation" aria-label="全部栏目" hidden>${directory(status)}</div>
       </div>
-      <button class="nav-search" id="gK" type="button" title="搜索与命令 (${keyboard})" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette"></button>
+      <button class="nav-search" id="gK" type="button" title="搜索与命令 (${keyboard})" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette"><kbd aria-hidden="true">${keyboard}</kbd></button>
     </div>
     <button id="msearch" class="nav-search" type="button" aria-label="搜索" aria-haspopup="dialog" aria-controls="palette"></button>
     <button id="burger" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false"></button>`;
@@ -186,19 +207,42 @@ export function initNav() {
   drawer.id = 'drawer';
   drawer.setAttribute('aria-label', '移动导航');
   drawer.innerHTML = directory(status);
+  header.querySelector('.nav-skip').addEventListener('click', skipToContent);
   backLink = header.querySelector('[data-route-back]');
   toolButton = header.querySelector('#gTools');
   toolList = header.querySelector('#gToolList');
   toolButton.addEventListener('click', () => setTools(toolList.hidden));
   toolButton.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowDown') return;
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     setTools(true);
-    toolList.querySelector('a').focus();
+    toolList.querySelector(event.key === 'ArrowUp' ? '.nav-group:last-child a:last-child' : 'a').focus();
+  });
+  // Keep native Tab order. Arrow keys also work across the five columns.
+  toolList.addEventListener('keydown', event => {
+    const link = event.target.closest('a[data-r]');
+    if (!link || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const columns = [...toolList.querySelectorAll('.nav-group')];
+    const column = columns.indexOf(link.parentElement);
+    const rows = [...columns[column].querySelectorAll('a')];
+    const row = rows.indexOf(link);
+    const adjacent = offset => {
+      const links = columns[column + offset]?.querySelectorAll('a');
+      return links?.[Math.min(row, links.length - 1)];
+    };
+    const next = {
+      Home: rows[0], End: rows.at(-1),
+      ArrowUp: rows[row - 1] || toolButton, ArrowDown: rows[row + 1],
+      ArrowLeft: adjacent(-1), ArrowRight: adjacent(1)
+    };
+    if (Object.hasOwn(next, event.key)) {
+      event.preventDefault();
+      next[event.key]?.focus();
+    }
   });
   const tools = toolButton.parentElement;
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !toolList.hidden) {
+    if (!event.isComposing && event.key === 'Escape' && !toolList.hidden) {
       event.preventDefault();
       setTools(false, true);
     }
@@ -244,8 +288,10 @@ export function initNav() {
     header.querySelector('.brand').focus({ preventScroll: true });
   });
   compact.addEventListener('change', () => {
+    const inDirectory = !toolList.hidden;
     setDrawer(false);
     setTools(false);
+    if (inDirectory && compact.matches) burger.focus({ preventScroll: true });
   });
   addEventListener('scroll', onScroll, { passive: true });
   updateNav(location.hash || '#/home');

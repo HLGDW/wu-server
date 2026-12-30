@@ -1,14 +1,43 @@
+# Static responses only. The API worker sets its own no-store and CSP headers.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+
+# Keep the three document policies in sync. Local previews use blob: and data:.
 /
   Cache-Control: public, max-age=0, must-revalidate
+  Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
+  Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 
+/share/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+
+# /rss and the XML/XSL reader still rely on their own inline script and copy button.
+/rss*
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'
+
+/sitemap.xml
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.txt
+  Cache-Control: public, max-age=0, must-revalidate
+
+# No build hashes. Revalidate all imports including /js/pages/* on every visit.
 /js/*
   Cache-Control: public, max-age=0, must-revalidate
 
 /css/*
   Cache-Control: public, max-age=0, must-revalidate
+
+/offline.js
+  Cache-Control: no-cache
 
 /model-notes.json
   Cache-Control: public, max-age=0, must-revalidate
@@ -19,22 +48,20 @@
 /data/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# The JPG splat covers both root photographs and /assets/share-* covers.
+/*.jpg
+  Cache-Control: public, max-age=0, must-revalidate
+
+/favicon.*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/logo.png
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/hlgdw-logo*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /assets/product-*
-  Cache-Control: public, max-age=0, must-revalidate
-
-/assets/hlgdw-logo-transparent.png
-  Cache-Control: public, max-age=0, must-revalidate
-
-/assets/hlgdw-logo.svg
-  Cache-Control: public, max-age=0, must-revalidate
-
-/assets/hlgdw-logo.png
-  Cache-Control: public, max-age=0, must-revalidate
-
-/hero-*
-  Cache-Control: public, max-age=0, must-revalidate
-
-/og.jpg
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/detail-*
@@ -49,19 +76,12 @@
 /assets/bib-*
   Cache-Control: public, max-age=0, must-revalidate
 
-/downloads/*
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Content-Type-Options: nosniff
-  Content-Disposition: attachment
-
-/share/*
-  Cache-Control: public, max-age=0, must-revalidate
-
-/offline.js
-  Cache-Control: no-cache
-
-/assets/share-*
+/assets/qr-*
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/anton-latin.woff2
   Cache-Control: public, max-age=0, must-revalidate
+
+/downloads/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Disposition: attachment

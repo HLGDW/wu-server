@@ -216,9 +216,11 @@ export default function render(page, { signal, params }) {
     </header>
     ${stories()}
     <nav class="track-quick" aria-label="田径应用">
+      <a href="#/training">训练日</a>
       <a href="#/pb">个人成绩</a>
       <a href="#/tools">田径工具箱</a>
       <a href="#/bib">纪念号码布</a>
+      <a href="#/pace">制作节奏卡</a>
       <a href="#/region/hefei">合肥地区</a>
     </nav>
     <section class="track-calendar" aria-labelledby="track-calendar-title">

@@ -34,6 +34,7 @@ HEADLINES = {
 }
 
 PRODUCTS = {
+    "mark-8k": ("黑曜", "8K 壁纸"),
     "slides": ("运动视觉", "PPT 模板"),
     "training": ("田径训练", "成绩记录表"),
     "training-pro": ("训练记录表", "2.0"),
@@ -74,6 +75,10 @@ body { margin:0; width:1200px; height:630px; overflow:hidden; background:#050505
 .template .photo { object-fit:contain; right:24px }
 .edge .photo { object-position:right center }
 .wallpaper .photo { object-position:left center }
+.mark .photo { object-fit:contain; right:14px }
+.mark .logo { display:none }
+.mark .shade { background:linear-gradient(90deg,#000 40%,transparent 52%) }
+.mark h1 { top:164px; font-size:108px }
 .story .photo { width:855px }
 .portrait .photo { width:664px; object-position:center 22% }
 .home .photo { width:100% }
@@ -125,6 +130,8 @@ def compose(item, logo, font):
             style += " template"
         if key == "store-wallpaper-3":
             style += " wallpaper"
+        if key == "store-mark-8k":
+            style += " mark"
         lines = PRODUCTS[key[6:]]
         kind = item["format"]
         caption = {"在线": "在线使用", "概念设计": "品牌周边  /  概念设计"}.get(kind, f"免费下载  /  {kind}")

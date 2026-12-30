@@ -1,4 +1,4 @@
-"""Playwright interaction checks for HLGDW 2.5. Always uses a disposable loopback origin.
+"""Playwright interaction checks for HLGDW 4.0. Always uses a disposable loopback origin.
 
     python -B scripts/smoke/journeys.py --output ../journeys.json
     python -B scripts/smoke/journeys.py --widths 390,768,1024,1440 --only shop,space
@@ -58,13 +58,25 @@ def shop(page):
     visit(page, "store", "#storeSearch")
     cards = page.locator("#page .store-entry:visible")
     require(cards.count() == len(PRODUCTS), "missing catalogue items")
+    for path in ("training", "pace", "ai-assistant"):
+        page.locator(f'.store-online a[href="#/{path}"]').wait_for()
     page.locator('[data-group="merch"]').click()
     require(cards.count() == len(MERCH), "expected nine merchandise designs")
     page.locator('[data-group="digital"]').click()
-    require(cards.count() == len(DOWNLOADS) + 1, "expected thirteen digital items")
+    require(cards.count() == len(DOWNLOADS) + 1, "expected fourteen digital items")
     page.locator('[data-group="free"]').click()
-    require(cards.count() == len(DOWNLOADS), "expected twelve direct downloads")
+    require(cards.count() == len(DOWNLOADS), "expected thirteen direct downloads")
     page.locator('[data-group="all"]').click()
+    page.locator("#storeScene").select_option("桌面与壁纸")
+    require(cards.count() == 4, "missing wallpaper collections")
+    page.locator('[data-preview="mark-8k"]').click()
+    preview = page.locator('dialog[open] img[src="/assets/product-mark-8k.webp"]')
+    preview.wait_for()
+    require(preview.evaluate("async img => {await img.decode(); return [img.naturalWidth, img.naturalHeight]}") ==
+            [1200, 750], "wrong 8K preview")
+    page.keyboard.press("Escape")
+    page.locator('[data-preview="mark-8k"]:focus').wait_for()
+    page.locator("#storeScene").select_option("")
     page.locator('[data-compare="training"]').click()
     page.locator('[data-compare="scores"]').click()
     page.locator("[data-review]").click()
@@ -114,6 +126,8 @@ def files(page):
         require(len(data) == sizes[name], f"catalogue {filename}: {sizes[name]} vs {len(data)} bytes")
         require(page.locator(f'.selected-product img[src="/assets/product-{name}.webp"]').first.evaluate(
             "img => img.complete && img.naturalWidth > 0"), "product image not loaded " + name)
+        if name == "mark-8k":
+            require(png(data) == (7680, 4800) and len(data) == 1078831, "wrong 8K wallpaper download")
         if name in ("rules-card", "training-pro", "wallpaper-3"):
             require(page.locator("[data-spot]").count() >= 3, "missing preview controls " + name)
             page.locator('[data-spot="1"]').click()
@@ -135,7 +149,10 @@ def space(page):
     rendered(page, '#spaceSaved a[href="#/store/mat"]')
     require(saved.count() == 2, "expected saved product and article")
     backup = download(page, "#spaceExport")
-    content = json.loads(backup)["data"]
+    envelope = json.loads(backup)
+    require(envelope["type"] == "HLGDW-space" and envelope["version"] == 2, "wrong backup schema")
+    content = envelope["data"]
+    require(content["training"] == [], "unexpected training records in fresh space")
     require(len(content["saved"]) == 2 and content["reading"][0]["done"], "backup contents")
     page.locator("#spaceClear").click()
     page.locator("#spaceConfirm").click()
@@ -151,6 +168,72 @@ def space(page):
     })
     page.locator("#spaceStatus").filter(has_text="未能导入").wait_for()
     require(saved.count() == 2, "failed restore damaged the library")
+
+
+def training(page):
+    # Carry an electronically timed session through the shop, PB review, backup and pace card.
+    visit(page, "store", ".store-online")
+    page.locator('.store-online a[href="#/training"]').click()
+    rendered(page, "#trainingForm")
+    note = '计时, "第三组" <100m>'
+    form = page.locator("#trainingForm")
+    for field, value in (("distance", "100"), ("sets", "3"), ("seconds", "11.92"), ("wind", "-0.4"), ("note", note)):
+        form.locator(f'[name="{field}"]').fill(value)
+    form.locator('[name="timing"]').select_option("auto")
+    form.locator('[type="submit"]').click()
+    record = page.locator("#trainingRows [data-training-id]")
+    key = record.get_attribute("data-training-id")
+    record.locator('[data-tr-op="edit"]').click()
+    form.locator('[name="seconds"]').fill("11.82")
+    form.locator('[type="submit"]').click()
+    require(key and record.get_attribute("data-training-id") == key, "edit lost training ID")
+    record.locator('[data-tr-op="replay"]').click()
+    record.locator('.tr-replay input').press("End")
+    record.locator('.tr-replay output').filter(has_text="11.82 秒 · 100.0 米").wait_for()
+    link = record.locator('[data-training-pb]')
+    require(link.get_attribute("href") == "#/pb?distance=100&training=" + key, "training deep link")
+    link.click()
+    rendered(page, "#pbForm")
+    values = [page.locator(f'#pbForm [name="{name}"]').input_value() for name in ("seconds", "timing", "kind", "wind")]
+    require(values == ["11.82", "auto", "training", "-0.4"], "incorrect PB prefill " + str(values))
+    require(page.locator("#pbRows li").count() == 0, "training accidentally saved as PB")
+    visit(page, "space", "#spaceWeekly")
+    backup = json.loads(download(page, "#spaceExport"))
+    records = backup["data"]["training"]
+    require(backup["version"] == 2 and len(records) == 1 and records[0]["note"] == note, "missing v2 training")
+
+    def upload(payload):
+        page.locator("#spaceImportFile").set_input_files({
+            "name": "space.json", "mimeType": "application/json", "buffer": json.dumps(payload).encode(),
+        })
+
+    upload({**backup, "data": {**backup["data"], "training": []}})
+    page.locator("#spacePrompt").filter(has_text="清空本机训练记录").wait_for()
+    page.locator("#spaceCancel").click()
+    require(json.loads(download(page, "#spaceExport"))["data"]["training"] == records, "cancelled restore lost data")
+    legacy = {key: value for key, value in backup["data"].items() if key != "training"}
+    legacy["search"] = ["训练日"]
+    upload({**backup, "version": 1, "data": legacy})
+    page.locator("#spacePrompt").filter(has_text="保留本机训练记录").wait_for()
+    page.locator("#spaceConfirm").click()
+    restored = json.loads(download(page, "#spaceExport"))["data"]
+    require(restored["training"] == records and restored["search"] == ["训练日"], "v1 migration lost data")
+    upload({**backup, "data": {**backup["data"], "training": [{**records[0], "sets": 0}]}})
+    page.locator("#spaceStatus").filter(has_text="未能导入").wait_for()
+    require(json.loads(download(page, "#spaceExport"))["data"] == restored, "invalid training damaged storage")
+
+    page.locator("#spacePace").click()
+    rendered(page, "#pacePreview")
+    require(json.loads(download(page, "#paceJSON"))["items"] == {}, "personal data selected without opt-in")
+    page.locator("#pace-training").check()
+    page.locator("#paceQuote").fill("SET THE PACE.")
+    card = json.loads(download(page, "#paceJSON"))
+    require(card["items"] == {"training": {"cs": 1182, "timing": "auto", "distance": 100, "sets": 3}}
+            and card["quote"] == "SET THE PACE.", "pace export lost data or exposed private notes")
+    page.locator("#paceZoom").click()
+    page.locator("dialog.pace-enlarged[open] img").wait_for()
+    page.keyboard.press("Escape")
+    page.locator("#paceZoom:focus").wait_for()
 
 
 def reading(page):
@@ -233,11 +316,17 @@ def models(page):
 
 def palette(page):
     visit(page, "home", "main #home")
-    if page.viewport_size["width"] <= 768:
+    if page.viewport_size["width"] <= 1024:
         page.locator("#burger").click()
         page.locator("#drawer.open").wait_for()
+        require(page.locator("#drawer .nav-directory a:visible").count() == 26, "mobile navigation count")
         page.keyboard.press("Escape")
         page.locator("#burger:focus").wait_for()
+    else:
+        page.locator("#gTools").click()
+        require(page.locator("#gToolList .nav-directory a:visible").count() == 26, "desktop navigation count")
+        page.keyboard.press("Escape")
+        page.locator("#gTools:focus").wait_for()
     page.keyboard.press("Control+k")
     page.locator("#paletteInput").fill("号码布")
     page.locator("#paletteList [role=option]").filter(has_text="号码布").first.wait_for()
@@ -458,7 +547,7 @@ def case(browser, base, width, test):
 
 
 def main():
-    tests = (shop, files, space, reading, records, models, palette, bib, workflows,
+    tests = (shop, files, space, training, reading, records, models, palette, bib, workflows,
              pb_bib, assistant, content_pages, tools)
     names = {test.__name__: test for test in tests}
     parser = argparse.ArgumentParser(description=__doc__)

@@ -1,0 +1,156 @@
+.pace-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 1fr);
+  grid-template-areas: "proof head" "proof editor";
+  grid-template-rows: auto 1fr;
+  gap: 22px clamp(32px, 5vw, 88px);
+  max-width: 1100px;
+  margin-inline: auto;
+  align-items: start;
+}
+.pace-head {
+  grid-area: head;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.pace-head h1 { font-size: clamp(2rem, 3.5vw, 3.25rem); letter-spacing: -.055em; }
+.pace-studio fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.pace-switch { display: flex; }
+.pace-switch label { display: block; position: relative; }
+.pace-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.pace-switch span {
+  min-height: var(--touch-min);
+  padding: 7px 16px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: .9375rem;
+  border-bottom: 2px solid var(--line);
+}
+.pace-switch :checked + span { border-color: var(--accent); color: var(--text); }
+.pace-switch :focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pace-proof {
+  grid-area: proof;
+  width: min(100%, max(320px, 57svh));
+  margin-inline: auto;
+  position: sticky;
+  top: 88px;
+}
+#paceZoom { display: block; width: 100%; cursor: zoom-in; background: var(--bg0); }
+#pacePreview { display: block; width: 100%; height: auto; }
+.pace-proof figcaption {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: .8125rem;
+  color: var(--muted);
+}
+#paceSize { font-family: var(--hlgdw-font-mono); }
+.pace-studio[data-format="wide"] .pace-proof { width: 100%; top: max(90px, 27svh); }
+.pace-editor { grid-area: editor; min-width: 0; }
+.pace-themes { background: var(--card); border-radius: 12px; }
+.pace-themes label { flex: 1; }
+.pace-themes span { border: 1px solid transparent; border-radius: 12px; min-height: 48px; }
+.pace-themes :checked + span { border-color: #757577; background: var(--surface); }
+.pace-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+  margin: 24px 0 8px;
+}
+.pace-caption small { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+#paceQuote { background: var(--card); }
+.pace-studio .pace-fields { margin-top: 20px; }
+.pace-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 55px;
+  border-bottom: 1px solid var(--line);
+}
+.pace-row input { width: 19px; height: 19px; flex: none; cursor: pointer; }
+.pace-row input:disabled { cursor: default; }
+.pace-row label, .pace-row a {
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  font-size: .9375rem;
+  flex: none;
+}
+.pace-row label { margin-right: auto; font-weight: 600; cursor: pointer; }
+.pace-row :disabled + label { color: var(--muted); cursor: default; }
+.pace-row span {
+  color: var(--muted);
+  font-size: .875rem;
+  text-align: right;
+  line-height: 1.5;
+  padding-block: 6px;
+}
+.pace-row :checked ~ span { color: var(--text); }
+.pace-row a { font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; }
+.pace-row select { flex: none; width: auto; font-size: 1rem; padding: 6px; }
+#pacePrivacy, #paceStatus { margin-top: 16px; color: var(--muted); font-size: .875rem; }
+#paceStatus:empty { margin: 0; }
+.pace-actions { display: flex; gap: 14px; align-items: center; margin-top: 22px; }
+.pace-actions .btn { flex: 1; min-height: 48px; padding: 11px 8px; }
+#paceJSON { font-size: .875rem; padding: 8px 4px; }
+.pace-enlarged {
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: 94vw;
+  max-height: 95dvh;
+}
+.pace-enlarged::backdrop { background: rgba(0,0,0,.94); }
+.pace-enlarged img { width: auto; max-width: 94vw; max-height: calc(95dvh - 80px); margin-inline: auto; }
+.pace-enlarged button { display: flex; margin: 14px auto 6px; }
+@media (hover: hover) {
+  .pace-switch label:hover span, .pace-row a:hover, #paceJSON:hover { color: var(--accent); }
+}
+@media (max-width: 960px) {
+  .pace-studio { grid-template-columns: 1fr 1.08fr; column-gap: 26px; }
+  .pace-row { gap: 8px; }
+}
+@media (max-width: 740px) {
+  .pace-studio {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "head" "proof" "editor";
+    gap: 20px;
+    max-width: 540px;
+  }
+  .pace-proof { position: static; width: min(100%, max(228px, 36svh)); }
+  .pace-proof figcaption { margin-top: 6px; }
+  .pace-caption { margin-top: 16px; }
+}
+@media (max-width: 400px) {
+  .pace-row span, .pace-row a { font-size: .8125rem; }
+  .pace-row label { font-size: .875rem; }
+  .pace-row :disabled ~ span { display: none; }
+  .pace-actions { gap: 8px; }
+  .pace-actions .btn { font-size: .875rem; }
+  #paceJSON { padding-inline: 2px; font-size: .8125rem; }
+}
+
+.pace-themes span { padding-inline: 4px; }
+.pace-file, #paceReframe {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 44px; font-size: .875rem;
+}
+.pace-file button, #paceCrop { min-height: 44px; }
+#paceHint, #paceFileStatus { font-size: .8125rem; color: var(--muted); }
+#paceFileStatus:empty { display: none; }
+#pacePick { color: var(--text); font-weight: 600; }
+#paceForget { color: #ccc; }
+#paceCrop { flex: 1; min-width: 0; max-width: 82%; cursor: ew-resize; accent-color: var(--accent); }

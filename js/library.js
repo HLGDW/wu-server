@@ -1,9 +1,9 @@
-// 个人空间只管理这六组本地数据。永远不枚举其他来源、缓存、表单或投票凭据。
+// 个人空间仅管理明确列出的本地数据。永远不枚举其他来源、缓存、表单或投票凭据。
 import { storageGet, storageSet, toast } from './utils.js';
 import { resolveArticle } from './content.js';
 
 export const localKey = name => 'hlgdw25:' + name;
-export const managedKeys = ['saved', 'reading', 'recent', 'pb', 'ranks', 'search'];
+export const managedKeys = ['saved', 'reading', 'recent', 'pb', 'ranks', 'search', 'training'];
 export const kinds = ['文章', '模型', '好物', '赛事', '工作流', '工具'];
 const limits = { saved: 500, reading: 100, recent: 30 };
 const selector = 'button.save-item[data-save]';

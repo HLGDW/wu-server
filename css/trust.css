@@ -249,10 +249,8 @@
 .trust-contact {
   min-width: 0;
   margin-top: clamp(40px, 7vw, 64px);
-  padding: clamp(20px, 4vw, 28px);
-  border: 1px solid var(--t-line);
-  border-radius: var(--t-radius);
-  background: var(--t-card);
+  padding-top: 28px;
+  border-top: 1px solid var(--t-line);
 }
 
 .trust-contact-title {
@@ -357,7 +355,7 @@
 
 .trust-notes {
   display: grid;
-  gap: 16px;
+  border-top: 1px solid var(--t-line);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -369,11 +367,9 @@
   gap: 10px;
   height: 100%;
   min-height: 44px;
-  padding: clamp(18px, 3.5vw, 26px);
-  border: 1px solid var(--t-line);
-  border-radius: var(--t-radius);
+  padding: clamp(22px, 4vw, 32px) 0;
+  border-bottom: 1px solid var(--t-line);
   color: var(--t-text);
-  background: linear-gradient(135deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015)), var(--t-card);
   text-decoration: none;
   transition: border-color .24s var(--t-ease), background-color .24s var(--t-ease);
 }
@@ -491,7 +487,7 @@
 
   .trust-note-card:hover {
     border-color: rgba(255, 255, 255, .28);
-    background-color: #151519;
+    color: var(--t-accent);
   }
 }
 
@@ -557,4 +553,136 @@
   .trust-note-card:hover .trust-note-more .trust-arrow {
     transform: none;
   }
+}
+
+/* 页内目录可跳到对应小节，避免 hash 路由切走。 */
+.trust-index {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 22px;
+  border-block: 1px solid var(--t-line);
+  padding-block: 6px;
+  margin-bottom: clamp(32px, 5vw, 48px);
+}
+.trust-index button {
+  min-height: 44px;
+  font-size: .9rem;
+  line-height: 1.6;
+  text-align: left;
+}
+.trust-prose > h3 { margin-top: 24px; font-size: 1.125rem; }
+.trust-prose > h3 + p { margin-top: 8px; }
+.trust-sequence { margin-top: 48px; }
+.trust-section:focus-visible { outline-offset: 6px; }
+
+/* 资料页的窄边栏随文保留反馈入口。 */
+.trust.credits { max-width: 1120px; }
+.credits-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px clamp(16px, 2vw, 28px);
+  padding-bottom: clamp(20px, 2.6vw, 32px);
+  border-bottom: 1px solid rgba(255,255,255,.4);
+}
+.credits-head > span { font: 400 clamp(3.8rem, 7.5vw, 6.75rem)/1 Anton, Impact, sans-serif; }
+.credits-head h1 {
+  margin-bottom: .15em;
+  font-size: clamp(1.35rem, 2.6vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.credits-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2.5fr);
+  gap: clamp(44px, 8vw, 110px);
+  padding-top: clamp(30px, 4vw, 54px);
+}
+.credits-aside {
+  position: sticky;
+  align-self: start;
+  top: 96px;
+}
+.credits-aside img {
+  width: 110px;
+  height: auto;
+  margin-bottom: 22px;
+}
+.credits-aside p, .credits-main p { color: #c4c4ca; text-wrap: pretty; }
+.credits-aside p { font-size: .93rem; }
+.credits-aside p + p { color: var(--muted); margin-block: 12px 22px; font-size: .8125rem; }
+.credits-aside .trust-action { justify-content: space-between; gap: 16px; }
+.credits-aside .trust-action span { color: var(--accent); }
+.credits-main :is(time, code), .credits-aside time {
+  color: var(--muted);
+  font: 400 .8125rem/1.6 var(--hlgdw-font-mono);
+}
+.credits-main h2 { margin-bottom: 16px; font-size: clamp(1.65rem, 2.75vw, 2rem); }
+.credits-main h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.45; }
+.credits-main p { margin-block: 6px; line-height: 1.8; }
+.credits-main section + section {
+  margin-top: clamp(44px, 6vw, 72px);
+  padding-top: clamp(24px, 3vw, 36px);
+  border-top: 1px solid var(--t-line);
+}
+.credit-use { margin-top: 22px; }
+.credits-main nav { display: flex; flex-wrap: wrap; gap: 0 26px; margin-bottom: 12px; }
+.credits-main a, .credit-photos button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: .9rem;
+  text-align: left;
+}
+.credit-photos {
+  padding: 0;
+  margin-block: 24px;
+  list-style: none;
+  border-top: 1px solid var(--t-line);
+}
+.credit-photos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: clamp(12px, 3vw, 30px);
+  border-bottom: 1px solid var(--t-line);
+  padding-block: 10px 18px;
+}
+.credit-photos h3 a { color: var(--text); gap: 10px; font-size: 1.0625rem; }
+.credit-photos h3 span { color: var(--muted); font-size: 1rem; }
+.credit-photos p { margin-block: 0 4px; font-size: .9375rem; }
+.credit-photos button { justify-content: center; min-width: 44px; }
+@media (hover:hover) and (pointer:fine) {
+  .trust-index button:hover, .credit-photos h3 a:hover { color: var(--accent); }
+  .credits-main a:hover, .credit-photos button:hover {
+    text-decoration: underline;
+    text-underline-offset: .3em;
+  }
+}
+@media (max-width: 800px) {
+  .credits-layout { display: block; padding-top: 20px; }
+  .credits-head > span { font-size: clamp(2.05rem, 8.4vw, 3.6rem); }
+  .credits-head h1 { font-size: clamp(1rem, 4.3vw, 1.5rem); }
+  .credits-aside {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 10px 14px;
+    margin-bottom: 36px;
+  }
+  .credits-aside img { width: 84px; margin: 0; align-self: center; }
+  .credits-aside p { grid-column: 1/-1; }
+  .credits-aside p + p { margin: 0; }
+  .credits-aside .trust-action { grid-column: 2; grid-row: 1; gap: 10px; padding: 10px; }
+}
+@media (max-width: 600px) {
+  .trust-index { column-gap: 16px; }
+  .trust-index button { font-size: .875rem; }
+  .credits-main { font-size: .96rem; }
+  .credits-main nav { gap: 0 18px; }
+}
+@media (max-height: 480px) {
+  .credits-aside { position: static; }
 }

@@ -315,7 +315,7 @@
   .ai-lab .ai-board { margin-top: 26px; }
   .ai-lab .lb-controls { margin: 8px 0 0; gap: 2px; }
   .ai-lab .lb-controls .ai-filters { width: 100%; justify-content: space-between; gap: 0 6px; }
-  .ai-lab .lb-controls .ai-filters button { font-size: clamp(.8rem, 3.6vw, .92rem); }
+  .ai-lab .lb-controls .ai-filters button { font-size: clamp(.78rem, 3.5vw, .92rem); }
   .ai-lab :is(#compareSelect, #lbSearch) { font-size: 1rem; padding-inline: 10px; }
   .ai-lab .ai-cross { display: none; }
   .ai-lab .ai-other { display: block; }
@@ -382,7 +382,19 @@
   line-height: 1.55;
   color: var(--muted);
 }
-.ai-context a, .ai-saved-models a { color: var(--sky); }
+.ai-context a, .ai-saved-models a {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  color: var(--sky);
+}
+.ai-lab #aiFollowSummary { display: inline-block; margin-left: 16px; color: var(--muted); font-size: .87rem; }
+.ai-lab :where(.ai-filters, .ai-tabs) button { min-width: 44px; }
+.ai-lab .ai-row summary, .ai-lab .ai-context summary, .ai-lab .ai-saved-models summary { min-height: 44px; }
+@media (max-width: 680px) {
+  .ai-lab #aiFollowSummary { display: block; margin-left: 0; }
+}
 .ai-lab :is(.ai-context, .ai-saved-models) summary {
   padding-block: 11px;
   color: var(--secondary);

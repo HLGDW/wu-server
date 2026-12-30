@@ -26,11 +26,31 @@
 
 > 五个字母也源自五位好友的姓氏——何 · 刘 · 郭 · 戴 · 吴。HLGDW 由一人主理，带着伙伴同行的精神持续向前。
 
+## HLGDW 4.0 · 我的节奏
+
+| 入口 | 可以做什么 |
+| --- | --- |
+| [起跑反应](https://hlgdw.pages.dev/#/reaction) | 看到 GO 再按一次，比较最近十轮。含显示与输入延迟，仅供体验。刷新即清空。 |
+| [训练日](https://hlgdw.pages.dev/#/training) | 保存每组训练，查看周累计与趋势，导入或导出 CSV，导出 Excel。带入个人最佳后仍需确认。 |
+| [节奏卡](https://hlgdw.pages.dev/#/pace) | 拍摄自己的照片并调整取景，或选训练、创作、夜色及纯黑主题。按需加入个人数据。导出 1080 × 1440 或 1200 × 630 PNG，也可导出 JSON。 |
+| [AI 决策台](https://hlgdw.pages.dev/#/ai-assistant) | 对照不超过三款模型的单次成本、预计用量和实测速度，导出 Markdown 或图片。留空表示未知。 |
+| [好物](https://hlgdw.pages.dev/#/store) | 23 件好物含 13 份下载、9 款概念周边及 1 项在线工作流。新增 [黑曜 8K](https://hlgdw.pages.dev/#/store/mark-8k)。 |
+| [来源与许可](https://hlgdw.pages.dev/#/credits) | 复核图注、署名和更正记录。合肥场馆开放与赛事状态以主办方新公告为准。 |
+
+本机训练最多 2000 条。[我的空间](https://hlgdw.pages.dev/#/space) 的 v2 备份含训练，旧 v1 仅覆盖原六组。导入前先导出一份现有备份。站点间、浏览器间不会自动同步。节奏卡 JSON 只含选中的内容，恢复数据请用空间备份。模型测试数字只在当前页面临时使用。
+
+### 发布和维护
+
+- 站点保留零构建 ESM。主站与内层模块在 Pages 上统一使用 revalidate，公开内容离线时尝试已访问缓存。安全头在 `pages/_headers`，RSS 单列策略。直连 Python 的响应头独立。
+- 修改素材或入口后先重生成封面、分享页与站点地图。执行下方检查，用 `python scripts/build-pages.py ../release` 写入空目录，核对 `_worker.js`、`_routes.json` 和 `_headers`。只能上传发布目录。Pages 生产环境保留 `HLGDW_DB` 绑定，Render 选择相同 Git 提交。Muse 外部副本仅同步公开前端，保留嵌套目录与响应头，独立核对 API 转发。每周榜单或 RSS 提交后也需重发 Pages。
+- `node scripts/review-sources.mjs` 按北京时间生成离线复核清单，可指定 `--as-of YYYY-MM-DD --json`。每月核对编辑队列，优先处理 90 天以上的资料。人工打开原文并核对日期后才更新核实记录。
+- `python -B scripts/export-logo.py --check` 为只读检查。仅已复核的 SVG 和 PNG 允许 Chrome 抗锯齿容差。需要逐像素复核时使用 `--strict`，更新标志时同步复核脚本中的源稿和像素摘要。
+
 ## HLGDW 3.1
 
 五色丝带标志以 [SVG](assets/hlgdw-logo.svg) 为源稿，原始 `assets/hlgdw-logo-transparent.png` 保留供历史页面使用。用本机 Chrome、Playwright 和 Pillow 运行 `python scripts/export-logo.py`，可重导 [1521 × 534 透明 PNG](assets/hlgdw-logo.png)。可加 `--check` 检查源稿和当前 PNG。标志更新后按下方说明刷新分享图。
 
-首页直达时播放一次原标开场，键盘、点击、滚轮均可跳过。减少动效或从分享入口进入时跳过。用 `js/history.js` 按访问记录恢复滚动和焦点，保留多级返回。导航分为发现、田径、AI、工作室。保留五姓故事和模型排名变化。
+首页直达时播放一次原标开场，键盘、点击、滚轮均可跳过。减少动效或从分享入口进入时跳过。用 `js/history.js` 按访问记录恢复滚动和焦点，保留多级返回。4.0 导航分为发现、田径、训练、AI、工作室。保留五姓故事和模型排名变化。
 
 `python -B scripts/smoke/history.py` 在本地四档视口检查片头、深链、滚动、焦点与好物筛选。
 
@@ -77,7 +97,7 @@
 - `data/llm-top20.json` 保留两榜原始数据。人工核验综合榜，Actions 在北京时间周一 10 点计划同步 Arena 榜及订阅源。可在 Update LLM Top 20 Ranking 手动触发。根目录 `model-notes.json` 按 model_id 保存点评，缺少固定 ID 的旧数据按 slug 或规范化模型名匹配，缺评显示“待补充点评”。重新发布 Pages 后线上才使用新数据。
 - `data/` 中的档案、实验室、赞助、讨论种子和历史版本由各页读取。新版本信息在 `js/pages/changelog.js`。赛历和计时研究来源见 `js/pages/track.js` 与 `js/pages/track-lab.js`；3.0 新内容数据见上一节的 `js/` 模块。
 - 好物目录以 `js/catalogue.js` 为准，`data/store.json` 保留旧版四条记录。调整下载文件时一同核对字节数、授权、主图及预览。壁纸系列（第一至第三辑）的 4K 是输出规格。作品效果图仅作设计参考。
-- 修改首页外壳、商品或文章后运行 `node scripts/generate-share.mjs` 生成公开分享页与站点地图，并用 `node scripts/generate-share.mjs --check` 校验。3.0 好物增至 22 件后分享页由 24 页增至 30 页（5 篇新闻、3 篇周刊、22 件好物），新增页面需同步登记 `server.py` 的 `STATIC_FILES` 白名单。静态页含独立标题、简介、图片及结构化数据，进入后恢复主站 hash 路由。原文章链接和 RSS GUID 保持不变。
+- 修改首页外壳、商品或文章后运行 `node scripts/generate-share.mjs` 生成公开分享页与站点地图，并用 `node scripts/generate-share.mjs --check` 校验。4.0 共 31 个分享页（5 篇新闻、3 篇周刊、23 件好物），新增页面需同步登记 `server.py` 的 `STATIC_FILES` 白名单。静态页含独立标题、简介、图片及结构化数据，进入后恢复主站 hash 路由。原文章链接和 RSS GUID 保持不变。
 - 页面运行不依赖打包器。主站通过 `offline.js` 优先取网络资源，断网时读取已看过的公开内容。API、下载文件、带查询参数的请求以及禁止存储的响应不入此缓存。直接运行 Python 时原有 `no-store` 规则仍然生效。
 - 新增公开资源必须登记在 `server.py` 的 `STATIC_FILES`。打包脚本解析该字典，只复制允许的公开路径及 Pages 配置。禁止直接上传整个仓库。
 - 常见改动需要同步核对：路由或栏目改 `js/main.js`、`js/nav.js`、`js/search.js`、对应 `js/pages/` 模块与 `index.html`；新增公开文件登记 `server.py` 的 `STATIC_FILES`，涉及缓存时同步 `pages/_headers`，路径规则由 `scripts/build-pages.py` 校验；3.0 内容改 `js/track-desk.js`、`js/ai-desk.js`、`js/regions.js`、`js/trust-data.js`；好物改 `js/catalogue.js` 及对应 `downloads/`、`assets/product-*`、`assets/preview-*`；文章与订阅改 `js/content.js`、`scripts/generate-rss.py`、`scripts/generate-share.mjs`、`rss.xml`、`rss.html`。
@@ -90,7 +110,11 @@
 python -m unittest discover -s tests -v
 node --test tests/*.test.mjs
 node scripts/verify-content.mjs
+python -B scripts/export-logo.py --check
+python -B scripts/share-covers.py --check
 node scripts/generate-share.mjs --check
+python -B scripts/smoke/studio.py --output ../studio.json
+python -B scripts/smoke/history.py --output ../history.json
 python scripts/smoke/downloads.py --output ../download-check.json
 python scripts/smoke/journeys.py --widths 390,768,1024,1440 --output ../journeys.json
 python scripts/smoke/routes.py --jobs 4 --output ../smoke.json
@@ -98,7 +122,7 @@ git diff --check
 git diff -- data/
 ```
 
-基线为 34+ 项 Python 单测与 Node 测试；3.0 新增 `tests/content.test.mjs` 与 `tests/search.test.mjs`，并更新现有路由、D1、页面打包与烟测清单（22 件好物、30 个分享页与新页面），实际数量与结果以在本机运行输出为准。`scripts/verify-content.mjs` 零依赖，用于校验新增内容数据、来源链接与核实日期等约定，失败时以非零状态码退出。`git diff -- data/` 应无输出，确认 `data/*.json` 未被改动。烟测自行启动回环地址服务，隔离运行数据并阻止写入。检查 390、768、1024、1440 四种宽度的路由、控制台、图片、横向溢出和唯一页脚，在 AI、赞助、档案和旧新闻链接上强刷。单测会在内存核对 RSS。投票、发帖、点赞、提交表单的交互测试请隔离文件并停用邮件转发。
+运行全部 Python 与 Node 单测，并保存五类浏览器和下载报告。`scripts/verify-content.mjs` 零依赖，用于校验新增内容数据、来源链接与核实日期等约定，失败时以非零状态码退出。`git diff -- data/` 应无输出，确认 `data/*.json` 未被改动。烟测自行启动回环地址服务，隔离运行数据并阻止写入。检查 390、768、1024、1440 四种宽度的路由、控制台、图片、横向溢出和唯一页脚，在 AI、赞助、档案和旧新闻链接上强刷。单测会在内存核对 RSS。投票、发帖、点赞、提交表单的交互测试请隔离文件并停用邮件转发。
 
 ## 发布与维护
 

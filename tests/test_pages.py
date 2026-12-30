@@ -6,6 +6,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from xml.etree import ElementTree as ET
 
 PACK = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "build-pages.py"))
 
@@ -18,6 +19,7 @@ class SiteManifestTest(unittest.TestCase):
                       and any(getattr(t, "id", None) == "STATIC_FILES" for t in n.targets))
         public = PACK["manifest"](root)
         for pattern, mime in [("js/**/*.js", "text/javascript"), ("css/**/*.css", "text/css"),
+                              ("downloads/hlgdw-black-8k.png", "image/png"),
                               ("model-notes.json", "application/json"), ("assets/product-*.webp", "image/webp"),
                               ("assets/detail-*.webp", "image/webp"), ("assets/preview-*.webp", "image/webp")]:
             paths = list(root.glob(pattern))
@@ -41,9 +43,11 @@ class SiteManifestTest(unittest.TestCase):
                 self.assertTrue(mime and "/" in mime, mime)
         for name in ["js/search.js", "js/regions.js", "js/track-desk.js", "js/ai-desk.js", "js/trust-data.js",
                      "js/pages/region.js", "js/pages/track-desk.js", "js/pages/ai-desk.js", "js/pages/trust.js",
+                     "js/pages/training.js", "js/pages/pace.js", "js/pages/credits.js", "js/training-log.js",
+                     "js/pace-card.js", "js/reaction.js", "js/decision.js", "downloads/hlgdw-black-8k.png",
                      "downloads/rules-card.pdf", "downloads/training-pro.xlsx", "downloads/wallpaper-3.zip"]:
             self.assertEqual(public.get(name), name, name)
-        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark"]:
+        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark", "mark-8k"]:
             for name in [f"assets/product-{slug}.webp", f"share/store-{slug}.html"]:
                 self.assertEqual(public.get(name), name, name)
         for slug in ["pcb-ruler", "bib-pocket", "brass-bookmark"]:
@@ -60,20 +64,34 @@ class SiteManifestTest(unittest.TestCase):
         for path in ["offline.js", "share/store-mat.html", "downloads/calendar.ics"]:
             self.assertEqual(public.get(path), path)
         shares = sorted(name for name in public if name.startswith("share/") and name.endswith(".html"))
-        self.assertEqual(len(shares), 30)
-        self.assertEqual(sum(name.startswith("share/store-") for name in shares), 22)
-        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark"]:
+        self.assertEqual(len(shares), 31)
+        self.assertEqual(sum(name.startswith("share/store-") for name in shares), 23)
+        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark", "mark-8k"]:
             self.assertIn(f"share/store-{slug}.html", shares)
             self.assertTrue((root / "share" / f"store-{slug}.html").is_file())
-        sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
-        for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark"]:
-            self.assertIn(f"https://hlgdw.pages.dev/share/store-{slug}", sitemap)
-        for bad in ["draft.js", "downloads/key.txt", "downloads/private.json",
+        sitemap = ET.parse(root / "sitemap.xml")
+        urls = [loc.text for loc in sitemap.findall("./{*}url/{*}loc")]
+        site = "https://hlgdw.pages.dev/"
+        self.assertEqual(len(urls), 33)
+        self.assertCountEqual(urls, [site, site + "rss", *(site + path.removesuffix(".html") for path in shares)])
+        for bad in ["draft.js", "downloads/key.txt", "downloads/private.json", "downloads/draft.png",
                     "share/../draft.html", "share/draft.js", "downloads/private/note.pdf"]:
             self.assertIsNone(PACK["PUBLIC"].fullmatch(bad), bad)
         ics = (root / "downloads/calendar.ics").read_bytes()
         self.assertEqual(ics.count(b"BEGIN:VEVENT"), 6)
         self.assertNotIn(b"\n", ics.replace(b"\r\n", b""))
+
+    def test_wallpaper_integrity(self):
+        root = Path(__file__).resolve().parents[1]
+        check = runpy.run_path(str(root / "scripts/smoke/downloads.py"))["check_wallpaper"]
+        png = (root / "downloads/hlgdw-black-8k.png").read_bytes()
+        self.assertEqual(check(png), {"width": 7680, "height": 4800})
+        with self.assertRaises(ValueError):
+            check(png[:-1])
+        corrupted = bytearray(png)
+        corrupted[corrupted.index(b"IDAT") + 4] ^= 1
+        with self.assertRaisesRegex(ValueError, "CRC"):
+            check(corrupted)
 
     def test_single_esm_shell(self):
         page = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
@@ -212,7 +230,8 @@ class PagesTest(unittest.TestCase):
                      "js/search.js", "js/pages/region.js", "js/pages/track-desk.js", "js/pages/ai-desk.js",
                      "js/pages/trust.js", "downloads/rules-card.pdf", "downloads/training-pro.xlsx",
                      "downloads/wallpaper-3.zip", "assets/product-pcb-ruler.webp",
-                     "share/store-brass-bookmark.html"]:
+                     "share/store-brass-bookmark.html", "downloads/hlgdw-black-8k.png",
+                     "assets/product-mark-8k.webp", "assets/share-store-mark-8k.jpg", "share/store-mark-8k.html"]:
             self.assertTrue((target / name).is_file(), name)
 
 

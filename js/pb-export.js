@@ -1,3 +1,5 @@
+import { EVENTS, TIMINGS } from './training-log.js';
+
 // A single inline-string worksheet. Stored ZIP entries keep exports offline, without a runtime dependency.
 const bytes = new TextEncoder();
 const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -61,8 +63,21 @@ export function buildWorkbook(records) {
     ...records.map(r => [r.date, r.distance, r.cs / 100, r.timing === 'hand' ? '手计时' : '电子计时',
       r.kind === 'race' ? '正式比赛' : '训练', r.wind, r.venue])
   ];
-  const data = rows.map((row, i) => `<row r="${i+1}">${row.map((v,j) => cell(v,'ABCDEFG'[j] + (i+1))).join('')}</row>`).join('');
-  const columns = [16,14,14,15,13,19,36].map((w,j) =>
+  return workbook('个人成绩', rows, [16,14,14,15,13,19,36]);
+}
+
+export function buildTrainingWorkbook(records) {
+  const rows = [
+    ['日期','单组距离（米）','单组用时（秒）','项目','组数','计时方式','风速（米/秒）','备注'],
+    ...records.map(r => [r.date, r.distance, r.cs / 100, EVENTS[r.event], r.sets, TIMINGS[r.timing], r.wind, r.note])
+  ];
+  return workbook('训练日', rows, [16,18,18,13,10,15,19,42]);
+}
+
+function workbook(title, rows, widths) {
+  const letters = 'ABCDEFGH';
+  const data = rows.map((row, i) => `<row r="${i+1}">${row.map((v,j) => cell(v,letters[j] + (i+1))).join('')}</row>`).join('');
+  const columns = widths.map((w,j) =>
     `<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join('');
   return zip({
     '[Content_Types].xml': `<Types xmlns="${ns}package/2006/content-types">
@@ -72,7 +87,7 @@ export function buildWorkbook(records) {
       <Override PartName="/xl/worksheets/sheet1.xml" ContentType="${media}spreadsheetml.worksheet+xml"/>
       <Override PartName="/xl/styles.xml" ContentType="${media}spreadsheetml.styles+xml"/></Types>`,
     '_rels/.rels': `<Relationships xmlns="${rel}"><Relationship Id="rId1" Type="${office}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<workbook xmlns="${sheet}" xmlns:r="${office}"><sheets><sheet name="个人成绩" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/workbook.xml': `<workbook xmlns="${sheet}" xmlns:r="${office}"><sheets><sheet name="${title}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${rel}"><Relationship Id="rId1" Type="${office}/worksheet" Target="worksheets/sheet1.xml"/>
       <Relationship Id="rId2" Type="${office}/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': `<styleSheet xmlns="${sheet}"><fonts count="1"><font><sz val="11"/><name val="Microsoft YaHei"/></font></fonts>
@@ -81,6 +96,6 @@ export function buildWorkbook(records) {
       <cellXfs count="2"><xf xfId="0" fontId="0" fillId="0" borderId="0" numFmtId="0"/><xf xfId="0" fontId="0" fillId="0" borderId="0" numFmtId="2" applyNumberFormat="1"/></cellXfs>
       <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     'xl/worksheets/sheet1.xml': `<worksheet xmlns="${sheet}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-      <cols>${columns}</cols><sheetData>${data}</sheetData><autoFilter ref="A1:G${rows.length}"/></worksheet>`
+      <cols>${columns}</cols><sheetData>${data}</sheetData><autoFilter ref="A1:${letters[widths.length - 1]}${rows.length}"/></worksheet>`
   });
 }

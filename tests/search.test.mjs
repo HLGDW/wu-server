@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { normalizeSearch, compactSearch, searchTokens, matchesSearch } from '../js/search.js';
+import { normalizeSearch, compactSearch, searchTokens, matchesSearch, indexSearch, rankSearch, searchHistory } from '../js/search.js';
 import { getCatalogue } from '../js/catalogue.js';
 import { WORKFLOWS } from '../js/flows.js';
 
@@ -96,4 +96,42 @@ test('旧路由兼容：#/ai-ranking、#/labs 与旧好物详情仍映射到现�
   assert.match(offline, /no-store\|private/);
   const routes = await read('scripts/smoke/routes.py');
   for (const needle of ['ai-ranking', 'labs', 'store/']) assert.ok(routes.includes(needle), needle);
+});
+
+test('面板按完整标题、别名、标题片段、其它字段与正文排序', async () => {
+  const catalogue = (await getCatalogue()).map(({ id, name, aliases, format }) =>
+    ({ id, ...indexSearch({ title: name, aliases, terms: [format] }) }));
+  const entries = [
+    { id: 'timer', ...indexSearch({ title: '训练倒计时' }) },
+    { id: 'day', ...indexSearch({ title: '训练日' }) },
+    { id: 'body', ...indexSearch({ title: '训练心得', summary: '我的训练表' }) },
+    { id: 'extra', ...indexSearch({ title: '训练表说明' }) },
+    { id: 'exact', ...indexSearch({ title: '训练表' }) },
+    ...catalogue
+  ];
+  const ids = query => rankSearch(entries, query).map(item => item.id);
+  assert.deepEqual(ids('训练-表').slice(0, 4), ['exact', 'training', 'training-pro', 'extra']);
+  assert.ok(!ids('训练表').includes('timer'));
+  assert.ok(!ids('训练表').includes('day'));
+  assert.deepEqual(ids('训练表 ＸＬＳＸ').slice(0, 2), ['training', 'training-pro']);
+  assert.equal(ids('训练日')[0], 'day');
+  assert.deepEqual(ids('！'), []);
+  const flows = WORKFLOWS.map(flow => ({ ...flow, ...indexSearch(flow) }));
+  assert.ok(rankSearch(flows, '写代码').some(flow => flow.id === 'code-review'));
+});
+
+test('搜索保留英文错拼容错，短中文和纯数字不会模糊命中', () => {
+  const item = indexSearch({ title: 'Claude / 训练日', aliases: ['配速卡'], terms: ['100', '跑步'] });
+  assert.equal(rankSearch([item], 'Cluade')[0], item);
+  assert.equal(rankSearch([item], '配速卡 跑步')[0], item);
+  for (const query of ['训练表', '101', '日配速', '100跑步']) {
+    assert.deepEqual(rankSearch([item], query), [], query);
+  }
+});
+
+test('搜索历史按使用先后归一去重，丢弃无效数据并遵守备份上限', () => {
+  const rows = ['  ＡＩ  模型  ', 'AI 模型', {}, null, '', ' ', 'a'.repeat(257), '训练表'];
+  assert.deepEqual(searchHistory(rows), ['ＡＩ  模型', '训练表']);
+  assert.deepEqual(searchHistory(null), []);
+  assert.equal(searchHistory(Array.from({ length: 40 }, (_, i) => String(i))).length, 30);
 });

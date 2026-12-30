@@ -1,5 +1,6 @@
 import { esc, storageGet, storageSet, toast, reducedMotion } from '../utils.js';
 import { makePoster } from '../poster.js';
+import { getTraining } from '../training-log.js';
 
 const key = 'hlgdw25:pb';
 const distances = [60, 100, 200, 400];
@@ -265,6 +266,7 @@ export default function render(view, {signal, params}) {
       <div class="pb-jump" role="group" aria-label="快速定位">
         <button type="button" data-jump="FormTitle">记成绩</button>
         <button type="button" data-jump="LogTitle">查记录</button>
+        <a class="pb-training-link" href="#/training">训练日</a>
       </div>
     </div>
     ${raceMarkup()}${recordMarkup()}
@@ -292,6 +294,7 @@ export default function render(view, {signal, params}) {
     limit = 8;
     for (const btn of view.querySelectorAll('[data-meters]')) btn.setAttribute('aria-pressed', String(+btn.dataset.meters === distance));
     $('Label').textContent = distance + ' 米';
+    view.querySelector('.pb-training-link').href = distance === 100 ? '#/training' : '#/training?distance=' + distance;
     $('LogTitle').textContent = distance + ' 米成绩';
     $('Export').disabled = !records.length;
     showLog();
@@ -387,4 +390,23 @@ export default function render(view, {signal, params}) {
     } catch { toast('未能生成 Excel 文件，请刷新后重试。'); }
   });
   refresh();
+  // The route carries only an opaque ID. Look up the actual values on this browser.
+  if (params.has('training') && !corrupt) {
+    const row = getTraining().find(r => r.id === params.get('training'));
+    if (!row || row.distance !== distance || !validTime(row.cs, distance)) {
+      toast('本机没有可带入的对应训练记录。');
+      return;
+    }
+    field.seconds.value = format(row.cs);
+    field.date.value = row.date;
+    field.timing.value = row.timing;
+    field.kind.value = 'training';
+    field.wind.value = row.wind === null ? '' : String(row.wind);
+    $('FormTitle').textContent = '核对训练成绩';
+    const known = records.some(r => r.distance === distance && r.cs === row.cs &&
+      r.date === row.date && r.timing === row.timing && r.kind === 'training' && r.wind === row.wind);
+    formError.textContent = known ? '已有同日同成绩的训练记录，请核对后再保存。' : '';
+    $('FormTitle').focus({ preventScroll: true });
+    $('FormTitle').scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 }
