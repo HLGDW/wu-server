@@ -23,6 +23,12 @@ const sections = [
 const issueHref = key => `#/weekly/${encodeURIComponent(key)}`;
 const labelOf = item => item.tag?.split('·').at(-1)?.trim() || '';
 const serial = n => String(n + 1).padStart(2, '0');
+// 按原稿图片匹配同构图的小图，周刊顺序变化时也不会串图。
+const coverSources = {
+  '/hero-finish.jpg': '/assets/reading-lead.webp',
+  '/join-ai.jpg': '/assets/reading-issue-ai.webp',
+  '/ai-time.jpg': '/assets/reading-issue-time.webp',
+};
 
 function cover([key, article], feature = false) {
   const title = article.title || '';
@@ -33,7 +39,8 @@ function cover([key, article], feature = false) {
   const picture = /^\/[\w-]+\.(?:jpg|webp|png)$/i.test(article.img) ? article.img : '';
   const href = issueHref(key);
   const [width, height] = feature ? [1920, 960] : key === 'w3' ? [1535, 1920] : [1920, 1280];
-  const image = picture ? `<img src="${esc(picture)}" width="${width}" height="${height}"
+  const candidate = coverSources[picture] ? `srcset="${coverSources[picture]}"` : '';
+  const image = picture ? `<img src="${esc(picture)}" ${candidate} decoding="async" width="${width}" height="${height}"
     loading="${feature ? 'eager' : 'lazy'}" alt="${esc(article.cap || title)}">` : '';
   return `<article class="wk-story ${feature ? 'wk-lead' : 'wk-brief'}">
     <a href="${href}">
@@ -58,7 +65,12 @@ function issue(entries) {
 
 async function series(key, entries) {
   let title, more, items;
-  if (key === 'notes') {
+  if (key === 'features') {
+    const { FEATURES } = await import('../data/features.js');
+    title = '原创专题';
+    more = ['#/features', '全部原创专题'];
+    items = FEATURES;
+  } else if (key === 'notes') {
     const { NOTES } = await import('../trust-data.js');
     title = '工作室的制作日记';
     more = ['#/notes', '全部手记'];
@@ -95,7 +107,7 @@ async function series(key, entries) {
 
 export default async function render(page, { signal, params } = {}) {
   const entries = Object.entries(ARTICLES).filter(([, article]) => visible(article));
-  const selected = sections.find(([id]) => id === params?.get('series'))?.[0] || '';
+  const selected = params?.get('tab') === 'features' ? 'features' : sections.find(([id]) => id === params?.get('series'))?.[0] || '';
   const content = selected ? await series(selected, entries) : issue(entries);
   if (signal?.aborted) return;
   page.innerHTML = `<div class="wk-edition">
@@ -110,6 +122,7 @@ export default async function render(page, { signal, params } = {}) {
           ${sections.map(([key, label]) => `<a href="#/weekly${key ? '?series=' + key : ''}"${selected === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
         </nav>
         <nav class="wk-shortcuts" aria-label="周刊快捷入口">
+          <a href="#/features">原创专题</a>
           <a href="#/poll">下期投票</a><a href="#/discuss">公开讨论墙</a>
           <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS 订阅 <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a>
         </nav>
@@ -239,7 +252,7 @@ export function mountPoll(root) {
   root.innerHTML = `<section class="poll wk-poll" aria-label="下期选题投票">
     <div class="wk-prompt"><span class="wk-label">下期选题投票</span>
       <h3>第二期，<span>你最想先看哪一篇？</span></h3>
-      <p class="privacy-note">主站同一网络每 10 分钟可投一票。</p>
+      <p class="privacy-note">匿名投票，同一网络每 10 分钟最多一票，无法保证严格一人一票。</p>
     </div>
     <div class="poll-opts">${choices.map((title, i) => `
       <button type="button" class="poll-opt" data-poll="${i}" data-i="${i}">

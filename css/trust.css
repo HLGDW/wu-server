@@ -8,7 +8,7 @@
   --t-muted: var(--muted, #a1a1a6);
   --t-line: var(--line, rgba(255, 255, 255, .12));
   --t-border: rgba(255, 255, 255, .08);
-  --t-accent: var(--accent, #ffb300);
+  --t-accent: var(--accent, #f2c230);
   --t-ease: var(--ease, cubic-bezier(.22, 1, .36, 1));
   --t-measure: 720px;
   --t-radius: 16px;
@@ -686,3 +686,8 @@
 @media (max-height: 480px) {
   .credits-aside { position: static; }
 }
+
+.city-credits { list-style:none; margin:0; padding:0 }
+.city-credits li { display:flex; justify-content:space-between; padding-block:16px; border-bottom:1px solid var(--line); gap:16px }
+.city-credits button { color:var(--muted); min-height:44px; min-width:44px; align-self:center }
+.city-credits a:hover,.city-credits button:hover { color:var(--accent) }

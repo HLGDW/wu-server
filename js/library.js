@@ -3,8 +3,12 @@ import { storageGet, storageSet, toast } from './utils.js';
 import { resolveArticle } from './content.js';
 
 export const localKey = name => 'hlgdw25:' + name;
-export const managedKeys = ['saved', 'reading', 'recent', 'pb', 'ranks', 'search', 'training'];
-export const kinds = ['文章', '模型', '好物', '赛事', '工作流', '工具'];
+// The original seven groups are the immutable v2 exchange format, including training.
+export const managedKeys = Object.freeze(['saved', 'reading', 'recent', 'pb', 'ranks', 'search', 'training']);
+export const spaceKeys = Object.freeze([...managedKeys, 'passport', 'duels', 'studio']);
+export const legacyKinds = Object.freeze(['文章', '模型', '好物', '赛事', '工作流', '工具']);
+export const kinds = [...legacyKinds, '城市', '运动员', '专题', 'AI 实测', '模板'];
+const follows = kind => kind === '模型' || kind === '运动员';
 const limits = { saved: 500, reading: 100, recent: 30 };
 const selector = 'button.save-item[data-save]';
 const titleOK = value => typeof value === 'string' && !!value.trim() && value.length <= 240;
@@ -20,7 +24,8 @@ function validItem(row, group) {
   if (group === 'saved') return kinds.includes(row.kind);
   if (!dated(row)) return false;
   if (group === 'recent') return true;
-  return row.href === resolveArticle(row.href)?.href && typeof row.done === 'boolean' &&
+  return (row.href === resolveArticle(row.href)?.href || /^#\/features\/[a-z0-9-]+$/.test(row.href)) &&
+    typeof row.done === 'boolean' &&
     integer(row.percent, 0, 100) && integer(row.pixel, 0, 10000000) &&
     integer(row.width, 0, 100000) && integer(row.anchor, -1, 10000) &&
     integer(row.offset, -100000, 100000);
@@ -90,14 +95,14 @@ function toggleSave(button) {
     return;
   }
   const next = exists ? previous.filter(item => item.href !== href) : [record, ...previous];
-  const message = exists ? (kind === '模型' ? '已取消关注' : '已取消收藏')
-    : (kind === '模型' ? '已关注模型' : '已收藏到我的空间');
+  const message = exists ? (follows(kind) ? '已取消关注' : '已取消收藏')
+    : (follows(kind) ? '已关注' + kind : '已收藏到我的空间');
   toast(persist('saved', next) ? message : '无法保存，请检查浏览器的存储权限和可用空间。');
 }
 
 function syncButton(button, saved) {
   const active = saved.has(button.dataset.save);
-  const verb = button.dataset.kind === '模型' ? '关注' : '收藏';
+  const verb = follows(button.dataset.kind) ? '关注' : '收藏';
   const label = active ? '已' + verb : verb;
   if (button.textContent !== label) button.textContent = label;
   button.setAttribute('aria-pressed', String(active));
@@ -117,9 +122,9 @@ export function initLibrary() {
   sync();
   window.addEventListener('hlgdw:saves', sync);
   window.addEventListener('storage', event => {
-    if (event.key == null) managedKeys.forEach(name => notify(channel(name)));
+    if (event.key == null) spaceKeys.forEach(name => notify(channel(name)));
     else {
-      const key = managedKeys.find(name => localKey(name) === event.key);
+      const key = spaceKeys.find(name => localKey(name) === event.key);
       if (key) notify(channel(key));
     }
   });

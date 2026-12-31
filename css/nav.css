@@ -396,3 +396,27 @@
   #gnav, #gnav nav a, #gnav nav a::after, #gnav #gTools::after, #gnav button,
   #gnav #burger::before, #gnav #burger::after, #topBtn { transition: none; }
 }
+
+#gnav .my-space { align-items:center;display:inline-flex;min-height:44px;font-size:14px;color:var(--text);white-space:nowrap }
+#gnav .my-space:hover { color:#fff;text-decoration:underline;text-underline-offset:6px }
+#pocketNav { display:none }
+@media (max-width:1199px) { #gnav .my-space { display:none } }
+@media (max-width:767px) {
+  #pocketNav {
+    position:fixed; z-index:901; bottom:0; left:0; right:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+    padding:0 max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));
+    background:#09090afc; border-top:1px solid var(--line);
+  }
+  #pocketNav[inert], body:has(dialog[open]) #pocketNav, body:has(:is(input,textarea):focus) #pocketNav {display:none}
+  #pocketNav :is(a,button) {display:grid;place-items:center;position:relative;background:none;color:#b1b1b8;min-height:51px;font-weight:550;font-size:14px;border:0;text-decoration:none}
+  #pocketNav .on {color:#fff}
+  #pocketNav .on::before {position:absolute;content:'';width:24px;height:2px;inset-block-start:-1px;background:#f2c230}
+  body { padding-bottom:calc(52px + env(safe-area-inset-bottom)) }
+  html {scroll-padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  #topBtn { bottom:calc(70px + env(safe-area-inset-bottom)) }
+}
+
+@media (max-width:479px) {
+  body:has(#page.show .st-edit) #pocketNav { display:none }
+  body:has(#page.show .st-edit) { padding-bottom:env(safe-area-inset-bottom) }
+}

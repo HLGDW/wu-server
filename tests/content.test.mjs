@@ -17,6 +17,10 @@ const OLD_IDS = ['handbook', 'wallpaper', 'tee', 'badge', 'slides', 'training', 
   'calendar', 'posters', 'scores', 'workflows', 'lab-notes', 'cap', 'towel', 'bottle'];
 const NEW_IDS = ['rules-card', 'training-pro', 'wallpaper-3', 'pcb-ruler', 'bib-pocket', 'brass-bookmark', 'mark-8k'];
 
+const TOOLS = 'split-board relay-plan meet-order pace-band lap-watch adc-steps uart-clock fixed-point fft-bins ai-budget ai-votes shot-list brief-pack time-block publish-check'.split(' ');
+const CITY_IDS = 'hefei fuyang shanghai beijing guangzhou shenzhen hangzhou chengdu tokyo london berlin eugene'.split(' ').map(slug => 'city-' + slug);
+const ALL_IDS = [...OLD_IDS, ...NEW_IDS, ...TOOLS, ...CITY_IDS];
+
 test('日期与 URL 校验辅助函数', () => {
   assert.equal(isValidDate('2026-12-30'), true);
   for (const bad of ['2026-02-30', '2026-13-01', '2026-1-1', '20261230', '', null]) {
@@ -33,7 +37,7 @@ test('verify-content 全量校验通过', async () => {
   const report = await validateContent({ root: ROOT });
   assert.deepEqual(report.errors, []);
   assert.equal(report.ok, true);
-  assert.equal(report.stats.catalogue.total, 23);
+  assert.equal(report.stats.catalogue.total, 50);
   assert.equal(report.stats.track.rules, 8);
   assert.equal(report.stats.track.events, 6);
   assert.ok(report.stats.track.news >= 8);
@@ -43,15 +47,15 @@ test('verify-content 全量校验通过', async () => {
   assert.equal(report.stats.ai.bundles, 8);
 });
 
-test('好物目录 23 件，原有入口与 8K 壁纸的名称、大小和类型均匹配', async () => {
+test('好物目录 50 件，原有入口与 8K 壁纸的名称、大小和类型均匹配', async () => {
   const items = await getCatalogue();
-  assert.equal(items.length, 23);
+  assert.equal(items.length, 50);
   const ids = items.map(item => item.id);
-  assert.equal(new Set(ids).size, 23);
-  for (const id of [...OLD_IDS, ...NEW_IDS]) assert.ok(ids.includes(id), 'missing ' + id);
-  assert.deepEqual(ids.filter(id => !OLD_IDS.includes(id)).sort(), [...NEW_IDS].sort());
-  assert.equal(items.filter(item => item.mode === 'download').length, 13);
-  assert.equal(items.filter(item => item.mode === 'online').length, 1);
+  assert.equal(new Set(ids).size, 50);
+  for (const id of ALL_IDS) assert.ok(ids.includes(id), 'missing ' + id);
+  assert.deepEqual(ids.filter(id => !OLD_IDS.includes(id)).sort(), [...NEW_IDS, ...TOOLS, ...CITY_IDS].sort());
+  assert.equal(items.filter(item => item.mode === 'download').length, 28);
+  assert.equal(items.filter(item => item.mode === 'online').length, 13);
   assert.equal(items.filter(item => item.mode === 'interest').length, 9);
   const downloads = items.filter(item => item.mode === 'download');
   for (const item of downloads) {
@@ -66,7 +70,7 @@ test('好物目录 23 件，原有入口与 8K 壁纸的名称、大小和类型
     'mark-8k': 'hlgdw-black-8k.png',
   });
   for (const item of items) {
-    for (const name of [`assets/product-${item.id}.webp`]) {
+    for (const name of [item.image.slice(1)]) {
       assert.ok(existsSync(join(ROOT, name)), 'missing ' + name);
     }
     if (item.mode === 'interest') assert.ok(existsSync(join(ROOT, `assets/detail-${item.id}.webp`)), item.id + ' detail');
@@ -174,13 +178,13 @@ test('地区、信任页与手记：首期仅合肥，隐私/准则与两篇手�
   }
 });
 
-test('31 个分享页含 23 件好物，站点地图 33 条链接完整且唯一', () => {
+test('118 个分享页含 50 件好物，站点地图 120 条链接完整且唯一', () => {
   const shares = readdirSync(join(ROOT, 'share')).filter(name => name.endsWith('.html'));
-  assert.equal(shares.length, 31);
-  for (const id of [...OLD_IDS, ...NEW_IDS]) assert.ok(shares.includes(`store-${id}.html`), 'share ' + id);
+  assert.equal(shares.length, 118);
+  for (const id of ALL_IDS) assert.ok(shares.includes(`store-${id}.html`), 'share ' + id);
   const sitemap = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8');
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(urls.length, 33);
+  assert.equal(urls.length, 120);
   const site = 'https://hlgdw.pages.dev/';
   assert.deepEqual(urls.sort(), [site, site + 'rss',
     ...shares.map(name => site + 'share/' + name.slice(0, -5))].sort());

@@ -20,7 +20,8 @@ class SiteManifestTest(unittest.TestCase):
         public = PACK["manifest"](root)
         for pattern, mime in [("js/**/*.js", "text/javascript"), ("css/**/*.css", "text/css"),
                               ("downloads/hlgdw-black-8k.png", "image/png"),
-                              ("model-notes.json", "application/json"), ("assets/product-*.webp", "image/webp"),
+                              ("assets/cities/*.webp", "image/webp"), ("assets/store/*.webp", "image/webp"),
+                              ("downloads/*.zip", "application/zip"), ("model-notes.json", "application/json"), ("assets/product-*.webp", "image/webp"),
                               ("assets/detail-*.webp", "image/webp"), ("assets/preview-*.webp", "image/webp")]:
             paths = list(root.glob(pattern))
             self.assertTrue(paths, pattern)
@@ -64,18 +65,18 @@ class SiteManifestTest(unittest.TestCase):
         for path in ["offline.js", "share/store-mat.html", "downloads/calendar.ics"]:
             self.assertEqual(public.get(path), path)
         shares = sorted(name for name in public if name.startswith("share/") and name.endswith(".html"))
-        self.assertEqual(len(shares), 31)
-        self.assertEqual(sum(name.startswith("share/store-") for name in shares), 23)
+        self.assertEqual(len(shares), 118)
+        self.assertEqual(sum(name.startswith("share/store-") for name in shares), 50)
         for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark", "mark-8k"]:
             self.assertIn(f"share/store-{slug}.html", shares)
             self.assertTrue((root / "share" / f"store-{slug}.html").is_file())
         sitemap = ET.parse(root / "sitemap.xml")
         urls = [loc.text for loc in sitemap.findall("./{*}url/{*}loc")]
         site = "https://hlgdw.pages.dev/"
-        self.assertEqual(len(urls), 33)
+        self.assertEqual(len(urls), 120)
         self.assertCountEqual(urls, [site, site + "rss", *(site + path.removesuffix(".html") for path in shares)])
         for bad in ["draft.js", "downloads/key.txt", "downloads/private.json", "downloads/draft.png",
-                    "share/../draft.html", "share/draft.js", "downloads/private/note.pdf"]:
+                    "share/../draft.html", "share/draft.js", "downloads/private/note.pdf", "js/private/notes.js", "assets/test/private.webp"]:
             self.assertIsNone(PACK["PUBLIC"].fullmatch(bad), bad)
         ics = (root / "downloads/calendar.ics").read_bytes()
         self.assertEqual(ics.count(b"BEGIN:VEVENT"), 6)
@@ -95,7 +96,8 @@ class SiteManifestTest(unittest.TestCase):
 
     def test_single_esm_shell(self):
         page = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(page.count("<script"), 2)
+        self.assertEqual(page.count("<script"), 3)
+        self.assertIn('<script async src="/js/hints.js" fetchpriority="high"></script>', page)
         data = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page)
         self.assertEqual(len(data), 1)
         self.assertEqual(json.loads(data[0])["@type"], "WebSite")

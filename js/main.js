@@ -1,16 +1,53 @@
 import { beginVisit, restoreVisit, followReturn, needsVisit } from './history.js';
 import { initLibrary, remember } from './library.js';
-import { initNav, setDrawer, updateNav } from './nav.js';
-import { initHome, setHomeActive } from './home.js';
+import { initNav, setDrawer, updateNav, closePalette } from './nav.js';
+let homeScreen, motion, reader;
 import { initFooter } from './profile.js';
-import { initPalette, closePalette } from './palette.js';
 import { initPoster, closePoster } from './poster.js';
 import { activeLayer, syncLayers, trapFocus, reducedMotion, navigateTo } from './utils.js';
-import { initArticle, openDetail, closeDetail, returnFromArticle } from './pages/article.js';
 import { resolveArticle } from './content.js';
-import { initMotion, setMotionActive } from './motion.js';
+
+// 独立页面所需的样式与模块并行加载，按固定顺序插在 mobile 之前。
+const pageStyles = {
+  'ai-assistant': 'ai ai-assistant real-test', ai: 'ai real-test', 'real-test': 'ai real-test',
+  'ai-desk': 'ai ai-desk', 'field-notes': 'ai ai-assistant', workflows: 'ai workflows',
+  'track-desk': 'track track-desk', 'track-event': 'track track-desk sports',
+  'track-lab': 'track track-lab', 'race-lab': 'race-lab', sports: 'track sports',
+  'sponsor': 'contact', privacy: 'trust', standards: 'trust', notes: 'trust', credits: 'trust',
+  changelog: '', training: 'pb training', space: '', region: 'region',
+  pace: 'pb pace', bib: 'pb bib', tools: 'track tools',
+};
+const styles = new Map();
+function styleFor(type) {
+  const names = Object.hasOwn(pageStyles, type) ? pageStyles[type] : type;
+  return Promise.all(names.split(' ').filter(Boolean).map(name => {
+    if (!styles.has(name)) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/css/' + name + '.css';
+      const ready = new Promise((resolve, reject) => {
+        link.onload = () => resolve();
+        link.onerror = () => {
+          styles.delete(name);
+          link.remove();
+          reject(new Error('样式暂时无法加载，请重试。'));
+        };
+      });
+      styles.set(name, ready);
+      document.querySelector('link[href="/css/mobile.css"]').before(link);
+    }
+    return styles.get(name);
+  }));
+}
 
 const routes = new Map([
+  ['track-mode', () => import('./pages/track-mode.js')],
+  ['search', () => import('./pages/search.js')],
+  ['race-lab', () => import('./pages/race-lab.js')],
+  ['studio', () => import('./pages/studio.js')],
+  ['sports', () => import('./pages/sports.js')],
+  ['features', () => import('./pages/features.js')],
+  ['real-test', () => import('./pages/real-test.js')],
   ['ai-assistant', () => import('./pages/ai-assistant.js')],
   ['tools', () => import('./pages/tools.js')],
   ['training', () => import('./pages/training.js')],
@@ -42,6 +79,8 @@ const anchors = new Map([['reaction','#reaction'],['story','.matrix'],['discuss'
 // A public share page has its own social metadata. Normalise the address once
 // so subsequent history, relative links and hash routing stay at the site root.
 const entry = document.body.dataset.entry;
+// Capture the entry route before the lazy home module or any history changes.
+const landingPage = !entry && ['', '#/', '#/home'].includes(location.hash);
 if (entry) {
   history.replaceState(history.state, '', '/' + (location.hash || entry));
   document.title = 'HLGDW · SET THE PACE.';
@@ -53,6 +92,11 @@ let controller, previous, screen, scrollBeforeArticle = 0, transition;
 let page = document.getElementById('page');
 
 function routeType(key) {
+  if (key === 'studio/labs') return 'store';
+  if (/^ai\/real-test(?:\/[a-z0-9-]+)?$/.test(key)) return 'real-test';
+  if (/^studio\/[a-z0-9-]+$/.test(key)) return 'studio';
+  if (/^features\/[a-z0-9-]+$/.test(key)) return 'features';
+  if (/^(athletes|meets)\/[a-z0-9-]+$/.test(key)) return 'sports';
   if (key === 'ai/arena') return 'ai';
   if (/^store\/[a-z0-9-]+$/.test(key)) return 'store';
   if (key === 'region' || /^region\/[a-z0-9-]+$/.test(key)) return 'region';
@@ -68,16 +112,19 @@ function resolve() {
   const raw = location.hash || '#/home';
   const [path, query = ''] = raw.split('?');
   const hash = path === '#/ai-ranking' ? '#/ai' : path.replace(/^#(?!\/)/, '#/');
-  const url = hash + (query ? '?' + query : '');
+  const canonical = hash.replace(/^#\/city(?=\/|$)/, '#/region')
+    .replace(/^#\/athletics$/, '#/track').replace(/^#\/collection$/, '#/store')
+    .replace(/^#\/journal$/, '#/weekly').replace(/^#\/$/, '#/home');
+  const url = canonical + (query ? '?' + query : '');
   if (raw !== url) history.replaceState(history.state, '', url);
-  const key = hash.slice(2);
+  const key = canonical.slice(2);
   const type = routeType(key);
-  return { hash, key, url, type, params: new URLSearchParams(query) };
+  return { hash: canonical, key, url, type, params: new URLSearchParams(query) };
 }
 
 function activateHome(active) {
-  setHomeActive(active);
-  setMotionActive(active);
+  homeScreen?.setHomeActive(active);
+  motion?.setMotionActive(active);
 }
 
 function showArticle(article, oldURL, url) {
@@ -87,7 +134,7 @@ function showArticle(article, oldURL, url) {
   }
   activateHome(false);
   updateNav(article.isNews ? '#/track' : '#/weekly');
-  const show = () => { if (previous === url) openDetail(article); };
+  const show = () => { if (previous === url) reader.openDetail(article); };
   const link = document.activeElement?.closest('a[href]');
   const from = link?.hash === url && link.querySelector('img');
   if (!from || !document.startViewTransition || reducedMotion() || innerWidth <= 1024) {
@@ -114,6 +161,15 @@ function showArticle(article, oldURL, url) {
   });
 }
 
+function loadError() {
+  activateHome(false);
+  home.hidden = true;
+  page.classList.add('show');
+  page.innerHTML = '<div class="error-state" role="alert"><h1>暂时无法打开</h1><p>检查网络连接后，可以继续访问此页。</p><button class="btn ghost">重新加载</button></div>';
+  page.querySelector('button').addEventListener('click', () => location.reload(), { once: true });
+  root.dataset.ready = 'true';
+}
+
 async function render() {
   const route = resolve();
   const point = beginVisit(route);
@@ -127,13 +183,19 @@ async function render() {
   setDrawer(false);
   const article = resolveArticle(hash);
   if (article) {
+    try { reader ??= await import('./pages/article.js'); }
+    catch {
+      if (url === previous) loadError();
+      return;
+    }
+    if (previous !== url) return;
     showArticle(article, old, url);
     if (transition) await transition.updateCallbackDone;
     if (previous === url) root.dataset.ready = 'true';
     return;
   }
   const returning = activeLayer() === 'detailPage';
-  if (returning) closeDetail();
+  if (returning) reader.closeDetail();
   updateNav(hash);
   if (returning && screen === url) {
     activateHome(type === 'home');
@@ -160,8 +222,19 @@ async function render() {
       home.style.overflowAnchor = 'none';
       setTimeout(() => home.style.removeProperty('overflow-anchor'), 1000);
     }
-    initHome(home);
-    initMotion(home);
+    try {
+      const [screenModule, motionModule] = await Promise.all([
+        import('./home.js'), import('./motion.js'), styleFor('home')
+      ]);
+      if (signal.aborted || previous !== url) return;
+      homeScreen = screenModule;
+      motion = motionModule;
+      homeScreen.initHome(home, landingPage);
+      motion.initMotion(home);
+    } catch {
+      if (!signal.aborted && previous === url) loadError();
+      return;
+    }
   }
   activateHome(!home.hidden);
   if (home.hidden || !point) scrollTo({ top: 0, behavior: 'instant' });
@@ -173,7 +246,7 @@ async function render() {
       view.innerHTML = '<section class="error-state lost"><p>404</p><h1>跑错赛道了</h1><p>这个地址找不到内容。回首页看看，或到工具箱重新起跑。</p><div><a class="btn primary" href="#/home">回到首页</a> <a class="btn ghost" href="#/tools">田径工具箱</a></div></section>';
     } else {
       try {
-        const module = await routes.get(type)();
+        const [module] = await Promise.all([routes.get(type)(), styleFor(type)]);
         if (signal.aborted) return;
         await module.default(view, { ...route, signal });
       } catch (error) {
@@ -188,7 +261,7 @@ async function render() {
     if (heading) {
       const title = heading.textContent.trim();
       document.title = title + ' · HLGDW';
-      if (routes.has(type) && !view.querySelector('.error-state')) remember(url, title);
+      if (routes.has(type) && type !== 'search' && !view.querySelector('.error-state')) remember(url, title);
     }
   }
   const anchor = anchors.get(key);
@@ -208,9 +281,7 @@ history.scrollRestoration = 'manual';
 initLibrary();
 initNav();
 initFooter();
-initPalette();
 initPoster();
-initArticle();
 syncLayers();
 addEventListener('hashchange', event => {
   if (needsVisit(event)) render();
@@ -223,7 +294,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   if (layer === 'posterModal') closePoster();
   if (layer === 'palette') closePalette();
-  if (layer === 'detailPage') returnFromArticle();
+  if (layer === 'detailPage') reader?.returnFromArticle();
   if (layer === 'drawer') setDrawer(false);
 });
 document.addEventListener('click', event => {
@@ -243,8 +314,20 @@ document.addEventListener('error', event => {
   const img = event.target;
   if (!(img instanceof HTMLImageElement) || img.id === 'qrImg' || img.dataset.fallback) return;
   img.dataset.fallback = 'true';
+  img.closest('picture')?.querySelectorAll('source').forEach(source => source.remove());
   img.removeAttribute('srcset');
-  img.src = '/og.jpg';
+  if (navigator.onLine) {
+    img.src = '/og.jpg';
+  } else {
+    // Only replace the visible DOM image, never a high-resolution export source.
+    const original = img.currentSrc || img.src;
+    img.src = '/assets/hlgdw-logo.svg';
+    window.addEventListener('online', () => {
+      if (!img.isConnected) return;
+      delete img.dataset.fallback;
+      img.src = original;
+    }, { once: true });
+  }
 }, true);
 render();
 
@@ -268,8 +351,27 @@ if (window.isSecureContext && 'serviceWorker' in navigator) {
       await navigator.serviceWorker.register('/offline.js', { updateViaCache: 'none' });
       if (first) {
         const registration = await navigator.serviceWorker.ready;
-        const urls = performance.getEntriesByType('resource').map(entry => entry.name);
-        registration.active?.postMessage({ type: 'visited', urls: [location.origin + '/', ...urls] });
+        // A dynamic import started before clients.claim() may finish afterwards.
+        const sent = new Set();
+        const collect = rows => {
+          const urls = [];
+          for (const entry of rows) {
+            const url = new URL(entry.name, location.origin);
+            if (url.origin !== location.origin || url.search || url.pathname.startsWith('/api/') ||
+                url.pathname.startsWith('/downloads/') || sent.has(url.pathname)) continue;
+            sent.add(url.pathname);
+            urls.push(url.origin + url.pathname);
+          }
+          while (urls.length) registration.active?.postMessage({ type: 'visited', urls: urls.splice(0, 100) });
+        };
+        collect([{ name: '/' }, ...performance.getEntriesByType('resource')]);
+        if ('PerformanceObserver' in window) {
+          const observer = new PerformanceObserver(entries => collect(entries.getEntries()));
+          observer.observe({ type: 'resource', buffered: true });
+          setTimeout(() => observer.disconnect(), 15000);
+        } else {
+          setTimeout(() => collect(performance.getEntriesByType('resource')), 1500);
+        }
       }
     } catch { /* Browser policy may disable service workers. */ }
   }, { once: true });

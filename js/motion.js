@@ -1,5 +1,5 @@
 // The accent follows the edge of the photograph. Pause when the hero leaves the viewport.
-const colors = ['#ff2e4d','#ff7a1a','#ffb300','#00b8a9','#1e90ff'];
+const colors = ['#e63946','#f4842c','#f2c230','#1fb6a6','#2e7cd6'];
 const allowed = matchMedia('(min-width: 1025px) and (prefers-reduced-motion: no-preference)');
 let active = false, visible = false, playing = false, canvas, frame, last = 0, target;
 

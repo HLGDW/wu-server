@@ -1,3 +1,4 @@
+import { cities } from '../city/index.js';
 import { ARTICLES, NEWS } from '../content.js';
 import { esc } from '../utils.js';
 import { openContact } from './contact.js';
@@ -39,16 +40,28 @@ export default function render(page, { signal } = {}) {
     <div class="credits-layout">
       <aside class="credits-aside" aria-label="来源核对与反馈">
         <img src="/assets/hlgdw-logo.svg" width="1521" height="534" alt="HLGDW">
-        <p>本页核对了站内图注、字体许可文件、好物使用说明与更正记录。</p>
-        <p>核对日期 <time datetime="2026-12-30">2026.12.30</time></p>
+        <p>本页汇总城市摄影、往期配图、字体许可、好物使用说明及更正记录。</p>
+        <p>往期配图核对日期 <time datetime="2026-12-30">2026.12.30</time></p>
         <a class="trust-action" href="#/contact" data-credit="来源、许可与更正">提交更正或授权问题 <span aria-hidden="true">→</span></a>
       </aside>
       <div class="credits-main">
+        <section aria-labelledby="creditCity">
+          <h2 id="creditCity">城市实景摄影</h2>
+          <p>城市页、创作台与城市分享封面共用以下照片。点摄影师姓名可打开原始发布页。单张照片的使用范围以对应许可为准。</p>
+          <details><summary>查看 ${cities.length} 座城市的照片与授权</summary>
+            <ul class="city-credits">${cities.map(({ slug, name, photo }) =>
+              `<li><div><h3><a href="#/region/${esc(slug)}">${esc(name)}</a></h3>
+                <p><a href="${esc(photo.url)}" target="_blank" rel="noopener noreferrer">${esc(photo.author)} ↗</a>
+                · <a href="${esc(photo.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(photo.license)} ↗</a></p>
+                <p>核对日期 ${esc(photo.verifiedAt)}</p></div>
+                <button type="button" data-credit="${esc(name)}摄影" aria-label="更正${esc(name)}照片信息">更正</button></li>`).join('')}</ul>
+          </details>
+        </section>
         <section aria-labelledby="creditPhoto">
           <h2 id="creditPhoto">摄影与封面</h2>
           <p>下列图片的使用许可均未核实，本站不授权再分发。点图片标题可查看站内原文。若你知道摄影师或原始发布页，请在对应条目点「更正」。</p>
           <ul class="credit-photos">${photoRows()}</ul>
-          <p>首页其余城市、场馆和机房照片，以及节奏卡、分享海报所用的跑道和工作台配图，暂无完整的摄影署名与许可记录。转发内容时，建议分享原文链接。</p>
+          <p>旧版首页轮播中的场馆和机房照片，以及节奏卡、分享海报所用的跑道和工作台配图，暂无完整的摄影署名与许可记录。转发内容时，建议分享原文链接。</p>
         </section>
         <section aria-labelledby="creditBrand">
           <h2 id="creditBrand">品牌、字体与好物</h2>

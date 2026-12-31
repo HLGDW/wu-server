@@ -5,6 +5,14 @@ const KEY = 'hlgdw25:ranks';
 const MAX_DATES = 26;
 const VALID_ID = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,119}$/u;
 
+// 名次每周会变。保留推理档位，消除两榜大小写、空格及分隔符差异。
+export function modelId(model) {
+  const supplied = String(model.model_id || model.slug || '').trim();
+  if (/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(supplied)) return supplied;
+  return String(supplied || model.name || '').normalize('NFKC').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+}
+
 function validDate(date) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(date);

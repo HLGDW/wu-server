@@ -1,6 +1,6 @@
 // Never cache an API reply, a reader's input, search parameters or large downloads.
 // Network always wins. Keep the last public copy only for an interrupted connection.
-const CACHE = 'hlgdw-public-v25';
+const CACHE = 'hlgdw-public-v50-1';
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const name of await caches.keys()) {
@@ -18,7 +18,9 @@ async function keep(cache, request, response) {
       /(?:no-store|private)/i.test(response.headers.get('Cache-Control') || '')) return;
   const copy = response.clone();
   const target = cache || await caches.open(CACHE);
-  await target.put(request, copy);
+  // Navigation requests can include a private fragment even on a public page.
+  const path = new URL(typeof request === 'string' ? request : request.url, self.location.origin).pathname;
+  await target.put(path, copy);
 }
 
 self.addEventListener('message', event => {

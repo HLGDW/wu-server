@@ -2,6 +2,17 @@ import { getData } from '../api.js';
 import { esc } from '../utils.js';
 
 const current = {
+  version: 'v5.0', date: '2026-12-31', title: '第九道',
+  changes: [
+    '输入百米成绩，拖动时间轴，看看博尔特冲线时你跑到了哪里。也能和过去的自己比一场。',
+    '沿着场馆与比赛探索城市，在本机护照里记下足迹。',
+    '在创作台制作对决卡、城市海报与训练作品。上传的照片只在当前设备处理。',
+    '试做工程 AI 题库的真实任务，在揭晓答案前先选出你的解法。',
+    '读原创互动专题，下载离线使用的工程、训练与创作工具。'
+  ]
+};
+
+const fourth = {
   version: 'v4.0', date: '2026-12-31', title: '我的节奏',
   changes: [
     '在首页试一次起跑反应。看见信号再点，比较自己的最佳和中位数。',
@@ -55,7 +66,7 @@ const earlier = {
   ]
 };
 
-const fixed = [current, studio, third, previous, earlier];
+const fixed = [current, fourth, studio, third, previous, earlier];
 
 export default async function render(page) {
   const { releases } = await getData('changelog');
@@ -65,7 +76,7 @@ export default async function render(page) {
         <div><strong>${esc(item.version)}</strong><time>${esc(item.date)}</time></div>
         <div><h2>${esc(item.title)}</h2>
           <ul>${item.changes.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
-          ${i ? '' : '<a class="btn ghost" href="#/track-desk">打开田径资料台</a>'}
+          ${i ? '' : '<a class="btn ghost" href="#/race-lab">试一次第九道</a>'}
         </div>
       </section>`).join('')}
     </div>`;

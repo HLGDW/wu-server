@@ -6,9 +6,26 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 // A fragment alone is invisible to preview crawlers. A static share document
 // carries the title and cover even without JS; the fragment keeps old links valid.
 export function publicLink(href) {
-  const slug = href.match(/^#\/(news|weekly|store)\/([a-z0-9-]+)$/);
-  if (!slug) return new URL(href, location.origin).href;
-  return new URL('/share/' + slug[1] + '-' + slug[2] + '.html' + href, location.origin).href;
+  // Keep every custom state inside the fragment. Only the two public demo
+  // opponents have a fixed share page. Never turn personal splits into a path.
+  const route = typeof href === 'string' && href.startsWith('#/') ? href : '#/home';
+  let key;
+  if (route === '#/race-lab') key = 'race-lab';
+  else if (route === '#/race-lab?vs=bolt') key = 'race-lab-duel-usain-bolt';
+  else if (route === '#/race-lab?vs=su') key = 'race-lab-duel-su-bingtian';
+  else if (route === '#/ai/real-test') key = 'ai-real-test-v0-1';
+  else {
+    const task = route.match(/^#\/ai\/real-test\/(rt-(?:verilog-0[123]|android-01|(?:fpga|dsp|zhdoc|sports)-0[12]))$/);
+    const template = route.match(/^#\/studio\/(duel|city|brand|pb|training|weekly|article|meet|result|athlete|ai-model|ai-compare|ranking|product|annual)$/);
+    const detail = route.match(/^#\/(news|weekly|store|region|features|athletes|meets)\/([a-z][a-z0-9-]*)$/);
+    if (task) key = 'ai-real-test-' + task[1];
+    else if (template) key = 'template-' + template[1];
+    else if (detail) key = detail[1] + '-' + detail[2];
+  }
+  // Pages serves extensionless canonicals. The local/Render server whitelists actual files.
+  const ext = new URL(location.origin).hostname.endsWith('.pages.dev') ? '' : '.html';
+  const path = key ? '/share/' + key + ext : '/';
+  return new URL(path + route, location.origin).href;
 }
 
 export function safeURL(value, fallback = '#') {
@@ -87,7 +104,7 @@ export function syncLayers() {
   const top = activeLayer();
   document.documentElement.style.overflow = top ? 'hidden' : '';
   document.body.style.overflow = top ? 'hidden' : '';
-  for (const node of document.querySelectorAll('body > :is(main,#page,#gnav,#drawer,#topBtn,#gfoot,#detailPage,#palette,#posterModal)')) {
+  for (const node of document.querySelectorAll('body > :is(main,#page,#gnav,#pocketNav,#drawer,#topBtn,#gfoot,#detailPage,#palette,#posterModal)')) {
     node.inert = top ? node.id !== top && !(top === 'drawer' && node.id === 'gnav') : layers.includes(node.id);
   }
 }

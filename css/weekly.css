@@ -192,8 +192,8 @@
   background: var(--accent);
   transition: width .28s var(--ease);
 }
-.wk-poll [data-poll="0"] .bar { background: #ff2e4d; }
-.wk-poll [data-poll="1"] .bar { background: #1e90ff; }
+.wk-poll [data-poll="0"] .bar { background: #e63946; }
+.wk-poll [data-poll="1"] .bar { background: #2e7cd6; }
 .wk-poll [data-poll="3"] {
   border: 0;
   color: #42d2c6;

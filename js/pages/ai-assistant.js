@@ -150,6 +150,8 @@ export default async function render(page, { signal, params }) {
   let group = [];
   let report;
   let editing = false;
+  let officialTrials = null;
+  let unavailable = false;
   function currentSamples() {
     if (!tasksMeasured.has(filters.task)) tasksMeasured.set(filters.task, new Map());
     return tasksMeasured.get(filters.task);
@@ -159,7 +161,7 @@ export default async function render(page, { signal, params }) {
     ${aiSections('ai-assistant')}
     <header class="ai-title">
       <div><h1>AI 决策台 <span>2.0</span></h1>
-        <p>用实测成本和速度选模型。</p>
+        <p>按任务初筛，再比较成本和首字耗时。</p>
       </div>
       <button type="button" class="save-item" data-save="#/ai-assistant" data-kind="工具" data-title="AI 决策台">收藏</button>
     </header>
@@ -187,6 +189,7 @@ export default async function render(page, { signal, params }) {
         </details>
         <button type="button" class="as-reset">重置筛选</button>
         <a href="#/store/scores" class="ai-link">下载 AI 实测评分表</a>
+        <p class="as-note">想核对答案？从<a href="#/ai/real-test" class="ai-link">工程实测题库</a>复制同一道题。题库成绩与个人录入分开显示。</p>
       </section>
       <section class="as-results" aria-labelledby="assistHeading">
         <div class="ai-line">
@@ -205,7 +208,7 @@ export default async function render(page, { signal, params }) {
             <h2 id="decisionHeading" tabindex="-1">实测对照</h2>
             <a class="ai-link" data-assist-compare hidden>查看双榜参数 →</a>
           </div>
-          <p class="as-note">空白项用 — 标记。离开此页会清除实测值，请先下载。</p>
+          <p class="as-note">前三项由你录入或估算，离开此页后清除。本站题库结果单列，仅供参考。</p>
           <label class="as-runs">预计调用<input type="number" min="1" max="1000000" step="1" id="assistRuns" autocomplete="off" inputmode="numeric" placeholder="输入次数" aria-label="预计调用次数">次</label>
           <div id="decisionRows"></div>
           <p id="decisionSummary" role="status"></p>
@@ -213,6 +216,7 @@ export default async function render(page, { signal, params }) {
           <div class="ai-actions">
             <button class="btn primary" type="button" id="decisionPng">下载 PNG 决策卡</button>
             <button class="btn ghost" type="button" id="decisionMarkdown">下载 Markdown</button>
+            <a class="ai-link" id="assistStudio">用候选名单制作对比卡</a>
           </div>
           <p class="as-note">导出含所选模型、已保存的实测值和配套工作流。仅在本机生成。</p>
         </section>
@@ -326,6 +330,10 @@ export default async function render(page, { signal, params }) {
     const rows = measurements(group, currentSamples(), count);
     const [label, , hint] = tasks.get(filters.task);
     const choice = rows.find(row => row.id === choiceInput.value);
+    find('#assistStudio').href = '#/studio/ai-compare?' + new URLSearchParams({
+      title: label, value: 'SHORTLIST', detail: rows.map(row => row.name).join(' · '),
+      note: '个人候选名单 · 不含个人实测值'
+    });
     report = { rows, choice, label, hint, runs: count, created: beijingDate(),
       date: data.updatedAt || '未知日期', boards: data.boards, flows: workflowsFor(filters.task),
       filters: [budgets.get(filters.budget), speeds.get(filters.speed), capabilities.get(filters.ability)].join(' · ') };
@@ -340,9 +348,24 @@ export default async function render(page, { signal, params }) {
           ${metric('单次 / 元', row.cost)}
           ${metric('预计合计 / 元', row.total)}
         </dl>
+        <p class="as-note" data-reference>本站工程题库 · 读取中</p>
         ${row.date ? `<p class="as-note">个人录入 · ${row.date}</p>` : ''}
       </article>`).join('');
+    updateReferences();
     find('#decisionSummary').textContent = runs.validity.valid ? comparison(rows) : '次数请填 1 到 1000000 之间的整数。';
+  }
+
+  function updateReferences() {
+    if (!officialTrials && !unavailable) return;
+    for (const node of page.querySelectorAll('[data-reference]')) {
+      const sample = officialTrials?.find(s => s.modelId === node.closest('[data-measure]').dataset.measure);
+      if (!sample) {
+        node.textContent = unavailable ? '本站题库暂时不可用' : '本站工程题库 · 未实测';
+        continue;
+      }
+      const query = new URLSearchParams({ model: sample.id });
+      node.innerHTML = `<a class="ai-link" href="#/ai/real-test?${esc(query)}">本站工程题库 · 正确率 ${Math.round(sample.auto * 100)}%</a>　${esc(sample.version)} · ${esc(sample.runDate)}`;
+    }
   }
 
   function loadForm() {
@@ -465,4 +488,19 @@ export default async function render(page, { signal, params }) {
   }, { signal });
   test.open = filters.speed !== 'any' || filters.budget === 'cheap';
   draw();
+  // Missing local releases do not block the shortlist or change how personal samples are ranked.
+  try {
+    const { snapshots, runs: trials } = await import('../data/real-test-results.js');
+    if (signal.aborted) return;
+    officialTrials = [];
+    if (snapshots.length) {
+      const [{ tasks: list }, { completeSamples, scoreRows }] = await Promise.all([
+        import('../data/real-test-tasks.js'), import('../real-test/report.js')
+      ]);
+      if (signal.aborted) return;
+      officialTrials = scoreRows(completeSamples(snapshots, trials, list), { list, sort: 'auto' })
+        .sort((a, b) => b.runDate.localeCompare(a.runDate));
+    }
+  } catch { unavailable = true; }
+  if (!signal.aborted) updateReferences();
 }

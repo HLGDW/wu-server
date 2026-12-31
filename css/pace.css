@@ -50,12 +50,15 @@
 #pacePreview { display: block; width: 100%; height: auto; }
 .pace-proof figcaption {
   display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
   gap: 12px;
   justify-content: space-between;
   margin-top: 12px;
   font-size: .8125rem;
   color: var(--muted);
 }
+#paceLoad { color: var(--accent); font-weight: 600; }
 #paceSize { font-family: var(--hlgdw-font-mono); }
 .pace-studio[data-format="wide"] .pace-proof { width: 100%; top: max(90px, 27svh); }
 .pace-editor { grid-area: editor; min-width: 0; }

@@ -11,13 +11,45 @@ function tabs(labs) {
         ? `<h1><a href="${url}" aria-current="page">${title}</a></h1>`
         : `<a href="${url}">${title}</a>`
     ).join('')}
-    ${labs ? '' : '<span class="store-imprint" lang="en">STUDIO RELEASES</span>'}
+    <span class="store-imprint" lang="en">${labs ? 'LABS' : 'COLLECTION'}</span>
   </nav>`;
 }
 
+function thumbnail(item) {
+  return item.art || item.id === 'mark-8k' ? item.image : '/assets/store/' + item.id + '.webp';
+}
+
+// 限制长列表的提前下载范围。原生懒加载在桌面端可能提前取回整页商品图。
+function lazyShots(root, signal) {
+  if (!('IntersectionObserver' in window)) return () => {};
+  const observer = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting || !target.isConnected || !target.dataset.storeSrc) continue;
+      observer.unobserve(target);
+      target.src = target.dataset.storeSrc;
+      delete target.dataset.storeSrc;
+    }
+  }, { rootMargin: '100px 0px' });
+  signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  return () => {
+    observer.disconnect();
+    for (const image of root.querySelectorAll('img[data-store-src]')) observer.observe(image);
+  };
+}
+
 function shot(item, eager = false) {
-  return `<span class="store-shot"><img src="${esc(item.image)}" alt="" width="1448" height="1086"
-    loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`;
+  if (item.art === 'tool') {
+    return `<span class="store-shot store-tool-cover" aria-hidden="true">
+      <img src="/assets/hlgdw-logo.svg" width="74" height="26" alt="">
+      <b lang="en">${esc(item.id.replaceAll('-', ' '))}</b>
+      <small>${esc(item.previewRows[0])}</small>
+    </span>`;
+  }
+  const src = eager || !('IntersectionObserver' in window) ? 'src' : 'data-store-src';
+  return `<span class="store-shot"><img ${src}="${esc(thumbnail(item))}" alt="${esc(item.photo?.alt || '')}" width="480" height="360"
+    loading="${eager ? 'eager' : 'lazy'}" decoding="async">
+    ${item.city ? `<b class="store-city-name" lang="en">${esc(item.cityName)}</b>` : ''}
+    </span>`;
 }
 
 function saveButton(item) {
@@ -25,13 +57,13 @@ function saveButton(item) {
     data-title="${esc(item.name)}">收藏</button>`;
 }
 
-function entry(item, index, grouped = false) {
-  const meta = item.download ? [item.format, fileSize(item.bytes)] : [item.format, item.price];
-  const heading = grouped ? 'h3' : 'h2';
+function entry(item, index) {
+  const meta = item.download ? [item.art === 'tool' ? '离线 ZIP' : item.format, fileSize(item.bytes)] :
+    item.city ? ['在线创作', '4 款'] : [item.format, item.price];
   return `<article class="store-entry">
     <a class="store-more" href="${esc(item.href)}">
-      ${shot(item, index < 3)}
-      <${heading} class="store-name">${esc(item.short)}</${heading}>
+      ${shot(item, index < 2)}
+      <h2 class="store-name">${esc(item.short)}</h2>
       <p class="store-scenario">${esc(item.scenario)}</p>
     </a>
     <div class="store-media-bar">
@@ -48,29 +80,13 @@ function entry(item, index, grouped = false) {
   </article>`;
 }
 
-// 让赛场作品紧接壁纸主推位，同一张图不会在首屏出现两次。
-function seriesNames(items) {
-  const names = [...new Set(items.map(item => item.series))];
-  const lead = items.find(item => item.id === 'training')?.series;
-  return lead ? [lead, ...names.filter(name => name !== lead)] : names;
-}
+const batchSize = 12;
+const picks = ['city-berlin', 'split-board', 'pcb-ruler', 'training-pro',
+  'city-hefei', 'training', 'scores', 'adc-steps', 'bib-pocket', 'wallpaper-3', 'shot-list', 'city-tokyo'];
 
-// 默认分辑浏览。检索和手动排序保留全目录的相关性与顺序。
-function shelf(items, grouped) {
-  const series = seriesNames(items);
-  if (!grouped || series.length === 1) {
-    return `<div class="store-grid">${items.map((item, i) => entry(item, i)).join('')}</div>`;
-  }
-  let index = 0;
-  return series.map(name => {
-    const batch = items.filter(item => item.series === name);
-    return `<section class="store-series">
-      <h2>${esc(name)} <span>${batch.length} 件</span></h2>
-      <div class="store-grid${batch.length === 4 ? ' store-quartet' : ''}">
-        ${batch.map(item => entry(item, index++, true)).join('')}
-      </div>
-    </section>`;
-  }).join('');
+function featured(items) {
+  const byId = new Map(items.map(item => [item.id, item]));
+  return [...picks.map(id => byId.get(id)).filter(Boolean), ...items.filter(item => !picks.includes(item.id))];
 }
 
 const groups = {
@@ -78,9 +94,11 @@ const groups = {
   digital: ['数字资源', item => item.mode !== 'interest'],
   merch: ['品牌周边', item => item.mode === 'interest'],
   free: ['免费下载', item => item.mode === 'download'],
+  tools: ['离线工具', item => item.art === 'tool'],
+  city: ['城市限定', item => item.art === 'city'],
 };
 
-const suggestions = ['训练记录表', '8K', '壁纸', '周边', 'AI 评分表'];
+const suggestions = ['分段', '城市限定', '训练记录表', '8K', '周边', 'AI 评分表'];
 
 function aliasList(item) {
   if (Array.isArray(item.aliases)) return item.aliases.filter(value => typeof value === 'string');
@@ -110,8 +128,10 @@ function searchRank(item, query) {
 
 function catalogue(items) {
   const feature = items.find(item => item.id === 'mark-8k');
-  const series = seriesNames(items);
+  const cover = items.find(item => item.city === 'shanghai') || items.find(item => item.city);
+  const series = [...new Set(items.map(item => item.series))];
   return `${tabs(false)}
+    <div class="store-window">
     ${feature ? `<section class="store-feature" aria-label="本期发行">
       <img class="store-cover" src="${esc(feature.image)}" width="1200" height="750" fetchpriority="high" alt="黑底五色丝带标志">
       <p class="store-edition">五色丝带 · 桌面壁纸</p>
@@ -122,17 +142,23 @@ function catalogue(items) {
         <a href="${esc(feature.href)}" class="store-read">查看详情</a>
       </div>
     </section>` : ''}
+    ${cover ? `<a class="store-window-city" href="${esc(cover.href)}">
+      <img src="${esc(cover.image)}" width="480" height="360" alt="${esc(cover.photo.alt)}">
+      <span>城市限定 · ${esc(cover.photo.title)}</span><strong lang="en">${esc(cover.cityName)}</strong>
+      <span>创作城市海报 ↗</span>
+    </a>` : ''}
+    </div>
     <nav class="store-online" aria-label="在线体验">
       <span>在线体验</span>
-      <a href="#/training">训练日</a><a href="#/pace">节奏卡</a><a href="#/ai-assistant">AI 决策台</a>
+      <a href="#/studio">创作台</a><a href="#/training">训练日</a><a href="#/pace">节奏卡</a><a href="#/ai-assistant">AI 决策台</a>
     </nav>
     <section aria-label="好物目录" class="store-catalogue">
       <div class="store-tools">
         <div class="store-groups" role="group" aria-label="好物分类">
-          ${Object.entries(groups).map(([key,[name]]) =>
+          ${Object.entries(groups).filter(([, [, accepts]]) => items.some(accepts)).map(([key,[name]]) =>
             `<button type="button" aria-controls="storeShelf" data-group="${key}">${name}</button>`).join('')}
         </div>
-        <input type="search" id="storeSearch" placeholder="搜好物、用途或格式" enterkeyhint="search" aria-label="搜索好物名称、用途或文件格式" maxlength="64" autocomplete="off">
+        <input type="search" id="storeSearch" placeholder="搜索好物或用途" enterkeyhint="search" aria-label="搜索好物名称、用途或文件格式" maxlength="120" autocomplete="off">
         <div class="store-total">
           <span role="status"></span><button type="button" hidden data-reset>重置</button>
         </div>
@@ -144,48 +170,71 @@ function catalogue(items) {
           <option value="">获取方式</option><option value="download">直接下载</option>
           <option value="online">在线使用</option><option value="interest">登记意向</option>
         </select>
+        <select id="storeFormat" aria-label="文件格式">
+          <option value="">全部格式</option>
+          ${[...new Set(items.filter(item => item.download).map(item => item.format))].sort()
+            .map(format => `<option>${esc(format)}</option>`).join('')}
+        </select>
         <select id="storeSort" aria-label="好物排序">
           <option value="new">推荐排序</option><option value="name">名称排序</option><option value="mode">按方式排</option>
         </select>
       </div>
       <div class="store-shelf" id="storeShelf"></div>
+      <div class="store-pager" hidden>
+        <button class="btn ghost" type="button" data-more aria-controls="storeShelf">查看更多</button>
+        <button type="button" data-all aria-controls="storeShelf">展开全部</button>
+      </div>
       <aside class="store-tray" aria-label="已选择的好物" hidden>
         <span role="status"></span><button type="button" data-clear>清空</button>
         <button type="button" class="btn primary" data-review>查看对比</button>
       </aside>
     </section>
-    <p class="store-note">数字资源免费使用。周边均为概念设计，仅登记意向，无需付款。</p>`;
+    <p class="store-note">数字资源免费使用。周边均为概念设计，仅登记意向，无需付款。 <a class="store-read" href="#/credits">来源与许可</a></p>`;
 }
 
-// 筛选与对比只属于当前历史记录。滚动位置和焦点交给路由恢复。
-function bindCatalogue(page, items, signal) {
+// 规范化可分享的筛选条件；弹层开合只随本标签页的历史记录恢复。
+function bindCatalogue(page, items, signal, params) {
   const find = selector => page.querySelector(selector);
   const result = find('.store-shelf');
+  const observeShots = lazyShots(result, signal);
   const search = find('#storeSearch');
   const mode = find('#storeMode');
   const scene = find('#storeScene');
+  const format = find('#storeFormat');
   const sort = find('#storeSort');
   const tray = find('.store-tray');
   const tools = find('.store-tools');
   const state = history.state?.store;
-  let group = Object.hasOwn(groups, state?.group) ? state.group : 'all';
-  const ids = Array.isArray(state?.ids) ? state.ids : [];
-  const chosen = new Set(ids.filter(id => items.some(item => item.id === id)).slice(0, 3));
-  if (typeof state?.search === 'string') search.value = state.search.slice(0, 64);
-  if (state?.scene && items.some(item => item.series === state.scene)) scene.value = state.scene;
-  if (state?.mode) mode.value = state.mode;
-  if (state?.sort) sort.value = state.sort;
-  if (mode.selectedIndex < 0) mode.selectedIndex = 0;
-  if (sort.selectedIndex < 0) sort.selectedIndex = 0;
+  const category = params.get('cat') || state?.group;
+  let group = Object.keys(groups).find(key => category === key || groups[key][0] === category) || 'all';
+  const ids = params.get('compare')?.split(',') || (Array.isArray(state?.ids) ? state.ids : []);
+  const chosen = new Set([...new Set(ids)].filter(id => items.some(item => item.id === id)).slice(0, 3));
+  const requested = params.get('page');
+  let depth = requested === 'all' ? Infinity : /^[1-9]\d*$/.test(requested) ? Math.min(Number(requested), items.length) : 1;
+  search.value = String(params.get('q') ?? state?.search ?? '').slice(0, search.maxLength);
+  const filters = { scene, mode, format, sort };
+  for (const [key, control] of Object.entries(filters)) {
+    control.value = params.get(key) ?? state?.[key] ?? '';
+    if (control.selectedIndex < 0) control.selectedIndex = 0;
+  }
   const visit = history.state?.hlgdwVisit;
   let timer;
   function remember() {
     clearTimeout(timer);
-    if (signal.aborted || history.state?.hlgdwVisit !== visit) return;
-    history.replaceState({ ...history.state, store: {
-      group, search: search.value, scene: scene.value, mode: mode.value, sort: sort.value, ids: [...chosen],
+    if (signal.aborted || history.state?.hlgdwVisit !== visit || !/^#\/store(?:\?|$)/.test(location.hash)) return;
+    const next = new URLSearchParams();
+    if (group !== 'all') next.set('cat', group);
+    if (search.value) next.set('q', search.value);
+    for (const [key, control] of Object.entries(filters)) {
+      if (control.selectedIndex > 0) next.set(key, control.value);
+    }
+    if (chosen.size) next.set('compare', [...chosen].join(','));
+    if (depth > 1) next.set('page', depth === Infinity ? 'all' : String(depth));
+    const url = '#/store' + (next.size ? '?' + next : '');
+    history.replaceState({ ...history.state, hlgdwList: url, store: {
+      group, search: search.value, scene: scene.value, mode: mode.value, format: format.value, sort: sort.value, ids: [...chosen],
       comparing: !!find('.store-dialog[open] .store-matrix'),
-    } }, '');
+    } }, '', url);
   }
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
 
@@ -208,11 +257,13 @@ function bindCatalogue(page, items, signal) {
   function scrollToTools() {
     tools.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
   }
-  function refresh() {
+  function refresh(keepDepth = false) {
+    if (!keepDepth) depth = 1;
     const query = search.value;
     const needle = query.trim();
     const matches = items.filter(item =>
       groups[group][1](item) && (!scene.value || item.series === scene.value) &&
+      (!format.value || item.format === format.value) &&
       (!mode.value || item.mode === mode.value) &&
       matchesSearch(query, searchFields(item)));
     if (sort.value === 'name') matches.sort((a, b) => a.short.localeCompare(b.short, 'zh-CN', { numeric: true }));
@@ -224,9 +275,15 @@ function bindCatalogue(page, items, signal) {
     for (const button of page.querySelectorAll('[data-group]')) {
       button.setAttribute('aria-pressed', String(group === button.dataset.group));
     }
-    find('.store-total span').textContent = ordered.length + ' 件';
-    find('[data-reset]').hidden = !needle && !scene.value && !mode.value && sort.value === 'new' && group === 'all';
-    result.innerHTML = ordered.length ? shelf(ordered, !needle && sort.value === 'new') : `<div class="store-empty">
+    if (depth !== Infinity) depth = Math.min(depth, Math.ceil(ordered.length / batchSize) || 1);
+    const visible = ordered.slice(0, batchSize * depth);
+    const remaining = ordered.length - visible.length;
+    find('.store-total span').textContent = (remaining ? visible.length + ' / ' : '') + ordered.length + ' 件';
+    find('[data-reset]').hidden = !needle && !scene.value && !mode.value && !format.value && sort.value === 'new' && group === 'all';
+    find('.store-pager').hidden = remaining === 0;
+    find('[data-more]').textContent = '再看 ' + Math.min(remaining, batchSize) + ' 件';
+    find('[data-all]').hidden = remaining <= batchSize;
+    result.innerHTML = ordered.length ? `<div class="store-grid">${visible.map(entry).join('')}</div>` : `<div class="store-empty">
       <h2>没有匹配的好物</h2>
       <p>换个关键词，或试试以下搜索建议。</p>
       <div class="store-suggest" role="group" aria-label="搜索建议">
@@ -234,22 +291,24 @@ function bindCatalogue(page, items, signal) {
       </div>
       <p>也可以重置上方筛选，查看全部 ${items.length} 件好物。</p>
     </div>`;
+    observeShots();
     mark();
   }
   function review() {
     const dialog = compare(page, [...chosen].map(id => items.find(item => item.id === id)), signal);
     dialog.addEventListener('close', remember, { once: true });
   }
-  refresh();
+  refresh(true);
   if (state?.comparing && chosen.size > 1) {
     find('[data-review]').focus({ preventScroll: true });
     review();
   }
+  if (params.size) remember();
   function applySearch(event) {
     if (event.isComposing) return;
     refresh();
     clearTimeout(timer);
-    timer = setTimeout(remember, 180);
+    timer = setTimeout(remember, 300);
   }
   search.addEventListener('input', applySearch, { signal });
   search.addEventListener('compositionend', applySearch, { signal });
@@ -259,17 +318,25 @@ function bindCatalogue(page, items, signal) {
     search.blur();
     scrollToTools();
   }, { signal });
-  for (const control of [scene, mode, sort]) control.addEventListener('change', () => {
+  for (const control of [scene, mode, format, sort]) control.addEventListener('change', () => {
     // 新选择优先。清除互斥的旧条件，让“周边 → 直接下载”等切换始终可用。
     if (control === scene && scene.value) {
       const series = items.filter(item => item.series === scene.value);
       if (!series.some(groups[group][1])) group = 'all';
       if (mode.value && !series.some(item => item.mode === mode.value)) mode.value = '';
+      if (format.value && !series.some(item => item.format === format.value)) format.value = '';
     }
     if (control === mode && mode.value) {
       const method = items.filter(item => item.mode === mode.value);
       if (!method.some(groups[group][1])) group = 'all';
       if (scene.value && !method.some(item => item.series === scene.value)) scene.value = '';
+      if (format.value && !method.some(item => item.format === format.value)) format.value = '';
+    }
+    if (control === format && format.value) {
+      const options = items.filter(item => item.format === format.value);
+      if (!options.some(groups[group][1])) group = 'all';
+      if (mode.value !== 'download') mode.value = '';
+      if (scene.value && !options.some(item => item.series === scene.value)) scene.value = '';
     }
     refresh();
     remember();
@@ -280,20 +347,27 @@ function bindCatalogue(page, items, signal) {
     if (!el) return;
     if (el.matches('a')) {
       return remember();
+    } else if (el.matches('[data-more], [data-all]')) {
+      const previous = result.querySelectorAll('.store-entry').length;
+      depth = el.hasAttribute('data-all') ? Infinity : depth + 1;
+      refresh(true);
+      const first = result.querySelectorAll('.store-more')[previous];
+      first?.focus({ preventScroll: true });
+      first?.scrollIntoView({ block: 'start', behavior: 'instant' });
     } else if (el.dataset.group) {
       group = el.dataset.group;
-      mode.value = scene.value = '';
+      mode.value = scene.value = format.value = '';
       refresh();
     } else if (el.hasAttribute('data-reset')) {
       group = 'all';
-      search.value = mode.value = scene.value = '';
+      search.value = mode.value = scene.value = format.value = '';
       sort.value = 'new';
       refresh();
       search.focus({ preventScroll: true });
     } else if (el.dataset.suggest) {
       group = 'all';
-      mode.value = scene.value = '';
-      search.value = el.dataset.suggest.slice(0, 64);
+      mode.value = scene.value = format.value = '';
+      search.value = el.dataset.suggest.slice(0, search.maxLength);
       refresh();
       scrollToTools();
       search.focus({ preventScroll: true });
@@ -366,6 +440,8 @@ function compare(page, items, signal) {
 const isTemplate = item => ['slides', 'posters'].includes(item.id);
 
 function media(item) {
+  if (item.city) return [['/' + item.photo.hero, item.photo.title]];
+  if (item.art === 'tool') return [[item.image, '离线工具实拍 · 内置示例数据']];
   const merch = item.mode === 'interest';
   const cover = item.id === 'mark-8k' ? '桌面预览 · 1200 × 750' :
     isTemplate(item) ? item.preview[0] : merch ? '概念效果图' : '封面效果图';
@@ -381,15 +457,18 @@ function media(item) {
 }
 
 function gallery(item, slides) {
+  const small = thumbnail(item);
+  const cover = !item.art && small !== slides[0][0] ? `srcset="${esc(small)}"` : '';
   return `<figure class="store-gallery">
     <button type="button" id="storeZoom" class="store-preview" aria-label="放大查看，${esc(item.short)}">
-      <img src="${esc(item.image)}" alt="${esc(item.short + ' · ' + slides[0][1])}" width="1448" height="1086" fetchpriority="high">
+      <img ${cover} src="${esc(slides[0][0])}" alt="${esc(item.photo?.alt || item.short + ' · ' + slides[0][1])}" width="1448" height="1086" fetchpriority="high">
       <span>放大查看</span>
     </button>
     <figcaption>
       ${slides.length > 1 ? slides.map(([src, label], i) =>
         `<button type="button" data-spot="${i}" aria-pressed="${i === 0}" aria-label="查看${esc(label)}">
-          <img src="${esc(src)}" alt="" width="80" height="60" decoding="async"></button>`).join('') : ''}
+          <img src="${esc(i === 0 ? small : src.replace('/assets/', '/assets/store/gallery-'))}" alt="" width="80" height="60" loading="lazy" decoding="async"></button>`).join('') : ''}
+      ${item.photo ? `<div class="store-author">${item.sources.map(source => sourceText(source)).join('')}</div>` : ''}
       <span aria-live="polite">${esc(slides[0][1])}</span>
     </figcaption>
   </figure>`;
@@ -400,15 +479,17 @@ function bindGallery(page, item, signal) {
   const saved = history.state?.storeDetail;
   const zoom = page.querySelector('#storeZoom');
   const buttons = page.querySelectorAll('[data-spot]');
-  const caption = page.querySelector('.store-gallery figcaption span');
+  const caption = page.querySelector('.store-gallery figcaption > span');
   let active = 0;
   function select(index) {
     active = (index + slides.length) % slides.length;
     const [src, label] = slides[active];
     const img = zoom.querySelector('img');
     img.removeAttribute('data-fallback');
+    if (!active && !item.art && src !== thumbnail(item)) img.srcset = thumbnail(item);
     img.src = src;
-    img.alt = item.short + ' · ' + label;
+    if (active) img.removeAttribute('srcset');
+    img.alt = item.photo?.alt || item.short + ' · ' + label;
     zoom.classList.toggle('store-sheet', active > 0 && !!item.preview);
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(active === i)));
     caption.textContent = label;
@@ -441,8 +522,10 @@ function preview(page, item, signal, active = 0, onSelect) {
     onSelect?.(active);
     image.removeAttribute('data-fallback');
     image.src = slides[active][0];
-    image.alt = item.short + ' · ' + slides[active][1];
-    box.querySelector('.store-controls span').textContent = slides[active][1] + (many ? '  ' + (active + 1) + ' / ' + slides.length : '');
+    image.alt = item.photo?.alt || item.short + ' · ' + slides[active][1];
+    box.querySelector('.store-controls span').textContent = slides[active][1]
+      + (item.photo ? ' · 摄影 ' + item.photo.author + ' · ' + item.photo.license : '')
+      + (many ? '  ' + (active + 1) + ' / ' + slides.length : '');
     magnify(false);
   }
   toggle.addEventListener('click', () => magnify(toggle.getAttribute('aria-pressed') !== 'true'));
@@ -456,7 +539,7 @@ function primaryAction(item) {
   if (item.download) {
     return `<a class="btn primary" download href="${esc(item.download)}">免费下载 ${esc(item.format)}</a>`;
   }
-  if (item.route) return `<a class="btn primary" href="${esc(item.route)}">${item.route === '#/workflows' ? '打开工作流库' : '在线打开'}</a>`;
+  if (item.route) return `<a class="btn primary" href="${esc(item.route)}">${item.city ? '制作城市海报' : '打开工作流库'}</a>`;
   return `<button type="button" class="btn primary" data-intent="${esc(item.id)}">登记意向</button>`;
 }
 
@@ -556,7 +639,7 @@ function stepRows(item) {
     { title: '导入', text: '用系统日历或支持的日历应用打开文件，选择要导入的目标日历。' },
     { title: '核对', text: '导入后核对赛事日期与名称；具体开赛时间以赛事官网为准。' },
   ];
-  if (item.format === 'ZIP') return [
+  if (item.format === 'ZIP' && item.series === '桌面与壁纸') return [
     { title: '下载解压', text: `点击「免费下载」保存 ${file || '压缩包'}，解压到本地文件夹。` },
     { title: '选用文件', text: '按文件名或尺寸说明，挑选自己需要的那一份。' },
     { title: '设置壁纸', text: '电脑使用横版，手机使用竖版。在系统设置里选作桌面或锁屏背景。' },
@@ -739,6 +822,14 @@ function detail(item, items, contents) {
           <button type="button" id="storeShare">复制链接</button>
         </div>
         ${merch ? '<p class="store-note">周边仅为概念设计。提交意向无需付款，也不会生成订单。</p>' : ''}
+        ${item.city ? `<nav class="store-create" aria-label="更多城市作品">
+          ${item.works.slice(1).map(work => `<a href="${esc(work.href)}">${esc(work.name)}</a>`).join('')}
+        </nav>` : `<a class="store-read" href="#/studio/product?id=${esc(item.id)}">做成分享卡</a>`}
+        ${item.art === 'tool' ? `<div class="store-kit">
+          <strong>解压后打开 index.html</strong>
+          <p>${esc(item.spec)}</p>
+          <ul>${item.previewRows.map(row => `<li>${esc(row)}</li>`).join('')}</ul>
+        </div>` : ''}
         <div class="store-guide">
           <details>
             <summary>${merch ? '设计与适用场景' : '适用场景与限制'}</summary>
@@ -751,7 +842,7 @@ function detail(item, items, contents) {
               <ol>${steps.map(step => `<li><strong>${esc(step.title)}</strong>${step.text ? `<p>${esc(step.text)}</p>` : ''}</li>`).join('')}</ol>
             </section>
           </details>
-          <details>
+          <details data-section="specs">
             <summary>${includedTitle}与规格</summary>
             <section class="store-section store-included" aria-label="${includedTitle}">
               <ul class="store-list">${included.map(row => `<li><span>${esc(row.name)}</span>${row.meta ? `<small>${esc(row.meta)}</small>` : ''}</li>`).join('')}</ul>
@@ -763,6 +854,7 @@ function detail(item, items, contents) {
           <details>
             <summary>版本、更新与授权</summary>
             ${provenanceBlock(item)}
+            <a class="store-read" href="#/credits">全站来源与许可</a>
           </details>
         </div>
         ${contents}
@@ -776,7 +868,7 @@ function detail(item, items, contents) {
     </section>`;
 }
 
-async function showDetail(page, item, items, signal) {
+async function showDetail(page, item, items, signal, params) {
   if (!item) {
     page.innerHTML = '<div class="error-state"><h1>没有找到这件好物</h1><a class="btn ghost" href="#/store" data-return-list>浏览全部好物</a></div>';
     return;
@@ -799,6 +891,7 @@ async function showDetail(page, item, items, signal) {
     </details>`;
   }
   page.innerHTML = detail(item, items, contents);
+  lazyShots(page, signal)();
   const currentSlide = bindGallery(page, item, signal);
   const sections = [...page.querySelectorAll('.store-info details')];
   const colorPicker = page.querySelector('#storeColor');
@@ -806,6 +899,13 @@ async function showDetail(page, item, items, signal) {
   if (saved?.id === item.id) {
     sections.forEach((section, index) => { section.open = !!saved.expanded?.[index]; });
     if (colorPicker?.options[saved.color]) colorPicker.selectedIndex = saved.color;
+  } else {
+    const target = new Map([['specs', '[data-section="specs"]'], ['faq', '.store-faq'], ['related', '.store-others']]).get(params.get('s'));
+    const section = target && page.querySelector(target);
+    if (section) {
+      if (section.tagName === 'DETAILS') section.open = true;
+      section.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   }
 
   // 从相关推荐或关联工具返回时，保持已经展开的内容、预览图和配色。
@@ -836,20 +936,24 @@ function vote(item) {
 function laboratory(items) {
   const track = items.find(item => item.id === 'track-lab');
   return `${tabs(true)}
+    <nav class="store-back" aria-label="实验室导航"><a href="#/studio">返回创作台</a></nav>
     ${track ? `<article class="store-track">
-      <img src="/track-start.jpg" alt="短跑选手蹬离起跑器" width="1600" height="937" loading="eager" decoding="async">
+      <img src="/assets/store/labs-start.webp" alt="短跑选手蹬离起跑器" width="960" height="562" loading="eager" decoding="async">
       <div class="store-track-inner">
-        <p>现已开放</p>
-        <h2>Track Lab</h2>
-        <h3>百米赛道实时模拟器</h3>
-        <p>输入你的百米成绩，看看冲线时和名将相差多少米。</p>
+        <p>第九道 · 百米模拟</p>
+        <h2 lang="en">THE NINTH LANE</h2>
+        <h3>冠军冲线时，你跑到了哪里？</h3>
+        <p>输入你的百米成绩，拖动时间轴，看每一段的模拟距离。</p>
         <div class="store-actions">
-          <a class="btn primary" href="#/track-lab">进入模拟器</a>
+          <a class="btn primary" href="#/race-lab">进入第九道</a>
+          <a class="btn ghost" href="#/track-lab">经典百米实验室</a>
           ${vote(track)}
         </div>
       </div>
     </article>` : ''}
     <nav class="store-lab-links" aria-label="更多实验工具">
+      <a href="#/ai/real-test">工程 AI 实测</a>
+      <a href="#/store?cat=tools">离线工具</a>
       <a href="#/training">训练日</a><a href="#/pace">节奏卡</a>
       <a href="#/pb">个人 PB 档案</a><a href="#/tools">田径工具箱</a>
       <a href="#/bib">纪念号码布</a><a href="#/ai-assistant">AI 决策台</a>
@@ -898,8 +1002,8 @@ function bindVote(button, signal) {
   }, { signal });
 }
 
-export default async function render(page, { hash, signal }) {
-  if (hash === '#/labs') {
+export default async function render(page, { hash, signal, params = new URLSearchParams() }) {
+  if (hash === '#/labs' || hash === '#/studio/labs') {
     const { items } = await getData('labs');
     if (signal.aborted) return;
     if (!Array.isArray(items) || !items.length || items.some(item =>
@@ -912,7 +1016,7 @@ export default async function render(page, { hash, signal }) {
   const items = await getCatalogue();
   if (signal.aborted) return;
   const id = hash.slice('#/store/'.length);
-  if (id) return showDetail(page, items.find(item => item.id === id), items, signal);
+  if (id) return showDetail(page, items.find(item => item.id === id), items, signal, params);
   page.innerHTML = catalogue(items);
-  bindCatalogue(page, items, signal);
+  bindCatalogue(page, featured(items), signal, params);
 }

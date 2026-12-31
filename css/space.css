@@ -159,13 +159,38 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
 .space-head .space-quick {
   display: flex;
   flex-wrap: wrap;
-  column-gap: clamp(16px, 2vw, 30px);
+  column-gap: clamp(12px, 1.7vw, 24px);
   font-size: .9375rem;
 }
 .space-quick button {
+  min-width: var(--touch-min);
   min-height: var(--touch-min);
   border-bottom: 1px solid var(--line);
+  color: var(--muted);
 }
+.space-quick [aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+.space-annual {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(18px, 3.6vw, 48px);
+  align-items: center;
+  border-block-start: 1px solid var(--line);
+  padding-block: clamp(22px, 3vw, 42px);
+}
+.space-annual strong {
+  font: 400 clamp(3.25rem, 7vw, 6rem)/1.2 Anton, Impact, sans-serif;
+  letter-spacing: -.015em;
+}
+.space-annual h2 { font-size: 1.25rem; margin-bottom: 6px; }
+.space-annual p, .space-annual a { font-size: .9375rem; }
+.space-annual small { color: var(--muted); font-size: .8125rem; }
+.space-annual a { display: inline-flex; min-height: var(--touch-min); align-items: center; color: var(--accent); }
+@media (max-width: 680px) {
+  .space-annual { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+[data-space-tab="saved"] .space-columns, [data-space-tab="recent"] .space-columns { grid-template-columns: 1fr; }
+[data-space-tab="data"] .space-data, [data-space-tab="passport"] .space-passport,
+[data-space-tab="studio"] .space-makers { margin-top: 0; }
 :is(.space-columns, .space-data, .space-watch) h2[tabindex] {
   scroll-margin-top: 96px;
 }
@@ -201,6 +226,7 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
 .space-links a { padding-block: 10px; }
 .space-filters { margin: -10px 0 10px; }
 .space-filters button {
+  min-width: var(--touch-min);
   min-height: 44px;
   font-size: .875rem;
   line-height: 1.3;
@@ -223,7 +249,7 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
   gap: 12px;
   border-top: 1px solid var(--line);
 }
-.space-list li > a { min-width: 0; padding: 14px 4px 14px 0; flex: 1; font-weight: 500; }
+.space-list li > a { min-width: 0; padding: 14px 4px 14px 0; flex: 1; font-weight: 500; overflow-wrap: anywhere; }
 .space-list :is(a, button):focus-visible { outline-offset: -2px; }
 .space-list small, .space-list time {
   display: block;
@@ -245,7 +271,8 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
 .space-controls .btn { font-size: .875rem; padding-inline: 16px; }
 #spaceClear { color: #ffafa8; }
 #spaceStatus, .space-review { grid-column: 1 / -1; }
-#spaceStatus { color: var(--accent); }
+#spaceStatus, #spaceStampStatus { color: var(--accent); margin-top: 12px; font-size: .9375rem; }
+#spaceStampStatus:empty { display: none; }
 #spaceStatus:empty { display: none; }
 .space-review {
   background: var(--surface);
@@ -254,6 +281,88 @@ button.save-item[aria-pressed="true"]::before { content: '★'; }
   border-left: 2px solid var(--accent);
 }
 #spacePrompt { margin: 0 0 14px; max-width: 52em; color: var(--text); }
+
+/* The city passport doubles as a local record and a direct link to the city guide. */
+.space-passport, .space-makers { margin-top: clamp(32px, 5vw, 64px); }
+.space-passport h2 { font-size: clamp(1.25rem, 2vw, 1.625rem); }
+.space-title a, .space-turn button {
+  display: inline-flex;
+  min-height: var(--touch-min);
+  align-items: center;
+  color: var(--text);
+  font-size: .9rem;
+}
+.space-turn { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.space-turn span, .space-turn button:disabled, .space-caption { color: var(--muted); font-size: .875rem; }
+.space-turn button:disabled { opacity: .6; cursor: default; }
+.space-caption { margin: -10px 0 22px; }
+.space-stamps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+.space-stamps li {
+  min-width: 0;
+  padding: 0 clamp(12px, 1.4vw, 24px) 3px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.space-stamps li.is-stamped {
+  color: var(--text);
+  background: var(--hlgdw-ribbon) left top / 100% 3px no-repeat, var(--card);
+}
+.space-stamps a { display: block; }
+.space-stamps strong {
+  display: block;
+  padding-top: clamp(14px, 1.6vw, 26px);
+  font-size: clamp(1.25rem, 1.65vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.space-stamps span {
+  display: block;
+  margin-top: 4px;
+  font: 400 .8125rem/1.4 var(--hlgdw-font-mono);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.space-stamps li div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  padding-top: 10px;
+}
+.space-stamps small { font-size: .75rem; color: var(--muted); }
+.space-stamps button { min-width: var(--touch-min); min-height: var(--touch-min); font-size: .8125rem; color: var(--text); }
+.space-stamps [aria-pressed="true"] { color: var(--accent); }
+#spaceRuns strong { font: 400 1.4rem/1.4 Anton, Impact, sans-serif; }
+@media (hover:hover) {
+  .space-title a:hover, .space-stamps :is(button, a):hover,
+  .space-turn button:enabled:hover, .space-quick button:hover { color: var(--accent); }
+}
+@media (max-width: 1180px) {
+  .space-stamps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .space-stamps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .space-stamps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .space-head .space-quick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    column-gap: 8px;
+  }
+  .space-quick button { flex: none; }
+}
 
 /* 关注模型排名摘要：名次取自最新双榜，变化只与本机更早的快照比较。 */
 .space-watch {

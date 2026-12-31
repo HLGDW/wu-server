@@ -107,7 +107,70 @@ def image_uri(name):
     return "data:image/" + content_type + ";base64," + b64encode(path.read_bytes()).decode("ascii")
 
 
+# Reuse the same Chrome/Anton/wordmark compositor for new public entities.
+# The two photographic families use published city imagery with a visible credit.
+EDITORIAL_CSS = """
+.editorial .logo { width:171px; top:49px; left:62px }
+.editorial .photo { width:100%; height:100%; object-position:50% 45% }
+.editorial .shade { background:linear-gradient(90deg,#050505e8,#05050591 44%,transparent 85%),
+  linear-gradient(0deg,#050505bc,transparent 38%) }
+.editorial h1 { left:62px; bottom:118px; top:auto; max-width:1060px; width:1060px;
+  font-size:154px; letter-spacing:-.015em; font-weight:500; line-height:1.09 }
+.editorial .primary { font-family:Anton,Impact,sans-serif; display:block }
+.editorial .secondary { font-weight:800; letter-spacing:-.035em; font-size:64px; margin-top:20px }
+.editorial p { color:#e9e9ec; bottom:49px; font-size:26px; font-weight:500 }
+.editorial footer { position:absolute; text-align:right; bottom:50px; right:57px;
+  color:white; font-size:19px; line-height:1.5; text-shadow:0 1px 4px black }
+.edition .photo, .tool .photo { inset:0 0 0 auto; width:593px }
+.edition .shade { background:linear-gradient(90deg,#050505 49%,transparent 66%),
+  linear-gradient(0deg,#0505059e,transparent 24%) }
+.edition h1, .tool h1 { max-width:526px; font-size:128px }
+.tool .photo { width:575px; height:550px; top:40px; right:28px; object-fit:contain }
+.tool .shade { display:none }
+.tool .primary, .feature .primary { font-family:inherit; font-weight:800; letter-spacing:-.04em;
+  white-space:normal; text-wrap:balance; line-height:1.23; font-size:80px }
+.tool .secondary, .feature .secondary { font-size:33px; color:#dedee2; font-weight:500 }
+.feature h1 { max-width:850px; width:850px }
+.feature .primary { text-shadow:0 2px 22px #0006 }
+.feature .shade { background:linear-gradient(90deg,#050505e8,#05050596 60%,transparent 98%),
+  linear-gradient(0deg,#050505b8,transparent 38%) }
+.feature p, .template5 p, .race p { font-family:Anton, Impact, sans-serif; letter-spacing:.045em }
+.athlete .primary, .meet .primary, .task .primary, .race .primary { position:absolute; right:0;
+  bottom:-14px; letter-spacing:-.012em; color:#f5f5f7; font-size:1.55em; line-height:1.09 }
+.athlete .secondary, .meet .secondary, .task .secondary, .race .secondary {
+  width:552px; font-size:73px; text-wrap:balance; line-height:1.24; white-space:normal }
+.tool .primary, .meet .secondary, .task .secondary { white-space:pre-line }
+.tool .primary { font-size:77px }
+.athlete .secondary { font-size:78px }
+.meet .secondary { font-size:68px }
+.template5 .secondary { font-size:52px }
+.task .primary, .meet .primary { color:#e5cb97 }
+.task .secondary { width:620px; font-size:65px }
+.template5 h1 { font-size:138px }
+"""
+
+
+def editorial(item, logo, font):
+    style = item["style"]
+    if style == "template":
+        style = "template5"  # Old .template is the legacy product photo treatment.
+    photo = credit = ""
+    if item.get("img"):
+        photo = f'<img class="photo" src="{image_uri(item["img"])}">'
+    if item.get("credit"):
+        credit = (f'<footer>Photo · {escape(item["credit"]["author"])}<br>'
+                  f'{escape(item["credit"]["license"])}</footer>')
+    face = "@font-face{font-family:Anton;src:url(data:font/woff2;base64," + font + ") format('woff2')}"
+    return (f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>{face}{CSS}{EDITORIAL_CSS}</style>'
+            f'<body class="editorial {style}">{photo}<div class="shade"></div>'
+            f'<img class="logo" src="{logo}"><h1><span class="primary">{escape(item["primary"])}</span>'
+            f'<span class="secondary">{escape(item["secondary"])}</span></h1>'
+            f'<p>{escape(item["caption"])}</p>{credit}</body></html>')
+
+
 def compose(item, logo, font):
+    if item.get("style"):
+        return editorial(item, logo, font)
     key = item["key"]
     photo = image_uri(PHOTOS.get(key, item["img"]))
     if key == "home":
@@ -171,6 +234,19 @@ def run():
               const title = document.querySelector('h1');
               while (title.scrollWidth > title.clientWidth + 1 && parseFloat(getComputedStyle(title).fontSize) > 52) {
                 title.style.fontSize = parseFloat(getComputedStyle(title).fontSize) - 2 + 'px';
+              }
+              const primary = title.querySelector('.primary');
+              if (primary) {
+                // Keep a visible gap between editorial copy and the large split/date.
+                const second = title.querySelector('.secondary');
+                if (getComputedStyle(primary).position === 'absolute') {
+                  while (primary.getBoundingClientRect().left < second.getBoundingClientRect().right + 32 &&
+                    parseFloat(getComputedStyle(title).fontSize) > 66) {
+                    title.style.fontSize = parseFloat(getComputedStyle(title).fontSize) - 2 + 'px';
+                  }
+                  if (primary.getBoundingClientRect().left < second.getBoundingClientRect().right + 32) return false;
+                }
+                if (Math.min(title.getBoundingClientRect().top, primary.getBoundingClientRect().top) <= 125) return false;
               }
               return title.scrollWidth <= title.clientWidth + 1 &&
                 title.getBoundingClientRect().bottom <= document.querySelector('p').getBoundingClientRect().top;

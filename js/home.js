@@ -3,8 +3,8 @@ import { ARTICLES } from './content.js';
 import { esc, reducedMotion, activeLayer, storageGet } from './utils.js';
 import { mountProfile } from './profile.js';
 import { getResume, listSaved, localKey } from './library.js';
-import { getCatalogue } from './catalogue.js';
-import { CALENDAR_2027 } from './pages/track.js';
+const getCatalogue = async options => (await import('./catalogue.js')).getCatalogue(options);
+import { CALENDAR_2027 } from './data/calendar.js';
 import { validateRanks } from './ranks.js';
 
 // 主标固定，照片、说明和行动入口同步切换。
@@ -16,8 +16,8 @@ const frames = [
   },
   {
     photo: ['hero-start', 1763, 1175, '巴黎奥运会男子百米选手在起跑器上就位', '巴黎 · 起跑线'],
-    action: '模拟一场比赛',
-    url: '#/track-lab',
+    action: '看运动员档案',
+    url: '#/track?tab=athletes',
   },
   {
     photo: ['hero-stadium', 1920, 1078, '夜幕中的国家体育场与灯光倒影', '北京 · 鸟巢'],
@@ -26,34 +26,25 @@ const frames = [
   },
   {
     photo: ['hero-ai2', 1920, 1280, '蓝色灯光下的数据中心机柜', '数据中心'],
-    action: '挑选 AI 模型',
-    url: '#/ai-assistant',
+    action: '挑战工程题库',
+    url: '#/ai/real-test',
   },
   {
     photo: ['hero-city', 1920, 1280, '黄浦江畔的陆家嘴天际线', '上海 · 陆家嘴'],
-    action: '制作号码布',
-    url: '#/bib',
-  },
-  {
-    photo: ['city-nanjing', 1920, 1143, '秦淮河两岸的灯火与游船', '南京 · 秦淮河'],
-    action: '挑选工作流',
-    url: '#/workflows',
-  },
-  {
-    photo: ['city-hangzhou', 1920, 800, '钱塘江沿岸的城市夜景', '杭州 · 钱塘江'],
-    action: '记录个人最佳',
-    url: '#/pb',
+    action: '探索城市',
+    url: '#/region',
   },
 ];
-const disciplines = ['100 M   /   FINISH', '100 M   /   START', 'ATHLETICS   /   STADIUM', 'AI   /   COMPUTING', 'CITY   /   SHANGHAI', 'CITY   /   NANJING', 'CITY   /   HANGZHOU'];
+const disciplines = ['100 M   /   FINISH', '100 M   /   START', 'ATHLETICS   /   STADIUM', 'AI   /   COMPUTING', 'CITY   /   SHANGHAI'];
 const duration = 9000;
 function frameImage(index) {
   const [name, w, h, alt] = frames[index].photo;
   const preview = '/assets/hero-' + name.replace(/^hero-/, '') + '-960.webp';
   const middle = index === 0 ? '/assets/hero-finish-1536.webp 1536w, ' : '';
-  return `<img src="/${name}.jpg" srcset="${preview} 960w, ${middle}/${name}.jpg ${w}w"
+  const markup = `<img src="/${name}.jpg" srcset="${preview} 960w, ${middle}/${name}.jpg ${w}w"
     sizes="(max-width: 600px) 960px, 100vw" width="${w}" height="${h}" alt="${esc(alt)}"
     decoding="async" fetchpriority="${index ? 'low' : 'high'}">`;
+  return `<picture><source media="(max-width:600px)" srcset="${preview}">${markup}</picture>`;
 }
 
 const twoDigits = value => String(value).padStart(2, '0');
@@ -72,8 +63,9 @@ function hero() {
       <div class="hero-center wrap" aria-live="off" aria-atomic="true">
         <p class="frame-discipline" lang="en">${disciplines[0]}</p>
         <h1 class="hero-tag" id="homeTitle" lang="en"><span>SET THE</span> <span>PACE<i>.</i></span></h1>
+        <p class="home-credo">从跑道，到科技。保持视野，持续向前。</p>
         <div class="cta-row">
-          <a class="btn primary" href="#/reaction">测起跑反应 <span aria-hidden="true">↘</span></a>
+          <a class="btn primary" href="#/race-lab">试一次第九道 <span aria-hidden="true">↗</span></a>
           <a class="frame-action" href="${esc(first.url)}">${esc(first.action)}</a>
         </div>
       </div>
@@ -293,11 +285,90 @@ function refreshAi(card) {
   action.innerHTML = esc(actionText) + ' <span aria-hidden="true">→</span>';
 }
 
+function startingLine() {
+  return `<section id="laneNine" class="wrap" aria-labelledby="laneNineTitle">
+    <div class="lane-nine-copy">
+      <p lang="en">THE NINTH LANE</p>
+      <h2 id="laneNineTitle">冠军冲线时，<br>你在哪？</h2>
+      <div class="duel-actions">
+        <a href="#/features/bolt-958">读懂 9.58 秒 ↗</a>
+        <a href="#/reaction">测起跑反应 ↘</a>
+      </div>
+    </div>
+    <form id="lanePreview" novalidate>
+      <label for="homeTime">你的百米成绩</label>
+      <div class="preview-input">
+        <input id="homeTime" inputmode="decimal" autocomplete="off" maxlength="5" value="12.00" aria-describedby="homeEstimate"><span>秒</span>
+        <button class="btn primary" type="submit">看回放 ↗</button>
+      </div>
+      <div class="preview-track" aria-hidden="true">
+        <div><span>博尔特</span><b>9.58 s</b></div>
+        <div class="my-distance"><span>你</span><b id="homeMeters"></b></div>
+      </div>
+      <output id="homeEstimate" for="homeTime" aria-live="polite">示例成绩 12.00 秒。输入你的用时，查看模拟身位。</output>
+    </form>
+  </section>`;
+}
+
+function bindPreview(main) {
+  const panel = main.querySelector('#lanePreview');
+  const field = panel.querySelector('input');
+  const output = panel.querySelector('output');
+  let model, next;
+  const update = async event => {
+    if (event?.type === 'submit') event.preventDefault();
+    const entry = field.value;
+    const turn = next = {};
+    const row = panel.querySelector('.my-distance');
+    try {
+      model ??= await import('./race/compare.js');
+      if (turn !== next) return;
+      const data = model.compare(new URLSearchParams({ time: entry, vs: 'bolt' }));
+      field.removeAttribute('aria-invalid');
+      row.style.setProperty('--distance', data.you.positionAt(9.58) + '%');
+      row.querySelector('b').textContent = data.delta > 0 ? '领先 ' + data.delta.toFixed(2) + ' s' : data.distance.toFixed(1) + ' m';
+      output.textContent = (event ? '' : '示例 · ') + data.summary + '。' + data.card.note;
+      if (event?.type === 'submit') location.hash = '#/race-lab?' + data.input.query;
+    } catch (error) {
+      if (turn !== next) return;
+      row.style.setProperty('--distance', '0%');
+      row.querySelector('b').textContent = '—';
+      field.setAttribute('aria-invalid', 'true');
+      output.textContent = model ? error.message : '暂时无法读取赛道，按「看回放」重试。';
+      if (event?.type === 'submit') field.focus();
+    }
+  };
+  panel.addEventListener('submit', update);
+  field.addEventListener('focus', () => field.select());
+  field.addEventListener('input', update);
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(row => row.isIntersecting)) {
+        observer.disconnect();
+        if (!model) update();
+      }
+    });
+    observer.observe(panel);
+  } else update();
+}
+
+function citySpread() {
+  return `<section class="city-spread wrap" aria-labelledby="citySpreadTitle">
+    <div><h2 id="citySpreadTitle">城市与跑道</h2><a class="home-more" href="#/region">探索全部城市 ↗</a></div>
+    <div class="city-scenes">
+      <a href="#/region/hefei"><img src="/assets/cities/hefei-md.webp" width="960" height="640" loading="lazy" alt=""><strong>HEFEI</strong><span>合肥</span></a>
+      <a href="#/region/berlin"><img src="/assets/cities/berlin-md.webp" width="960" height="640" loading="lazy" alt=""><strong>BERLIN</strong><span>柏林</span></a>
+      <a href="#/region/tokyo"><img src="/assets/cities/tokyo-md.webp" width="960" height="640" loading="lazy" alt=""><strong>TOKYO</strong><span>东京</span></a>
+    </div>
+    <div class="duel-actions"><a href="#/studio/city">制作城市海报 ↗</a><a href="#/space?tab=passport">打开我的护照 ↗</a></div>
+  </section>`;
+}
+
 function lanes() {
   const sections = [
-    ['TRACK', '田径', 'track-desk', 'start', [['训练日', 'training'], ['赛历', 'track?view=calendar'], ['工具箱', 'tools']]],
-    ['AI', '人工智能', 'ai-desk', 'ai', [['决策台', 'ai-assistant'], ['模型榜', 'ai'], ['工作流', 'workflows']]],
-    ['STUDIO', '创作', 'story', 'studio', [['节奏卡', 'pace'], ['好物', 'store'], ['制作手记', 'notes']]],
+    ['TRACK', '田径', 'track', 'start', [['训练日', 'training'], ['赛历', 'track?tab=calendar'], ['工具箱', 'tools']]],
+    ['AI', '人工智能', 'ai-desk', 'ai', [['决策台', 'ai-assistant'], ['模型榜', 'ai'], ['解法盲选', 'ai/real-test/blind']]],
+    ['STUDIO', '创作', 'studio', 'studio', [['节奏卡', 'pace'], ['城市', 'region'], ['制作手记', 'notes']]],
   ];
   return `<section class="gal home-lanes wrap" tabindex="-1" aria-label="探索工作室">
     <div class="lanes-grid">
@@ -333,7 +404,7 @@ function flagship() {
 function updates() {
   return `
     <aside class="home-updates wrap" aria-label="工作室动态">
-      <a href="#/changelog"><span>最近更新</span><b>4.0 · 我的节奏</b></a>
+      <a href="#/changelog"><span>最近更新</span><b>5.0 · 第九道</b></a>
       <a href="#/space" id="homeResume"><span>我的空间</span><b>查看收藏与阅读记录</b></a>
     </aside>`;
 }
@@ -366,7 +437,7 @@ function store() {
 async function loadShelf(shelf) {
   shelf.setAttribute('aria-busy', 'true');
   try {
-    const items = await getCatalogue();
+    const items = await getCatalogue({ includeCities: false });
     const picks = ['mark-8k', 'training-pro', 'pcb-ruler', 'bib-pocket']
       .map(id => items.find(item => item.id === id))
       .filter(item => item && /^\/assets\/product-[a-z0-9-]+\.webp$/.test(item.image));
@@ -461,7 +532,7 @@ async function loadGoods(root) {
   setGoodsLoading(card);
   let ok = false;
   try {
-    const items = await getCatalogue();
+    const items = await getCatalogue({ includeCities: false });
     if (!Array.isArray(items) || !items.length) throw new Error('empty');
     if (!root.isConnected) return;
     applyTrainingLink(items);
@@ -516,7 +587,7 @@ function bindHero(root) {
   function hydrate(i) {
     const slide = slides[i];
     if (!slide.firstElementChild) slide.innerHTML = frameImage(i);
-    return slide.firstElementChild;
+    return slide.querySelector('img');
   }
 
   function schedule() {
@@ -526,12 +597,12 @@ function bindHero(root) {
       remaining = Math.max(0, remaining - (performance.now() - started));
     }
     clearTimeout(preloadTimer);
-    const playing = active && visible && !document.hidden && !paused && !hovering && !pressing && !activeLayer();
+    const playing = active && visible && navigator.onLine && !document.hidden && !paused && !hovering && !pressing && !activeLayer();
     root.classList.toggle('playing', playing);
     copy.setAttribute('aria-live', paused ? 'polite' : 'off');
     if (!playing || requested !== current) return;
     started = performance.now();
-    // Hidden slides overlap the viewport, so loading=lazy alone fetches all seven.
+    // Hidden slides overlap the viewport, so loading=lazy alone fetches the entire set.
     if (!navigator.connection?.saveData) {
       preloadTimer = setTimeout(() => hydrate((current + 1) % slides.length), Math.max(0, remaining - 3000));
     }
@@ -542,6 +613,18 @@ function bindHero(root) {
     const next = (index + slides.length) % slides.length;
     requested = next;
     const ticket = ++request;
+    if (!navigator.onLine && !slides[next].querySelector('img')) {
+      const [name] = frames[next].photo;
+      const small = matchMedia('(max-width:600px)').matches || innerWidth * devicePixelRatio <= 960;
+      const path = small ? '/assets/' + name + '-960.webp' : '/' + name + '.jpg';
+      let saved;
+      try { saved = await window.caches?.match(path); } catch { /* Empty or disabled cache. */ }
+      if (ticket !== request) return;
+      if (!saved && !navigator.onLine) {
+        requested = current;
+        return;
+      }
+    }
     const img = hydrate(next);
     if (current !== next) {
       remaining = duration;
@@ -551,6 +634,13 @@ function bindHero(root) {
       if (!img.complete) {
         try { await img.decode(); } catch { /* The global error handler supplies a fallback. */ }
         if (ticket !== request) return;
+      }
+      // Keep the last visible photograph on network loss or a failed decode.
+      if (!img.naturalWidth) {
+        slides[next].replaceChildren();
+        requested = current;
+        schedule();
+        return;
       }
     }
     current = next;
@@ -594,6 +684,8 @@ function bindHero(root) {
   });
   motion.addEventListener('change', () => pause(motion.matches));
   document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('offline', schedule);
+  window.addEventListener('online', schedule);
   // 阅读器和搜索层会把底页置为 inert，关闭后从原来的进度恢复。
   new MutationObserver(schedule).observe(root.closest('main'), { attributes: true, attributeFilter: ['inert'] });
   // 长按主入口时锁定当前故事，避免轮播在指尖落下与松开之间改变链接。
@@ -631,12 +723,11 @@ function bindHero(root) {
 }
 
 // 首次直达首页展示一次。分享链接、历史返回和减少动态效果直接进入内容。
-const landingPage = !document.body.dataset.entry && (!location.hash || ['#/', '#/home'].includes(location.hash));
-function showIdentity() {
+function showIdentity(landingPage) {
   if (!landingPage || reducedMotion() || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
   try {
-    if (sessionStorage.getItem('hlgdw25:intro:40')) return;
-    sessionStorage.setItem('hlgdw25:intro:40', '1');
+    if (sessionStorage.getItem('hlgdw25:intro:50')) return;
+    sessionStorage.setItem('hlgdw25:intro:50', '1');
   } catch { /* 禁用存储时，每次加载最多挂载一次首页。 */ }
   const intro = document.createElement('div');
   intro.className = 'studio-intro';
@@ -650,17 +741,18 @@ function showIdentity() {
   for (const type of ['keydown', 'pointerdown', 'wheel', 'hashchange', 'pagehide']) {
     window.addEventListener(type, close, { signal: controller.signal, passive: true });
   }
-  intro.addEventListener('animationend', close, { once: true });
+  intro.addEventListener('animationend', event => { if (event.target === intro) close(); });
   document.body.append(intro);
   setTimeout(close, 1500);
 }
 
 let activateHero;
-export function initHome(main) {
+export function initHome(main, landingPage) {
   if (activateHero) return;
-  showIdentity();
-  main.innerHTML = hero() + reactionPanel() + lanes() + happening() + flagship() + store() + updates()
+  showIdentity(landingPage);
+  main.innerHTML = hero() + startingLine() + lanes() + happening() + citySpread() + reactionPanel() + flagship() + store() + updates()
     + '<section class="gal home-profile wrap"><div class="matrix"></div><a class="home-more" href="#/join">加入共创 ↗</a></section>';
+  bindPreview(main);
   bindReaction(main.querySelector('#reaction'));
   const now = main.querySelector('.home-now');
   const meetCard = now.querySelector('[data-now="meet"]');

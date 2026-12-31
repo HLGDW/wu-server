@@ -10,13 +10,13 @@ const weeklyKeys = Object.keys(ARTICLES);
 // 原刊发布日期与订阅源保持一致。新稿可在内容模块指定 pubDate。
 const issueDate = '2026-12-28';
 const figures = {
-  '/su-bingtian.jpg': [1920, 1280],
-  '/hero-finish.jpg': [1920, 960],
-  '/hero-start.jpg': [1763, 1175],
+  '/su-bingtian.jpg': [1920, 1280, '/assets/reading-su-bingtian.webp'],
+  '/hero-finish.jpg': [1920, 960, '/assets/reading-lead.webp'],
+  '/hero-start.jpg': [1763, 1175, '/assets/reading-hero-start.webp'],
   '/chen-yujie.jpg': [660, 1009],
   '/yan-ziyi.jpg': [800, 1067],
   '/join-ai.jpg': [1920, 1280],
-  '/ai-time.jpg': [1535, 1920],
+  '/ai-time.jpg': [1535, 1920, '/assets/reading-ai-time.webp'],
 };
 // 按固定文章标识关联原稿的成绩，排序调整不会错位。
 const stats = {
@@ -142,12 +142,14 @@ function renderOpener() {
   figure.hidden = !size;
   $('dImg')?.remove();
   if (!size) return;
-  const img = new Image(...size);
+  const [width, height, preview] = size;
+  const img = new Image(width, height);
   img.id = 'dImg';
   img.className = 'hero';
   img.alt = article.cap || article.title;
   img.loading = 'eager';
   img.decoding = 'async';
+  if (preview) img.srcset = preview;
   img.src = article.img;
   $('dCap').textContent = article.cap || '';
   figure.prepend(img);

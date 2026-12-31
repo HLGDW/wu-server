@@ -1,35 +1,35 @@
 import { siteAPI } from './api.js';
-import { openPalette } from './palette.js';
-import { reducedMotion, syncLayers } from './utils.js';
+import { reducedMotion, syncLayers, toast } from './utils.js';
 
 const primary = [
-  ['home', '首页'], ['track', '田径'], ['ai', 'AI'], ['store', '好物'],
-  ['weekly', '每周发布'], ['region', '地区'], ['space', '我的空间']
+  ['home', '首页'], ['track', '田径'], ['ai', 'AI'], ['region', '城市'],
+  ['studio', '创作'], ['store', '好物'], ['weekly', '周刊']
 ];
 
 // Both menus expose the same destinations in the same order.
 const groups = [
   ['发现', [
     ['home', '首页'], ['space', '我的空间'], ['store', '好物'],
-    ['weekly', '每周发布'], ['region', '地区'], ['labs', '未来实验室']
+    ['weekly', '每周发布'], ['region', '城市'], ['features', '原创专题'], ['labs', '未来实验室']
   ]],
   ['田径', [
-    ['track', '田径频道'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
+    ['track', '田径频道'], ['race-lab', '第九道'], ['track?tab=athletes', '运动员档案'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
     ['tools', '田径工具箱']
   ]],
   ['训练', [
     ['training', '训练日'], ['pace', '节奏卡'], ['pb', '个人成绩'], ['bib', '纪念号码布']
   ]],
   ['AI', [
-    ['ai', '模型双榜'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
+    ['ai', '模型双榜'], ['ai/real-test', '工程 AI 实测'], ['ai/real-test/blind', '解法盲选'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
     ['workflows', '工作流库'], ['field-notes', '真实踩坑档案']
   ]],
   ['工作室', [
-    ['notes', '制作手记'], ['contact', '联系反馈'], ['sponsor', '赞助与合作'],
+    ['studio', '创作台'], ['notes', '制作手记'], ['contact', '联系反馈'], ['sponsor', '赞助与合作'],
     ['changelog', '更新日志'], ['standards', '内容准则'], ['credits', '来源与许可'], ['privacy', '隐私与数据']
   ]]
 ];
 const sections = {
+  'race-lab': 'track', 'track-mode': 'track', athletes: 'track', meets: 'track', features: 'weekly',
   story: 'home', reaction: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
   training: 'track', pace: 'track', 'track-desk': 'track', 'track-event': 'track', 'field-notes': 'ai',
   'ai-assistant': 'ai', workflows: 'ai', 'ai-desk': 'ai', 'ai-ranking': 'ai',
@@ -38,7 +38,7 @@ const sections = {
 
 let header, menu, burger, drawer, topButton, compact;
 let toolButton, toolList, backLink;
-let home = true;
+let home = true, drawerOrigin;
 
 function setTools(open, restoreFocus = false) {
   if (!toolList) return;
@@ -73,9 +73,12 @@ function markCurrent(container, id) {
 // Direct deep links have no previous in-site entry. The router uses this
 // destination only in that case; the browser owns actual back/forward travel.
 function fallback(page, child, section) {
+  if (page === 'athletes') return 'track?tab=athletes';
+  if (page === 'meets') return 'track?tab=calendar';
+  if (page === 'ai' && child === 'real-test' && location.hash.split('?')[0].split('/').length > 3) return 'ai/real-test';
   if (page === 'track' && child === 'event') return 'track-desk?section=events';
   if (page === 'track-desk' && child === 'news') return 'track-desk?section=news';
-  if (child && ['store', 'track-desk', 'ai-desk', 'notes', 'region', 'ai'].includes(page)) return page;
+  if (child && ['store', 'track-desk', 'ai-desk', 'notes', 'region', 'ai', 'studio', 'features'].includes(page)) return page;
   if (page === 'workflows' && location.hash.includes('?')) return 'workflows';
   return page === section ? 'home' : section;
 }
@@ -107,9 +110,11 @@ export function updateNav(target = '#/home') {
   home = section === 'home';
   backLink.hidden = home;
   backLink.href = '#/' + fallback(page, child, section);
-  const current = page === 'track' && child === 'event' ? 'track-desk'
+  const current = page === 'ai' && child === 'real-test' ? (target === '#/ai/real-test/blind' ? 'ai/real-test/blind' : 'ai/real-test')
+    : page === 'track' && child === 'event' ? 'track-desk'
     : groups.some(([, items]) => items.some(([id]) => id === page)) ? page : section;
   markCurrent(menu, section);
+  markCurrent(document.getElementById('pocketNav'), section);
   markCurrent(drawer, current);
   markCurrent(toolList, current);
   toolButton.classList.toggle('on', !menu.querySelector('a.on') && Boolean(toolList.querySelector('a.on')));
@@ -121,6 +126,7 @@ export function setDrawer(open) {
   if (!drawer) return;
   const show = Boolean(open && compact.matches);
   if (show === drawer.classList.contains('open')) return;
+  if (show) drawerOrigin = document.activeElement;
   const restoreFocus = drawer.contains(document.activeElement) || document.activeElement === burger;
   drawer.classList.toggle('open', show);
   header.classList.toggle('drawer-open', show);
@@ -131,7 +137,7 @@ export function setDrawer(open) {
     drawer.scrollTop = 0;
     drawer.querySelector('a').focus({ preventScroll: true });
   } else if (restoreFocus || !compact.matches) {
-    const control = compact.matches ? burger : menu.querySelector('a.on') || header.querySelector('.brand');
+    const control = compact.matches ? (drawerOrigin?.closest?.("#pocketNav") ? drawerOrigin : burger) : menu.querySelector('a.on') || header.querySelector('.brand');
     control.focus({ preventScroll: true });
   }
 }
@@ -180,8 +186,35 @@ function bindStatus() {
   check();
 }
 
+// First use loads the command index. Navigating away cancels a pending open.
+let commands, pending;
+async function openPalette() {
+  const ticket = pending = {};
+  try {
+    commands ??= await import('./palette.js');
+    if (ticket === pending) commands.openPalette();
+  } catch {
+    if (ticket === pending) toast('暂时无法打开搜索，请检查网络后重试。');
+  } finally {
+    if (ticket === pending) pending = null;
+  }
+}
+export function closePalette() {
+  pending = null;
+  commands?.closePalette();
+}
+
 export function initNav() {
   if (header) return;
+  document.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') pending = null;
+    if (event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (pending || document.querySelector('#palette.open')) closePalette();
+    else openPalette();
+  });
   compact = matchMedia('(max-width: 1024px)');
   const status = `<span class="nav-status" role="status"><span class="dot" aria-hidden="true"></span><span class="status-text">检查服务</span><span class="sr-only"></span></span>`;
   header = document.createElement('header');
@@ -195,6 +228,7 @@ export function initNav() {
     <a class="nav-back" data-route-back href="#/home" hidden><span aria-hidden="true"></span>返回</a>
     <nav aria-label="主导航">${links(primary)}</nav>
     <div class="right">
+      <a class="my-space" href="#/space" aria-label="我的空间">我的空间</a>
       <div class="nav-tools">
         <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">全部栏目</button>
         <div id="gToolList" role="navigation" aria-label="全部栏目" hidden>${directory(status)}</div>
@@ -259,7 +293,13 @@ export function initNav() {
   topButton.type = 'button';
   topButton.innerHTML = '<span>返回顶部</span>↑';
   topButton.setAttribute('aria-label', '返回顶部');
-  document.body.prepend(header, drawer);
+  const pocket = document.createElement('nav');
+  pocket.id = 'pocketNav';
+  pocket.setAttribute('aria-label', '常用栏目');
+  pocket.innerHTML = links(primary.slice(0, 4)) + '<button type="button" aria-controls="drawer" aria-haspopup="true">更多</button>';
+  const more = pocket.querySelector('button');
+  more.addEventListener('click', () => setDrawer(true));
+  document.body.prepend(header, drawer, pocket);
   // initFooter 在本轮初始化中填充页脚。两种布局复用一个回顶按钮。
   queueMicrotask(() => {
     const footer = document.getElementById('gfoot');

@@ -1,3 +1,8 @@
+@font-face {
+  font-family: Anton;
+  src: url("/assets/anton-latin.woff2") format("woff2");
+  font-display: swap;
+}
 /* HLGDW · 各页面共享的色彩、版心和交互状态 */
 :root {
   color-scheme: dark;
@@ -8,7 +13,7 @@
   --text: #f5f5f7;
   --muted: #a1a1a6;
   --line: rgba(255,255,255,.12);
-  --accent: #ffb300;
+  --accent: #f2c230;
   --ease: cubic-bezier(.22,1,.36,1);
   --gutter: max(clamp(20px, 4vw, 48px), env(safe-area-inset-left), env(safe-area-inset-right));
   --touch-min: 44px;
@@ -108,6 +113,7 @@ body {
   padding-block: 112px;
   overflow-wrap: anywhere;
 }
+html:not([data-ready="true"]) #gfoot { visibility:hidden }
 #page.show { display: block; animation: page-enter .24s var(--ease); }
 @keyframes page-enter {
   from { opacity: 0; transform: translateY(8px); }

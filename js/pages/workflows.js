@@ -1,7 +1,7 @@
 import { aiSections, aiVisit } from './ai.js';
 import { WORKFLOWS, workflowText } from '../flows.js';
 import { matchesSearch } from '../search.js';
-import { copyText, esc } from '../utils.js';
+import { copyText, esc, publicLink } from '../utils.js';
 
 const categories = ['全部', ...new Set(WORKFLOWS.map(item => item.cat))];
 const link = item => '#/workflows?id=' + encodeURIComponent(item.id);
@@ -146,7 +146,7 @@ function detail(view, item, signal) {
     input.focus();
   }, { signal });
   copy.addEventListener('click', () => copyText(workflowText(item, input.value), copy), { signal });
-  share.addEventListener('click', () => copyText('https://hlgdw.pages.dev/' + link(item), share), { signal });
+  share.addEventListener('click', () => copyText(publicLink(link(item)), share), { signal });
 }
 
 export default function workflows(view, { signal, params }) {

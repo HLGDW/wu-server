@@ -4,51 +4,97 @@ import { resolveArticle } from '../content.js';
 import { movement, validateRanks } from '../ranks.js';
 import { localDate, readTraining, TRAINING_KEY, validTraining, weeklyTraining } from '../training-log.js';
 import { makeCatalog, modelHref, modelId } from './ai.js';
+import { emptyPassport, readPassport, validPassport, toggleStamp } from '../space/passport.js';
+import { savedCard, validDuels } from '../space/duels.js';
+import { annualFields } from '../space/annual.js';
+import { backupDrafts, validDrafts, listDrafts, clearPhotos } from '../studio/drafts.js';
+import { getTemplate } from '../studio/registry.js';
+import { cities, findCity } from '../city/index.js';
 import {
-  getResume, kinds, listSaved, localKey, localList, managedKeys, notifyLibraryChange, validList
+  getResume, kinds, legacyKinds, listSaved, localKey, localList, managedKeys, spaceKeys, notifyLibraryChange, validList
 } from '../library.js';
 
 const backupType = 'HLGDW-space';
 const bytesLimit = 6 * 1024 * 1024;
 const legacyKeys = ['saved', 'reading', 'recent', 'pb', 'ranks', 'search'];
+const groups = new Map([[1, legacyKeys], [2, managedKeys], [3, spaceKeys]]);
 const labels = {
   saved: '收藏与关注', reading: '阅读进度', recent: '最近浏览', pb: '田径成绩',
-  ranks: '榜单快照', search: '搜索历史', training: '训练记录'
+  ranks: '榜单快照', search: '搜索历史', training: '训练记录',
+  passport: '城市足迹', duels: '第九道对决', studio: '创作草稿'
 };
 // 只在当前标签页记住该次访问的内部列表位置，整页位置由路由管理。
 const shelfVisits = new Map();
 const historyKeys = ['reading', 'recent', 'search'];
 const watchBoards = [['aa', '综合能力榜'], ['arena', '人类盲测榜']];
 
-function dataSnapshot(names = managedKeys) {
+function dataSnapshot(names = spaceKeys) {
   return Object.fromEntries(names.map(name => [name, localStorage.getItem(localKey(name))]));
 }
 
-export function envelope(snapshot) {
-  return {
-    type: backupType, version: 2, created: new Date().toISOString(),
-    data: Object.fromEntries(managedKeys.map(name => [name, JSON.parse(snapshot[name] ?? '[]')]))
-  };
+// Keep the v2 factory for older callers. The primary UI explicitly requests v3.
+export function envelope(snapshot, version = 2) {
+  if (version !== 2 && version !== 3) throw new TypeError('不支持的备份版本');
+  const data = Object.fromEntries(groups.get(version).map(name => [
+    name, snapshot[name] == null ? (name === 'passport' ? emptyPassport() : []) : JSON.parse(snapshot[name])
+  ]));
+  if (version === 3) {
+    data.studio = backupDrafts(data.studio);
+  } else {
+    // 4.0 validates every kind and canonical article link. Do not export a file it cannot open.
+    if (!validList(data.saved, 'saved') || !validList(data.reading, 'reading')) throw new Error('记录格式异常');
+    data.saved = data.saved.filter(row => legacyKinds.includes(row.kind));
+    data.reading = data.reading.filter(row => resolveArticle(row.href));
+  }
+  return { type: backupType, version, created: new Date().toISOString(), data };
 }
 
 export async function validBackup(backup) {
   const data = backup?.data;
-  if (backup?.type !== backupType || ![1, 2].includes(backup.version) || !data) return false;
-  const keys = backup.version === 1 ? legacyKeys : managedKeys;
+  if (backup?.type !== backupType || !groups.has(backup.version) || !data || typeof data !== 'object' ||
+      Object.keys(backup).some(k => !['type', 'created', 'version', 'data'].includes(k))) return false;
+  if (Object.hasOwn(backup, 'created') && (typeof backup.created !== 'string' ||
+      backup.created.length > 64 || !Number.isFinite(Date.parse(backup.created)))) return false;
+  const keys = groups.get(backup.version);
   if (Object.keys(data).length !== keys.length ||
-      !keys.every(name => Object.hasOwn(data, name) && Array.isArray(data[name]))) return false;
-  if (backup.version === 2 && !validTraining(data.training)) return false;
+      !keys.every(name => Object.hasOwn(data, name) &&
+        (name === 'passport' ? validPassport(data[name]) : Array.isArray(data[name])))) return false;
+  if (backup.version >= 2 && !validTraining(data.training)) return false;
+  if (backup.version === 3 && (!validDuels(data.duels) || !validDrafts(data.studio) ||
+      data.studio.some(row => row.photo !== null))) return false;
   if (!['saved','reading','recent'].every(name => validList(data[name], name))) return false;
+  if (backup.version < 3 && (data.saved.some(row => !legacyKinds.includes(row.kind)) ||
+      data.reading.some(row => !resolveArticle(row.href)))) return false;
   if (data.search.length > 30 || !data.search.every(s => typeof s === 'string' && s.length <= 256)) return false;
   if (data.pb.length && !(await import('./pb.js')).validatePB(data.pb)) return false;
   if (data.ranks.length && !validateRanks(data.ranks)) return false;
   return true;
 }
 
+// v1/v2 have no place for city/athlete follows or feature progress. Keep those
+// local-only rows unless the same item is explicitly present in the older file.
+export function restoreGroups(backup, previous) {
+  if (backup.version === 3) return backup.data;
+  const data = { ...backup.data };
+  for (const key of ['saved', 'reading']) {
+    let local;
+    try { local = JSON.parse(previous[key] ?? '[]'); }
+    catch { continue; } // 本机 JSON 已损坏时，仍可用已校验的旧文件恢复这一组。
+    if (!validList(local, key)) continue;
+    const known = new Set(data[key].map(row => row.href));
+    const keep = local.filter(row => !known.has(row.href) && (key === 'saved'
+      ? !legacyKinds.includes(row.kind) : !resolveArticle(row.href)));
+    data[key] = [...keep, ...data[key]];
+    if (!validList(data[key], key)) throw new RangeError('合并后的收藏或阅读记录超过容量。');
+  }
+  return data;
+}
+
 // 只更新预览中列出的组。先完成序列化与版本检查，先缩减再扩充，写入失败时逆序撤回。
 export function replaceData(previous, next, storage = localStorage) {
   const names = Object.keys(previous);
-  if (names.some(name => !managedKeys.includes(name) || (next && !Array.isArray(next[name])))) {
+  if ((next && Object.keys(next).length !== names.length) || names.some(name => !spaceKeys.includes(name) ||
+      (next && !(name === 'passport' ? validPassport(next[name]) : Array.isArray(next[name]))))) {
     throw new Error('备份分组不完整，原记录未改动。');
   }
   const changes = names.map(name => {
@@ -79,14 +125,14 @@ export function replaceData(previous, next, storage = localStorage) {
   }
 }
 
-async function exportData() {
-  const backup = envelope(dataSnapshot());
+async function exportData(version) {
+  const backup = envelope(dataSnapshot(groups.get(version)), version);
   if (!(await validBackup(backup))) throw new Error('数据格式异常');
   const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
   if (blob.size > bytesLimit) throw new Error('数据量过大');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'HLGDW-space-' + backup.created.slice(0, 10) + '.json';
+  a.download = 'HLGDW-space-v' + version + '-' + backup.created.slice(0, 10) + '.json';
   document.body.append(a);
   a.click();
   a.remove();
@@ -248,7 +294,7 @@ function resumeMarkup() {
   const href = entry?.href || '#/weekly';
   const title = entry?.title || '打开本期周刊';
   return `<a id="spaceContinue" class="space-lead" href="${esc(href)}" title="${esc(title)}">
-    <img width="720" height="360" src="${esc(article?.img || '/hero-relay.jpg')}" alt="">
+    <img width="720" height="360" src="${esc(article?.img || '/assets/reading-lead.webp')}" alt="">
     <div class="space-lead-copy">
       <span>${entry ? '继续阅读 · 已读 ' + entry.percent + '%' : 'HLGDW WEEKLY'}</span>
       <strong>${esc(title)}</strong>
@@ -274,7 +320,8 @@ function recentMarkup(order) {
   }).join('')}</ol>`;
 }
 
-function savedMarkup(saved, filter) {
+const pageSize = 20;
+function savedMarkup(saved, filter, page) {
   if (!saved.length) {
     return `<div class="space-empty">
       <p>点一下「收藏」，下次就能在这里找到。</p>
@@ -284,29 +331,87 @@ function savedMarkup(saved, filter) {
   }
   const available = ['全部', ...kinds.filter(kind => saved.some(item => item.kind === kind))];
   const subset = filter === '全部' ? saved : saved.filter(item => item.kind === filter);
+  const pages = Math.ceil(subset.length / pageSize);
+  const visible = subset.slice((page - 1) * pageSize, page * pageSize);
   return `<div class="space-filters" role="group" aria-label="筛选收藏类别">
       ${available.map(kind => `<button type="button" data-filter="${kind}" aria-pressed="${kind === filter}">${kind}</button>`).join('')}
     </div>
-    <ul class="space-list">${subset.map(({ href, kind, title }) => `<li>
+    <ul class="space-list">${visible.map(({ href, kind, title }) => `<li>
       <a id="spaceSaved-${encodeURIComponent(href)}" href="${esc(href)}"><small>${esc(kind)}</small>${esc(title)}</a>
       <button type="button" class="save-item" data-save="${esc(href)}" data-kind="${esc(kind)}" data-title="${esc(title)}">
-        ${kind === '模型' ? '已关注' : '已收藏'}
-      </button></li>`).join('')}</ul>`;
+        ${kind === '模型' || kind === '运动员' ? '已关注' : '已收藏'}
+      </button></li>`).join('')}</ul>
+    ${pages > 1 ? `<div class="space-turn">
+      <button data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>上一页</button>
+      <span>第 ${page} / ${pages} 页</span>
+      <button data-page="${page + 1}" ${page === pages ? 'disabled' : ''}>下一页</button>
+    </div>` : ''}`;
 }
 
-export default function space(view, { signal }) {
+function stampMarkup() {
+  const stamps = readPassport().cities;
+  const index = new Map(stamps.map(row => [row.slug, row]));
+  // Preserve older stamps even when a city is temporarily unavailable.
+  const entries = [...cities, ...stamps.filter(row => !findCity(row.slug)).map(row => ({ slug: row.slug }))];
+  return `<p class="space-caption">已记录 ${stamps.length} 座城市。手动记录到访，不读取位置。</p>
+    <ul class="space-stamps">${entries.map(city => {
+      const row = index.get(city.slug);
+      const name = esc(city.name || city.slug);
+      const heading = `<strong>${name}</strong><span lang="en">${esc(city.en || '')}</span>`;
+      return `<li class="${row ? 'is-stamped' : ''}">
+        ${city.name ? `<a id="spaceCity-${city.slug}" href="#/region/${city.slug}">${heading}</a>` : heading}
+        <div><small>${row ? localDate(new Date(row.at)).replaceAll('-', '.') : '未记录'}</small>
+          <button type="button" data-stamp="${city.slug}" aria-label="${row ? '撤销到访' : '记录到访'} · ${name}" aria-pressed="${!!row}">${row ? '撤销' : '去过'}</button>
+        </div>
+      </li>`;
+    }).join('')}</ul>`;
+}
+
+function raceRows() {
+  try {
+    const rows = JSON.parse(storageGet(localKey('duels'), '[]'));
+    return validDuels(rows) ? rows : [];
+  } catch { return []; }
+}
+
+function duelMarkup() {
+  const rows = raceRows();
+  if (!rows.length) return '<p class="space-empty">保存一次模拟对决，下次可以从同一组成绩开始回放。</p>';
+  return `<ol class="space-list">${rows.map(({ url, at }) => {
+    const card = savedCard(url);
+    return `<li><a href="${esc(url)}"><small>${localDate(new Date(at))} · 模拟</small>${esc(card.subtitle)}</a>
+      <strong>${esc(card.value)}</strong></li>`;
+  }).join('')}</ol>`;
+}
+
+function draftMarkup() {
+  const drafts = listDrafts();
+  if (!drafts.length) return '<p class="space-empty">在创作台保存草稿，就能在这里接着编辑。</p>';
+  return `<ul class="space-list">${drafts.map(row => {
+    const name = getTemplate(row.template).name;
+    return `<li><a href="#/studio/${esc(row.template)}?draft=${esc(row.id)}">
+      <small>${esc(name)} · ${localDate(new Date(row.updatedAt))}</small>${esc(row.fields.title || name)}</a>
+      <span aria-hidden="true">↗</span></li>`;
+  }).join('')}</ul>`;
+}
+
+const sections = [
+  ['overview', '总览'], ['saved', '收藏'], ['recent', '最近'], ['passport', '护照'],
+  ['studio', '作品与对决'], ['data', '备份']
+];
+
+export default function space(view, { signal, params = new URLSearchParams() }) {
+  let tab = sections.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'overview';
+  let page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
   view.innerHTML = `<header class="space-head">
       <div><h1>我的空间</h1>
         <p>记录只保存在当前浏览器，换设备前请先备份。</p>
       </div>
       <nav class="space-quick" aria-label="我的空间分区">
-        <button type="button" data-section="Shelf">收藏</button>
-        <button type="button" data-section="History">最近浏览</button>
-        <button type="button" data-section="Watch">排名变化</button>
-        <button type="button" data-section="Data">备份管理</button>
+        ${sections.map(([value, label]) => `<button type="button" data-section="${value}">${label}</button>`).join('')}
       </nav>
     </header>
-    <div class="space-overview">
+    <div class="space-overview" data-space-section="overview">
       <section class="space-week" aria-label="训练概览">
         <div id="spaceWeekly"></div>
         <div class="space-actions">
@@ -323,12 +428,13 @@ export default function space(view, { signal }) {
         </a>
       </div>
     </div>
-    <div class="space-columns">
-      <section aria-labelledby="spaceShelf">
+    <div data-space-section="overview"><div id="spaceAnnual" class="space-annual" hidden></div></div>
+    <div class="space-columns" data-space-section="saved recent">
+      <section aria-labelledby="spaceShelf" data-space-section="saved">
         <div class="space-title"><h2 id="spaceShelf" tabindex="-1">我的收藏 <span id="spaceCount"></span></h2></div>
         <div id="spaceSaved"></div>
       </section>
-      <section aria-labelledby="spaceHistory">
+      <section aria-labelledby="spaceHistory" data-space-section="recent">
         <div class="space-title">
           <h2 id="spaceHistory" tabindex="-1">最近浏览</h2>
           <button type="button" id="spaceHistoryClear">清除历史</button>
@@ -336,23 +442,43 @@ export default function space(view, { signal }) {
         <div id="spaceRecent"></div>
       </section>
     </div>
-    <section class="space-watch" aria-labelledby="spaceWatch">
+    <div class="space-columns space-makers" data-space-section="studio">
+      <section aria-labelledby="spaceDuels">
+        <div class="space-title"><h2 id="spaceDuels">第九道回放</h2><a href="#/race-lab">开始对决 ↗</a></div>
+        <div id="spaceRuns"></div>
+      </section>
+      <section aria-labelledby="spaceDrafts">
+        <div class="space-title"><h2 id="spaceDrafts">创作草稿</h2><a href="#/studio">打开创作台 ↗</a></div>
+        <div id="spaceDesigns"></div>
+      </section>
+    </div>
+    <section class="space-passport" data-space-section="passport" aria-labelledby="spacePassport">
+      <div class="space-title"><h2 id="spacePassport">城市护照</h2><a href="#/region">探索城市 ↗</a></div>
+      <div id="spaceStamps"></div>
+      <p id="spaceStampStatus" role="status"></p>
+    </section>
+    <section class="space-watch" data-space-section="saved" aria-labelledby="spaceWatch">
       <div class="space-title">
         <h2 id="spaceWatch" tabindex="-1">关注的模型 · 排名变化 <span id="spaceWatchCount"></span></h2>
         <span class="space-watch-meta" id="spaceWatchMeta"></span>
       </div>
       <div id="spaceWatchBody"></div>
     </section>
-    <section class="space-data" aria-labelledby="spaceData">
+    <section class="space-data" data-space-section="data" aria-labelledby="spaceData">
       <div><h2 id="spaceData" tabindex="-1">备份与数据管理</h2>
-        <p>JSON 备份含训练记录、田径成绩、收藏与关注、榜单快照、阅读进度及浏览与搜索历史。请妥善保管。</p>
+        <p>完整备份含训练、成绩、收藏、排名快照、阅读进度、浏览与搜索历史、护照、对决和草稿参数。照片留在本机，不随 JSON 导出。</p>
+        <p>4.0 兼容版仅导出原有七组记录，略过新增收藏类别和专题进度。换设备前建议导出完整备份并单独保留原照片。</p>
       </div>
       <div class="space-controls">
-        <button type="button" id="spaceExport" class="btn ghost">导出数据</button>
+        <button type="button" id="spaceExportV3" class="btn primary">导出完整备份 v3</button>
         <button type="button" id="spaceImport" class="btn ghost">导入备份</button>
+        <button type="button" id="spaceExport">导出 4.0 兼容版 v2</button>
         <input type="file" hidden id="spaceImportFile" accept=".json,application/json" aria-label="选择空间备份">
         <button type="button" id="spaceClear">清除空间数据</button>
+        <button type="button" id="spacePassportClear">清空护照</button>
+        <button type="button" id="spaceRunsClear">清空对决</button>
       </div>
+    </section>
       <div class="space-review" id="spaceReview" hidden>
         <p id="spacePrompt"></p>
         <div class="space-controls">
@@ -360,13 +486,12 @@ export default function space(view, { signal }) {
           <button type="button" class="btn primary" id="spaceConfirm" aria-describedby="spacePrompt">确认</button>
         </div>
       </div>
-      <p id="spaceStatus" role="status"></p>
-    </section>`;
+      <p id="spaceStatus" role="status"></p>`;
   const el = id => view.querySelector('#space' + id);
   const on = (target, type, listener) => target.addEventListener(type, listener, { signal });
   const visit = history.state?.hlgdwVisit;
   const previous = shelfVisits.get(visit);
-  let filter = previous?.filter || '全部';
+  let filter = previous?.filter || (kinds.includes(params.get('kind')) ? params.get('kind') : '全部');
   let recentOrder = previous?.recentOrder;
   on(el('Recent'), 'click', event => {
     if (event.target.closest('a')) recentOrder = [...el('Recent').querySelectorAll('a')].map(a => a.hash);
@@ -377,24 +502,43 @@ export default function space(view, { signal }) {
     shelfVisits.set(visit, { filter, recentOrder, saved: list('Saved')?.scrollTop, recent: list('Recent')?.scrollTop });
     if (shelfVisits.size > 20) shelfVisits.delete(shelfVisits.keys().next().value);
   }, { once: true });
+  function syncLocation() {
+    const query = new URLSearchParams({ tab });
+    if (filter !== '全部') query.set('kind', filter);
+    if (page > 1) query.set('page', page);
+    history.replaceState(history.state, '', '#/space?' + query);
+  }
+  function activate() {
+    view.dataset.spaceTab = tab;
+    for (const button of view.querySelectorAll('.space-quick button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.section === tab));
+    }
+    for (const panel of view.querySelectorAll('[data-space-section]')) {
+      panel.hidden = tab !== 'overview' && !panel.dataset.spaceSection.split(' ').includes(tab);
+    }
+  }
   on(view.querySelector('.space-quick'), 'click', event => {
     const section = event.target.closest('button')?.dataset.section;
     if (!section) return;
-    const heading = el(section);
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: 'start' });
+    cancel();
+    tab = section;
+    activate();
+    syncLocation();
+    event.target.closest('button').focus({ preventScroll: true });
   });
   function renderSaved() {
     const rows = listSaved();
     const reset = filter !== '全部' && !rows.some(record => record.kind === filter);
-    if (reset) filter = '全部';
+    if (reset) { filter = '全部'; page = 1; }
+    const size = filter === '全部' ? rows.length : rows.filter(row => row.kind === filter).length;
+    page = Math.max(1, Math.min(page, Math.ceil(size / pageSize)));
     const focused = document.activeElement;
     const holder = el('Saved');
     const index = Array.from(holder.querySelectorAll('.save-item')).indexOf(focused);
     const inShelf = holder.contains(focused);
     el('Count').textContent = rows.length;
     const position = reset ? 0 : list('Saved')?.scrollTop;
-    holder.innerHTML = savedMarkup(rows, filter);
+    holder.innerHTML = savedMarkup(rows, filter, page);
     if (position && list('Saved')) list('Saved').scrollTop = position;
     if (inShelf) {
       const actions = reset ? [] : holder.querySelectorAll('.save-item');
@@ -482,6 +626,27 @@ export default function space(view, { signal }) {
     }
     renderWatch();
   }
+  function renderStamps() {
+    const slug = document.activeElement?.dataset.stamp;
+    el('Stamps').innerHTML = stampMarkup();
+    if (slug) [...el('Stamps').querySelectorAll('button')].find(b => b.dataset.stamp === slug)?.focus({ preventScroll: true });
+  }
+  function renderDuels() { el('Runs').innerHTML = duelMarkup(); }
+  function renderDrafts() { el('Designs').innerHTML = draftMarkup(); }
+  function renderAnnual() {
+    const fields = annualFields();
+    const node = el('Annual');
+    node.hidden = !fields;
+    node.innerHTML = fields ? `<strong>${esc(fields.value)}</strong>
+      <div><h2>我的年度回顾</h2><p>${esc(fields.detail)}</p>
+      <small>${esc(fields.note)}</small></div>
+      <a href="#/studio/annual">制作回顾海报 ↗</a>` : '';
+  }
+  activate();
+  renderAnnual();
+  renderStamps();
+  renderDuels();
+  renderDrafts();
   renderSaved();
   renderRecent();
   renderWeek();
@@ -496,6 +661,18 @@ export default function space(view, { signal }) {
   on(window, 'hlgdw:recent', renderRecent);
   on(window, 'hlgdw:pb', renderPB);
   on(window, 'hlgdw:training', renderWeek);
+  on(window, 'hlgdw:passport', renderStamps);
+  on(window, 'hlgdw:duels', renderDuels);
+  on(window, 'hlgdw:studio', renderDrafts);
+  for (const type of ['training', 'duels', 'passport']) on(window, 'hlgdw:' + type, renderAnnual);
+  on(el('Stamps'), 'click', event => {
+    const slug = event.target.closest('button[data-stamp]')?.dataset.stamp;
+    if (!slug) return;
+    const action = toggleStamp(slug);
+    const city = findCity(slug)?.name || slug;
+    el('StampStatus').textContent = action === 'error' ? '未能保存，请检查本机存储权限或记录格式。'
+      : action === 'added' ? '已记录到访' + city : '已撤销到访' + city;
+  });
   on(document, 'visibilitychange', () => { if (!document.hidden) renderWeek(); });
   on(el('WatchBody'), 'click', event => {
     if (!event.target.closest('[data-watch-retry]') || watch.status === 'loading') return;
@@ -507,8 +684,18 @@ export default function space(view, { signal }) {
     const key = event.target.closest('[data-filter]')?.dataset.filter;
     if (key) {
       filter = key;
+      page = 1;
       list('Saved').scrollTop = 0;
       renderSaved();
+      syncLocation();
+    }
+    const turn = event.target.closest('[data-page]');
+    if (turn) {
+      page = Number(turn.dataset.page);
+      list('Saved').scrollTop = 0;
+      renderSaved();
+      syncLocation();
+      el('Shelf').focus();
     }
   });
 
@@ -521,8 +708,8 @@ export default function space(view, { signal }) {
     el('Review').hidden = true;
     trigger?.focus();
   }
-  function preview(trigger, message, names, data) {
-    pending = { trigger, previous: dataSnapshot(names), data };
+  function preview(trigger, message, names, data, previous = dataSnapshot(names)) {
+    pending = { trigger, previous, data };
     status('');
     el('Prompt').textContent = message;
     el('Confirm').textContent = data ? '确认替换' : '确认清除';
@@ -540,6 +727,11 @@ export default function space(view, { signal }) {
       recentOrder = null;
       shelfVisits.clear();
       notifyLibraryChange(Object.keys(pending.previous));
+      if (!pending.data && Object.hasOwn(pending.previous, 'studio')) {
+        clearPhotos().then(ok => {
+          if (!ok && !signal.aborted) status('记录已清除，无法确认本机照片是否已移除，请检查浏览器站点存储。');
+        });
+      }
       const message = !pending.data ? '已清除所选数据。'
         : pending.data.training ? '已恢复备份。' : '已恢复旧版备份，本机训练记录已保留。';
       status(message);
@@ -547,8 +739,8 @@ export default function space(view, { signal }) {
     } catch (error) { status(error.message || '浏览器无法写入，请检查存储权限。'); }
     cancel();
   });
-  on(el('Export'), 'click', async () => {
-    try { await exportData(); status('已请求下载 JSON 备份。请确认文件保存成功。'); }
+  for (const [id, version] of [['Export', 2], ['ExportV3', 3]]) on(el(id), 'click', async () => {
+    try { await exportData(version); status('已请求下载 v' + version + ' 备份。请确认文件保存成功。'); }
     catch { status('未能导出。请检查本地记录是否完整，以及浏览器存储权限。'); }
   });
   on(el('Import'), 'click', () => { cancel(); el('ImportFile').click(); });
@@ -565,24 +757,33 @@ export default function space(view, { signal }) {
       if (!await validBackup(backup)) throw new Error();
       if (job !== generation || signal.aborted) return;
       // v1 缺少训练分组，预览和写入均不触碰这部分数据。v2 空数组则表示明确清空。
-      const keys = backup.version === 1 ? legacyKeys : managedKeys;
-      const summary = keys.map(key => labels[key] + ' ' + backup.data[key].length).join('、');
+      const keys = groups.get(backup.version);
+      const previous = dataSnapshot(keys);
+      const data = restoreGroups(backup, previous);
+      const summary = keys.map(key => labels[key] + ' ' +
+        (key === 'passport' ? backup.data.passport.cities.length : backup.data[key].length)).join('、');
       const note = backup.version === 1 ? '旧版备份不含训练记录，将保留本机训练记录。'
         : !backup.data.training.length && recordCount('training') ? '备份中的训练记录为 0 条，恢复将清空本机训练记录。' : '';
-      preview(el('Import'), `${note}备份含${summary}。确认后将替换上述分组，建议先导出当前数据。`,
-        keys, backup.data);
-    } catch {
-      if (!signal.aborted && job === generation) status('未能导入。请选择 6 MiB 内的完整空间备份，并检查存储权限。原记录未改动。');
+      const extra = backup.version < 3 ? '保留本机护照、对决、草稿、新增类别收藏与专题进度。' : '草稿仅恢复排版和文字，原照片需重新选择。';
+      preview(el('Import'), `${note}v${backup.version} 备份含${summary}。${extra}确认后将替换上述分组，建议先导出当前数据。`,
+        keys, data, previous);
+    } catch (error) {
+      if (!signal.aborted && job === generation) status(error instanceof RangeError
+        ? '未能导入。合并后最多支持 500 项收藏和 100 条阅读进度，原记录未改动。'
+        : '未能导入。请选择 6 MiB 内的完整空间备份，并检查存储权限。原记录未改动。');
     }
   });
-  for (const id of ['HistoryClear', 'Clear']) {
+  const clearOptions = {
+    HistoryClear: [historyKeys, '浏览、搜索历史和阅读进度'],
+    PassportClear: [['passport'], '所有城市到访记录'],
+    RunsClear: [['duels'], '已保存的第九道对决'],
+    Clear: [spaceKeys, '全部本机空间数据，包括训练记录、田径成绩、收藏与关注、榜单快照、历史、城市护照、对决、创作草稿及其本机照片']
+  };
+  for (const [id, [keys, label]] of Object.entries(clearOptions)) {
     on(el(id), 'click', () => {
       cancel();
       try {
-        const all = id === 'Clear';
-        preview(el(id), all ? '清除本机全部空间数据，包括训练记录、田径成绩、收藏与关注、榜单快照和所有历史。此操作无法撤销。'
-          : '清除浏览、搜索历史和阅读进度，保留训练记录、田径成绩、收藏与关注及榜单快照。此操作无法撤销。',
-        all ? managedKeys : historyKeys);
+        preview(el(id), '清除' + label + '。此操作无法撤销。', keys);
       } catch { status('浏览器无法访问本地数据，请检查存储权限。'); }
     });
   }

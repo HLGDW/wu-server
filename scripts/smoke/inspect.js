@@ -8,7 +8,7 @@
   const check = (ok, reason) => { if (!ok) errors.push(reason); };
   const requireVisible = selector => check(visible(one(selector)), 'not visible: ' + selector);
   const text = selector => one(selector)?.textContent.trim();
-  const section = route.replace(/^#\/?/, '') || 'home';
+  const section = route.replace(/^#\/?/, '').split('?')[0] || 'home';
   const rss = route === '/rss.html';
   const html = document.documentElement;
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -42,14 +42,17 @@
         check(box && box.bottom > 64 && box.top < innerHeight, 'reaction anchor outside viewport');
       }
       if (section === 'home') {
+        requireVisible('main a[href="#/race-lab"]');
+        requireVisible('main #lanePreview');
         const destinations = [
+          'race-lab', 'features', 'studio', 'ai/real-test', 'ai/real-test/blind', 'track?tab=athletes',
           'home', 'space', 'store', 'weekly', 'region', 'labs', 'track', 'track-desk', 'track-lab', 'tools',
           'training', 'pace', 'pb', 'bib', 'ai', 'ai-desk', 'ai-assistant', 'workflows', 'field-notes',
           'notes', 'contact', 'sponsor', 'changelog', 'standards', 'credits', 'privacy',
         ].map(id => '#/' + id);
         for (const menu of ['#drawer', '#gToolList']) {
           const links = all(menu + ' .nav-directory a[data-r]');
-          check(links.length === destinations.length, menu + ' expected 26 destinations');
+          check(links.length === destinations.length, menu + ' expected ' + destinations.length + ' destinations');
           for (const href of destinations) {
             check(links.some(link => link.hash === href && link.dataset.r === href && link.textContent.trim()),
               menu + ' missing destination ' + href);
@@ -65,9 +68,16 @@
         const title = text(detail + 'h1');
         check(!!title && title === one(save)?.dataset.title, 'incorrect product title');
         if (legacyName) check(title === legacyName, 'legacy name mismatch');
-        requireVisible(detail + 'img[src="/assets/product-' + product + '.webp"]');
+        const city = product.startsWith('city-') ? product.slice(5) : '';
+        const cover = city ? 'cities/' + city + '-md' :
+          download === product + '.zip' && !product.startsWith('wallpaper') ? 'store/' + product : 'product-' + product;
+        requireVisible(detail + 'img[src="/assets/' + cover + '.webp"]');
         if (download) {
           requireVisible(detail + 'a[download][href="/downloads/' + download + '"]');
+        } else if (city) {
+          for (const work of ['poster','bib','card','wallpaper']) {
+            requireVisible(detail + 'a[href="#/studio/city?city=' + city + '&work=' + work + '"]');
+          }
         } else if (product === 'workflows') {
           requireVisible(detail + 'a[href="#/workflows"]');
         } else {
@@ -86,7 +96,7 @@
           'track/event/doha-diamond-league-2027': '.td-detail-foot a[data-route-back]',
           'track-desk': '#page[data-route="track-desk"] h1',
           'ai-desk': '#page[data-route="ai-desk"] h1',
-          region: '#page a[href="#/region/hefei"]', 'region/hefei': '#page .region-event',
+          region: '#city-card-hefei', 'region/hefei': '#page .region-event',
           notes: '#page[data-route="notes"] h1', privacy: '#page[data-route="privacy"] h1',
           standards: '#page[data-route="standards"] h1',
           track: '#page a[href^="#/news/"]', 'track-lab': '#page h1', changelog: '#page h1',
@@ -96,8 +106,12 @@
           bib: '#bibName', workflows: '#wf-search', 'ai-assistant': '#assistMatches [data-recommend]',
         };
         requireVisible(markers[section]);
-        if (section === 'store') {
-          const links = all('#page a[href^="#/store/"]').filter(visible);
+        if (section === 'store' && !catalogue) {
+          requireVisible('[data-all]');
+          check(all('#storeShelf .store-entry').length === 12, 'first catalogue page');
+        }
+        if (section === 'store' && catalogue) {
+          const links = all('#storeShelf a.store-more[href^="#/store/"]').filter(visible);
           const slugs = new Set(links.map(link => link.hash.slice('#/store/'.length)));
           check(slugs.size === catalogue.length, 'unexpected catalogue size ' + slugs.size);
           for (const slug of catalogue) check(slugs.has(slug), 'missing catalogue link ' + slug);
@@ -130,8 +144,17 @@
   for (const img of lazy) {
     if (loaded(img) || !visible(img)) continue;
     img.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-    await delay(45);
+    // Keep each lazy row in view long enough for the browser to schedule it,
+    // even during parallel runs. The final decode and fallback checks still apply.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (!loaded(img)) await Promise.race([img.decode().catch(() => {}), delay(1500)]);
   }
+  if (section === 'home' && !rss) {
+    one('#lanePreview')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    for (let i=0; i<100 && !text('#homeMeters'); i++) await delay(50);
+    check(text('#homeMeters') === '76.7 m' && text('#homeEstimate')?.includes('模拟'), 'invalid ninth lane preview');
+  }
+  check(!/\b(?:undefined|NaN)\b/.test(document.body.innerText), 'unresolved value in visible text');
   const hidden = [];
   const imageName = img => (img.currentSrc || img.src || img.id || '<no src>').slice(0, 160);
   await Promise.all(images.map(async img => {
@@ -145,7 +168,7 @@
       probe.src = img.currentSrc || img.src;
     }
     await Promise.race([probe.decode().catch(() => {}), delay(8000)]);
-    check(loaded(probe), 'broken image: ' + imageName(img));
+    check(loaded(probe) && !img.hasAttribute('data-fallback'), 'broken image: ' + imageName(img));
   }));
   const maxWidth = Math.max(initial, html.scrollWidth, document.body.scrollWidth);
   check(innerWidth === width, 'viewport ' + innerWidth + ' expected ' + width);

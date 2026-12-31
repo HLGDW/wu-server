@@ -308,3 +308,6 @@
   #palette .palette-box { animation: none; }
   #palette .palette-bar { transition: none; }
 }
+
+#palette .palette-all { min-height:44px; padding-inline:6px; color:var(--accent); white-space:nowrap; flex-shrink:0; font-size:14px }
+@media(max-width:480px) { #palette .palette-bar .palette-logo { display:none } }

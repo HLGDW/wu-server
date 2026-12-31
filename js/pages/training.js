@@ -19,6 +19,7 @@ function layout(today) {
       <nav aria-label="训练日快捷操作">
         <button type="button" data-tr-jump="FormTitle">记训练</button>
         <button type="button" data-tr-jump="LogTitle">查记录</button>
+        <a href="#/track-mode">跑道模式</a>
         <a href="#/pb">个人成绩</a>
       </nav>
     </header>

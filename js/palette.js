@@ -25,7 +25,8 @@ const routes = [
   ['联系反馈', 'contact', '提交建议、问题或合作意向。', '联系我'],
   ['赞助与合作 Sponsor', 'sponsor', '了解支持工作室和品牌合作的方式。', '赞赏'],
   ['更新日志', 'changelog', '查看网站的版本记录和近期变化。', 'Changelog'],
-  ['地区·合肥', 'region', '查看合肥地区资料：场馆、赛事、体育局与田径协会来源。', '合肥 安徽 场馆 体育局 田径协会 地区'],
+  ['城市', 'region', '从合肥到柏林，沿着跑道探索十二座城市。', '城市 安徽 场馆 体育局 田径协会 地区'],
+  ['跑道模式', 'track-mode', '在操场快速记组、休息计时，查看赛历。', '赛场 训练 常亮 track mode'],
   ['田径资料台', 'track-desk', '查询田径规则、赛事资料与资讯，附来源与核实日期。', '田径知识 风速 规则 起跑 接力 全名 赛事 资讯'],
   ['AI 动态', 'ai-desk', '查看 AI 新闻、模型发布与任务组合，附原始来源。', 'AI 动态 新闻 模型 发布'],
   ['来源与许可', 'credits', '查阅站内图片、字体和资料的出处与使用许可。', '版权 授权 许可 素材来源 署名 更正 来源许可与更正 credits'],
@@ -35,6 +36,13 @@ const routes = [
 ];
 
 const tools = [
+  ['第九道', 'race-lab', '输入百米成绩，看看冠军冲线时你在哪。', '百米模拟 反应时 第9道 Race Lab Ghost Run'],
+  ['创作台', 'studio', '用个人成绩、城市和照片制作海报。', 'Studio 海报 壁纸 号码布 城市限定'],
+  ['工程 AI 实测', 'ai/real-test', '试做工程题，查看推导与实测依据。', 'REAL TEST FPGA DSP Verilog'],
+  ['解法盲选', 'ai/real-test/blind', '两份解法，选出更可靠的一份。', 'AI 盲测'],
+  ['城市护照', 'space?tab=passport', '在本机记录足迹。', '城市 足迹'],
+  ['原创专题', 'features', '从终点摄影到数字工程。', 'Originals'],
+  ['运动员档案', 'track?tab=athletes', '查阅比赛成绩与原始出处。', 'Athletes'],
   ['训练日', 'training', '记录每次训练，查看周跑量和赛季成绩。', '训练日志 训练日记 训练打卡 训练记录 周跑量 training'],
   ['节奏卡', 'pace', '选一张照片，配上成绩、训练记录和个人短句，导出横版或竖版卡片。', '配速卡 节奏卡片 训练卡 运动海报 pace'],
   ['起跑反应测试', 'reaction', '在首页试试自己的起跑反应。', '起跑反应 反应测试 反应时间 反应速度 reaction'],
@@ -100,7 +108,11 @@ const base = [
   ...tools.map(row => destination('实用工具', row)),
   ...NEWS.map((article, index) => articleEntry(article, newsHref(index))),
   ...Object.entries(ARTICLES).map(([key, article]) => articleEntry(article, '#/weekly/' + key)),
-  entry('快捷操作', '复制当前页面链接', () => copyText(publicLink(location.hash || '#/home')), '将当前页地址复制到剪贴板。', '分享'),
+  entry('快捷操作', '复制当前页面链接', () => {
+    const [path, query] = location.hash.split('?');
+    const draft = path.startsWith('#/studio') && new URLSearchParams(query).has('draft');
+    return copyText(publicLink(draft ? path : location.hash || '#/home'));
+  }, '将当前页地址复制到剪贴板。', '分享'),
   entry('快捷操作', '阅读田径周报第一期', '#/weekly/w1', ARTICLES.w1.title),
   entry('快捷操作', '下载 2027 田径赛历', () => {
     const link = document.createElement('a');
@@ -113,7 +125,7 @@ const base = [
 ];
 
 async function modelEntries() {
-  const [{ boards }, { modelId }] = await Promise.all([getData('llm-top20'), import('./pages/ai.js')]);
+  const [{ boards }, { modelId }] = await Promise.all([getData('llm-top20'), import('./ranks.js')]);
   const models = new Map();
   for (const [key, label, page] of [['aa', 'AA', 'ai'], ['arena', 'Arena', 'ai/arena']]) {
     for (const model of boards[key].models) {
@@ -138,6 +150,16 @@ async function modelEntries() {
 
 // 独立加载扩展索引，个别文件读取失败时仍可检索本地栏目与文章。
 const sources = new Map([
+  ['城市', async () => (await import('./city/index.js')).cities.filter(row => row.slug !== 'hefei').map(row =>
+    entry('地区', row.name, '#/region/' + row.slug, row.tagline, row.en + ' 城市 ' + row.slug, row.zone))],
+  ['运动员', async () => (await import('./data/sports.js')).athletes.map(row =>
+    entry('田径', row.name, '#/athletes/' + row.slug, row.summary, row.englishName, '运动员档案'))],
+  ['原创专题', async () => (await import('./data/features.js')).FEATURES.map(row =>
+    entry('文章', row.title, '#/features/' + row.slug, row.summary, row.tag, '原创专题'))],
+  ['创作模板', async () => (await import('./studio/registry.js')).templates.map(row =>
+    entry('实用工具', row.name, '#/studio/' + row.id, row.description, row.id, '创作台'))],
+  ['工程题库', async () => (await import('./data/real-test-tasks.js')).tasks.map(row =>
+    entry('实用工具', row.title, '#/ai/real-test/' + row.id, row.prompt, row.domain, '工程 AI 实测'))],
   ['榜单', modelEntries],
   ['档案', async () => (await getData('field-notes')).notes.filter(note => plain(note?.name))
     .map(note => entry('踩坑档案', note.name, '#/field-notes?tool=' + encodeURIComponent(note.name),
@@ -149,7 +171,7 @@ const sources = new Map([
   }))],
   ['工作流', async () => (await import('./flows.js')).WORKFLOWS.map(flow =>
     entry('工作流', flow.title, '#/workflows?id=' + encodeURIComponent(flow.id), flow.desc, 'Agent 提示词', flow.cat, flow.aliases))],
-  ['赛事', async () => (await import('./pages/track.js')).CALENDAR_2027.map((meet, index) =>
+  ['赛事', async () => (await import('./data/calendar.js')).CALENDAR_2027.map((meet, index) =>
     entry('赛事', meet.name, '#/track?event=' + index, meet.highlightNote, meet.englishName,
       [meet.startDate, meet.location].join(' · ')))],
   ['实验室', async () => (await getData('labs')).items.filter(item => plain(item?.name) && !['track-lab', 'agent-hub'].includes(item.id))
@@ -219,7 +241,7 @@ const sources = new Map([
   })],
 ]);
 const loaded = new Map();
-const pending = new Set();
+const pending = new Map();
 const categories = {
   '快速跳转': '栏目', '实用工具': '工具', '快捷操作': '工具', '未来实验室': '工具',
   '文章检索': '文章', 'AI 模型': '模型', '灵感好物': '好物', '工作流': '工作流', '赛事': '赛事', '踩坑档案': '档案',
@@ -227,7 +249,7 @@ const categories = {
   'AI 动态': 'AI 动态', '制作手记': '文章'
 };
 const historyKey = localKey('search');
-const quick = ['training', 'pace', 'reaction', 'ai-assistant', 'track-lab', 'space']
+const quick = ['race-lab', 'studio', 'training', 'ai/real-test', 'reaction', 'space']
   .map(path => base.find(item => item.target === '#/' + path));
 const actions = base.filter(item => item.group === '快捷操作');
 let palette, input, list, preview, status, trigger, filters, historyBar, reset, retry;
@@ -237,18 +259,34 @@ let matches = [], selected = 0, moved = false;
 function loadSources() {
   for (const [key, load] of sources) {
     if (loaded.has(key) || pending.has(key)) continue;
-    pending.add(key);
-    load().then(items => loaded.set(key, items)).catch(() => {
+    pending.set(key, load().then(items => loaded.set(key, items)).catch(() => {
       // 下次打开面板时重试未成功的来源。
     }).finally(() => {
       pending.delete(key);
-      if (refreshFrame || !palette.classList.contains('open')) return;
+      if (refreshFrame || !palette?.classList.contains('open')) return;
       refreshFrame = requestAnimationFrame(() => {
         refreshFrame = null;
         if (palette.classList.contains('open')) renderResults(true);
       });
-    });
+    }));
   }
+  return Promise.all(pending.values());
+}
+
+// The result page shares the public index without sharing the palette's focus or filter state.
+export async function publicResults(query) {
+  await loadSources();
+  const rows = base.concat(...Array.from(sources.keys(), key => loaded.get(key) || []))
+    .filter(row => typeof row.target === 'string' && row.target.startsWith('#/'));
+  const items = query ? rankSearch(rows, normalize(query), searchTokens(query)) : rows;
+  const unique = new Map();
+  for (const row of items) {
+    if (!unique.has(row.target)) unique.set(row.target, row);
+  }
+  return { rows: [...unique.values()], history: readHistory(), missing: [...sources.keys()].filter(key => !loaded.has(key)) };
+}
+export function saveQuery(query) {
+  if (query.trim()) writeHistory(searchHistory([query.trim(), ...readHistory()]));
 }
 
 function search(query) {
@@ -546,7 +584,15 @@ export function initPalette() {
   logo.width = 1521;
   logo.height = 534;
   logo.alt = '';
-  bar.append(logo, input, reset, close);
+  const allResults = element('button', 'palette-all', '全部结果');
+  allResults.type = 'button';
+  allResults.addEventListener('click', () => {
+    const term = input.value.trim();
+    saveQuery(term);
+    closePalette();
+    navigateTo('#/search' + (term ? '?' + new URLSearchParams({ q: term }) : ''));
+  });
+  bar.append(logo, input, reset, allResults, close);
   const controls = element('div', 'palette-controls');
   filters = element('div', 'palette-filters');
   filters.setAttribute('role', 'toolbar');
@@ -649,12 +695,5 @@ export function initPalette() {
       const next = selected + (event.key.endsWith('Down') ? step : -step);
       select(Math.max(0, Math.min(matches.length - 1, next)));
     }
-  });
-  document.addEventListener('keydown', event => {
-    if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
-    event.preventDefault();
-    if (event.repeat) return;
-    if (palette.classList.contains('open')) closePalette();
-    else openPalette();
   });
 }

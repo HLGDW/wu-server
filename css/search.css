@@ -1,0 +1,24 @@
+.find-page { max-width:920px; margin:auto; padding-block:clamp(20px,5vw,72px) 60px; overflow-wrap:anywhere }
+.find-page h1 { font-size:clamp(26px,4vw,52px); letter-spacing:-.045em; line-height:1.2 }
+.find-page form, .find-pager, .find-types, .find-short { display:flex; align-items:center; gap:12px }
+.find-page form { margin-block:26px 14px; border-bottom:1px solid var(--muted); padding-bottom:12px }
+.find-page input { flex:1; width:0; min-width:0; padding:12px 2px; font-size:clamp(16px,2vw,24px); background:transparent; color:var(--text); border:0 }
+.find-types, .find-short { flex-wrap:wrap; gap:0 18px }
+.find-types { border-bottom:1px solid var(--line); margin-bottom:20px }
+.find-types a, .find-short a, .find-pager a, #retrySearch { display:inline-flex; align-items:center; min-height:44px }
+.find-types a { color:var(--muted); font-size:15px }
+.find-types a[aria-current], .find-page a:hover strong, .find-page a:hover, #retrySearch { color:var(--accent) }
+.find-types a[aria-current] { box-shadow:inset 0 -2px currentColor }
+.find-short h2, .find-page p, .find-page small { color:var(--muted); font-size:14px; font-weight:400 }
+.find-short a { max-width:100%; font-size:15px }
+.find-page ol { list-style:none; padding:0; margin:0 }
+.find-page p[role=status] { margin-block:24px 10px }
+.find-page li a { display:grid; grid-template-columns:110px minmax(0,1fr) 24px; gap:14px; padding-block:22px; border-top:1px solid var(--line) }
+.find-page li strong { font-size:clamp(18px,2.1vw,24px); line-height:1.3; font-weight:600 }
+.find-page li p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:6px 0 0; line-height:1.65 }
+.find-pager { justify-content:space-between; margin-top:24px }
+@media (max-width:600px) {
+  .find-types { gap:0 15px }
+  .find-page li a { grid-template-columns:minmax(0,1fr) 20px; gap:8px }
+  .find-page li small { grid-column:1/-1 }
+}

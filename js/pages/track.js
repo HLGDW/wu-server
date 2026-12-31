@@ -1,45 +1,10 @@
 import { NEWS, newsHref } from '../content.js';
 import { esc } from '../utils.js';
-import { TRACK_EVENTS } from '../track-desk.js';
+import { athletes, meets } from '../data/sports.js';
+import { cityPhotos } from '../data/city-photos.js';
 
-const datesURL = 'https://www.diamondleague.com/wanda-diamond-league-publishes-2027-calendar/';
-const eventsURL = 'https://www.diamondleague.com/wp-content/uploads/2026/10/WDL-2027-allocation-of-disciplines.pdf';
-const beijingURL = 'https://www.worldathletics.org/en/competitions/world-athletics-championships/world-athletics-championships-beijing-2027-7216591/news/wch-beijing-27-timetable';
-
-// 日期均为主办城市的比赛日，不把全天事件换算成观众所在地的开赛时刻。
-// englishName 与日期共同生成 UID，保留旧版标识，避免重复导入同一站。
-export const CALENDAR_2027 = [
-  {
-    name: '钻石联赛多哈站', englishName: 'Doha Diamond League',
-    startDate: '2027-05-07', endDate: '2027-05-07', location: '多哈，卡塔尔', zone: 'Asia/Qatar',
-    highlightNote: '赛季揭幕战，关注女子 100 米和男子 200 米。', source: datesURL
-  },
-  {
-    name: '钻石联赛上海/柯桥站', englishName: 'Shanghai/Keqiao Diamond League',
-    startDate: '2027-05-15', endDate: '2027-05-15', location: '上海/柯桥，中国', zone: 'Asia/Shanghai',
-    highlightNote: '男子 100 米和女子标枪迎来本赛季首场钻石积分赛。', source: datesURL
-  },
-  {
-    name: '钻石联赛厦门站', englishName: 'Xiamen Diamond League',
-    startDate: '2027-05-22', endDate: '2027-05-22', location: '厦门，中国', zone: 'Asia/Shanghai',
-    highlightNote: '中国第二站，男子 100 米与女子标枪一周后再赛。', source: datesURL
-  },
-  {
-    name: '钻石联赛伦敦站', englishName: 'London Diamond League',
-    startDate: '2027-07-17', endDate: '2027-07-17', location: '伦敦，英国', zone: 'Europe/London',
-    highlightNote: '男子 100 米、女子 200 米迎来总决赛前的积分收官战。', source: datesURL
-  },
-  {
-    name: '钻石联赛总决赛', englishName: 'Diamond League Final Zurich',
-    startDate: '2027-08-25', endDate: '2027-08-26', location: '苏黎世，瑞士', zone: 'Europe/Zurich',
-    highlightNote: '两天决出 32 个单项的赛季冠军。', source: datesURL
-  },
-  {
-    name: '世界田径锦标赛', englishName: 'World Athletics Championships Beijing 27',
-    startDate: '2027-09-10', endDate: '2027-09-19', location: '北京鸟巢，中国', zone: 'Asia/Shanghai',
-    highlightNote: '男子、女子百米决赛分别安排在 9 月 11 日和 12 日晚。', source: beijingURL
-  }
-];
+import { CALENDAR_2027, datesURL, eventsURL, beijingURL } from '../data/calendar.js';
+export { CALENDAR_2027 };
 
 function foldLine(line) {
   const encoder = new TextEncoder();
@@ -58,9 +23,12 @@ function foldLine(line) {
   return folded;
 }
 
+export function calendarValue(value) {
+  return value.replaceAll('\\', '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, ch => '\\' + ch);
+}
+
 function meetLines(meet) {
   const date = value => value.replaceAll('-', '');
-  const escapeValue = value => value.replaceAll('\\', '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/[,;]/g, '\$&');
   const end = new Date(meet.endDate + 'T00:00:00Z');
   end.setUTCDate(end.getUTCDate() + 1); // iCalendar 的 DTEND 不包含结束日。
   const uid = meet.englishName.replace(/\W+/g, '-') + '-' + date(meet.startDate);
@@ -69,26 +37,33 @@ function meetLines(meet) {
     'TRANSP:TRANSPARENT',
     'DTSTART;VALUE=DATE:' + date(meet.startDate),
     'DTEND;VALUE=DATE:' + date(end.toISOString().slice(0, 10)),
-    'SUMMARY:' + escapeValue(meet.name), 'LOCATION:' + escapeValue(meet.location),
-    'DESCRIPTION:' + escapeValue(meet.highlightNote), 'URL:' + meet.source,
+    'SUMMARY:' + calendarValue(meet.name), 'LOCATION:' + calendarValue(meet.location),
+    'DESCRIPTION:' + calendarValue(meet.highlightNote), 'URL:' + meet.source,
     'END:VEVENT'
   ];
 }
 
 // 单站与合集共享 UID、日期、来源及折行规则。赛程有调整时同步版本时间和静态合集。
-export function calendarText(meets = CALENDAR_2027) {
+export function calendarText(events = CALENDAR_2027) {
+  return calendarFile(events.flatMap(meetLines));
+}
+
+export function calendarFile(lines) {
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HLGDW//Track Calendar//ZH',
-    ...meets.flatMap(meetLines), 'END:VCALENDAR', ''
+    ...lines, 'END:VCALENDAR', ''
   ].map(foldLine).join('\r\n');
 }
 
-function downloadICS(meet) {
-  const content = calendarText([meet]);
+export function downloadICS(meet) {
+  saveCalendar(calendarText([meet]), meet.name.replaceAll('/', '-') + '.ics');
+}
+
+export function saveCalendar(content, filename) {
   const link = document.createElement('a');
   const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
   link.href = url;
-  link.download = meet.name.replaceAll('/', '-') + '.ics';
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
@@ -96,15 +71,19 @@ function downloadICS(meet) {
 }
 
 function stories() {
+  const photo = cityPhotos.tokyo;
   const featured = NEWS.findIndex(article => article.id === 'su-bingtian-tokyo-983');
   const lead = featured < 0 ? '' : `
     <a class="track-lead" href="${esc(newsHref(featured))}" title="${esc(NEWS[featured].title)}">
-      <img class="track-photo" src="/su-bingtian.jpg" width="1920" height="1280" loading="eager" fetchpriority="high"
-           alt="身穿中国队红色队服的苏炳添在跑道上握拳庆祝">
+      <img class="track-photo" src="/${esc(photo.hero)}" srcset="/${esc(photo.thumb)} 480w, /${esc(photo.hero)} 960w"
+           sizes="(max-width: 900px) 92vw, 61vw" width="${photo.width}" height="${photo.height}" loading="eager" fetchpriority="high"
+           alt="${esc(photo.alt)}">
+      <span class="track-stamp" lang="en">TOKYO  ·  01 AUG 2021</span>
       <img class="track-mark" src="/assets/hlgdw-logo.svg" alt="HLGDW">
       <div class="track-lead-copy">
         <p>东京奥运会 · 男子百米半决赛</p>
         <h2><strong>9.83<small> 秒</small></strong>苏炳添在东京的那一枪</h2>
+        <span class="track-credit">东京城市摄影 · ${esc(photo.author)}</span>
       </div>
     </a>`;
   const headlines = NEWS.map((article, index) => {
@@ -129,13 +108,28 @@ function stories() {
   </div>`;
 }
 
+function athleteIndex() {
+  const entries = athletes.map(a => {
+    const performance = a.results[0];
+    return `<li><a id="track-athlete-${esc(a.slug)}" href="#/athletes/${esc(a.slug)}" data-focus-key="athletes:card:${esc(a.slug)}">
+      <span>${esc(performance.event)}</span>
+      <strong>${esc(performance.mark)}<small>${esc(a.unit)}</small></strong>
+      <b>${esc(a.name)}</b><span lang="en">${esc(a.englishName)}</span>
+    </a></li>`;
+  }).join('');
+  return `<section class="track-athletes" aria-labelledby="track-athlete-title">
+    <header><h2 id="track-athlete-title" tabindex="-1">运动员档案</h2><span>代表成绩 · 按场次查来源</span></header>
+    <ul role="list">${entries}</ul>
+  </section>`;
+}
+
 function meetRow(meet, index) {
   const start = meet.startDate.slice(5).replace('-', '.');
   const end = meet.endDate === meet.startDate ? '' : `–<time datetime="${meet.endDate}">${meet.endDate.slice(-2)}</time>`;
   // 专题详情按赛事名称匹配；缺少专题数据时不影响原赛历与 .ics。
-  const detailEvent = (TRACK_EVENTS || []).find(item => item.calendarName === meet.name && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug));
+  const detailEvent = meets.find(item => item.calendarName === meet.name && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug));
   const detail = detailEvent
-    ? `<a class="track-detail-link" href="#/track/event/${esc(detailEvent.slug)}" aria-label="查看${esc(meet.name)}赛事详情">详情 <span aria-hidden="true">→</span></a>`
+    ? `<a class="track-detail-link" href="#/meets/${esc(detailEvent.slug)}" aria-label="查看${esc(meet.name)}赛事详情">详情 <span aria-hidden="true">→</span></a>`
     : '';
   return `<li class="track-meet" tabindex="-1" id="meet-${index}" aria-labelledby="meet-title-${index}">
     <div class="track-date"><time datetime="${meet.startDate}">${start}</time>${end}</div>
@@ -203,6 +197,7 @@ function countdown(root, signal, selected) {
 }
 
 export default function render(page, { signal, params }) {
+  const tab = params?.get('tab') ?? params?.get('view');
   const raw = params?.get('event');
   const selected = /^\d+$/.test(raw) && Number(raw) < windows.length ? Number(raw) : undefined;
   page.innerHTML = `<div class="track-page">
@@ -210,13 +205,22 @@ export default function render(page, { signal, params }) {
       <h1>田径频道</h1>
       <nav class="track-shortcuts" aria-label="田径频道分区">
         <a href="#/track?view=calendar">2027 赛历</a>
+        <a href="#/track?tab=athletes">运动员</a>
         <a href="#/track-desk">田径资料台</a>
-        <a class="track-lab-link" href="#/track-lab">百米实验室 <span aria-hidden="true">→</span></a>
+        <a class="track-lab-link" href="#/race-lab">第九道 <span aria-hidden="true">→</span></a>
       </nav>
     </header>
     ${stories()}
+    <a class="track-ninth" href="#/race-lab?vs=bolt">
+      <span class="track-ninth-line"><span lang="en">LANE 9</span><strong>冠军冲线时，你跑到了哪里？</strong></span>
+      <span>输入百米成绩 <span aria-hidden="true">↗</span></span>
+    </a>
+    ${athleteIndex()}
     <nav class="track-quick" aria-label="田径应用">
+      <a href="#/track-lab">百米实验室</a>
+      <a href="#/features">原创专题</a>
       <a href="#/training">训练日</a>
+      <a href="#/track-mode?view=calendar">赛场模式</a>
       <a href="#/pb">个人成绩</a>
       <a href="#/tools">田径工具箱</a>
       <a href="#/bib">纪念号码布</a>
@@ -253,9 +257,14 @@ export default function render(page, { signal, params }) {
     if (button) downloadICS(CALENDAR_2027[Number(button.dataset.ics)]);
   }, { signal });
   countdown(calendar, signal, selected);
-  if (selected === undefined && params?.get('view') === 'calendar') {
-    calendar.querySelector('#track-calendar-title').focus({ preventScroll: true });
-    calendar.scrollIntoView({ block: 'start', behavior: 'instant' });
+  if (selected === undefined) {
+    const target = ({ calendar, athletes: page.querySelector('.track-athletes'),
+      news: page.querySelector('.track-stories'), lab: page.querySelector('.track-ninth'),
+      train: page.querySelector('.track-quick') })[tab];
+    if (target?.scrollIntoView) {
+      (target.querySelector('h2[tabindex], a') || target).focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   }
   if (selected !== undefined) {
     const row = calendar.querySelector('#meet-' + selected);

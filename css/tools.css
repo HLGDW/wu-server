@@ -55,7 +55,7 @@
 }
 .tools-input p { font-size: .87rem; color: var(--muted); }
 .tools-result {
-  background: linear-gradient(to bottom, rgba(10,10,10,.68), var(--surface) 230px), url("/track-start.jpg") 50% top / 100% auto no-repeat var(--surface);
+  background: linear-gradient(to bottom, rgba(10,10,10,.68), var(--surface) 230px), url("/assets/store/labs-start.webp") 50% top / 100% auto no-repeat var(--surface);
   font-variant-numeric: tabular-nums;
   color: var(--text);
   line-height: 1.5;

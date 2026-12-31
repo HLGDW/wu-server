@@ -1,0 +1,97 @@
+/* 创作台的工作区和作品使用不同黑阶，保持预览边缘可见。 */
+.st { --st-border: 1px solid var(--line); --st-paper: #1b1b1e; }
+.st a, .st button, .st summary { cursor: pointer; min-height: 44px; }
+.st :is(button, a.st-quiet) { display: inline-flex; align-items: center; justify-content: center; }
+.st :disabled { cursor: default; opacity: .46; }
+.st :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.st .st-quiet, .st-hint, .st-row span, .st-tile span { color: var(--muted); font-size: .875rem; }
+.st-hint { margin-block: 22px; }
+.st-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px 20px; flex-wrap: wrap; }
+.st-bar h1 { display: flex; align-items: baseline; gap: 18px; font-size: clamp(2.25rem,5vw,4.25rem); }
+.st-bar h1 span { font-family: Anton, Impact, sans-serif; color: var(--muted); font-weight: 400; }
+.st-tabs, .st-filters, .st-actions { display: flex; align-items: center; flex-wrap: wrap; }
+.st-tabs { gap: clamp(22px,4vw,48px); border-bottom: var(--st-border); margin-top: 26px; }
+.st-tabs a { display: flex; align-items: center; min-height: 54px; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 600; }
+.st-tabs a[aria-current] { color: var(--text); border-color: currentColor; }
+.st-filters { gap: 0 16px; margin: 16px 0; }
+.st-filters button { font-size: .875rem; color: var(--muted); min-width: 44px; }
+.st-filters button[aria-pressed=true] { color: var(--accent); font-weight: 700; }
+.st-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 40px clamp(18px,2vw,28px); }
+.st-tile { display: grid; grid-template-rows: auto auto 1fr; gap: 4px; }
+.st-tile figure { overflow: hidden; aspect-ratio: 3/4; border: var(--st-border); margin-bottom: 10px; background: var(--card) url('/assets/hlgdw-logo.svg') center / 28% auto no-repeat; }
+.st-tile canvas { width: 100%; display: block; }
+.st-tile strong { font-size: 1.125rem; letter-spacing: -.02em; }
+.st-row { display: flex; gap: 16px; align-items: center; border-bottom: var(--st-border); }
+.st-row a { display: grid; flex: 1; min-width: 0; gap: 5px; padding-block: 20px; }
+.st-row button { min-width: 48px; }
+.st-edit .st-bar h1 { font-size: clamp(1.55rem,3vw,2.25rem); }
+.st-actions { gap: 4px; }
+.st-actions button { font-size: .875rem; padding-inline: 13px; border-radius: 8px; }
+.st-actions button:last-child { background: var(--st-paper); }
+.st-workspace { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(365px,1fr); gap: clamp(24px,4vw,56px); margin: 24px 0; align-items: start; }
+.st-view { min-width: 0; position: sticky; top: 84px; }
+.st-mat { display: flex; align-items: center; justify-content: center; background: var(--st-paper);
+  height: clamp(370px,62svh,760px); padding: clamp(14px,2.5vw,32px); overflow: hidden; }
+.st-mat canvas { max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; box-shadow: 0 6px 24px #0005; }
+.st-view figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: .8125rem/1.4 ui-monospace,monospace; color: var(--muted); }
+.st-view figcaption button { color: var(--text); font: 500 .875rem/1.4 system-ui,sans-serif; }
+.st-export { display: flex; gap: 10px; align-items: center; }
+.st-export .btn { flex: 1; min-width: 0; min-height: 46px; }
+.st-export label { min-width: 95px; }
+.st-notice { color: var(--text); min-height: 28px; font-size: .8125rem; margin-top: 4px; }
+.st-controls, .st-fields { display: grid; min-width: 0; gap: 14px; }
+.st-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.st-controls > .st-pair:first-child { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
+.st-controls label { display: grid; gap: 5px; color: var(--muted); font-size: .875rem; }
+.st-controls label, .st-controls > *, .st-fields > * { min-width: 0; }
+.st select, .st input[type=text], .st-pair button, .st-pair a {
+  border: var(--st-border); background: var(--surface); border-radius: 9px; min-height: 46px;
+  padding: 7px 12px; color: var(--text); font-size: 1rem; max-width: 100%; width: 100%; }
+.st-pair a { display: flex; align-items: center; justify-content: center; }
+.st-controls details { border-block: var(--st-border); padding-block: 5px; }
+.st-controls summary { display: list-item; line-height: 44px; }
+.st-controls details[open] { padding-bottom: 14px; }
+.st-controls .st-slide { grid-template-columns: 44px 1fr; align-items: center; min-height: 44px; }
+.st-slide input { width: 100%; min-height: 44px; }
+.st-controls #st-credit a { display: block; text-decoration: underline; text-underline-offset: 4px; }
+.st-sources [role=group] { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.st-sources button { font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; }
+.st #st-source { color: var(--accent); }
+.st dialog { padding: 0; background: var(--card); border: 0; color: var(--text); max-width: 96vw; max-height: 98svh; }
+.st dialog::backdrop { background: #000e; }
+.st dialog img { max-height: calc(98svh - 48px); display: block; object-fit: contain; }
+.st dialog button { width: 100%; }
+@media (hover:hover) and (pointer:fine) {
+  .st a:hover, .st button:not(:disabled,.primary):hover { color: var(--accent); }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .st-tile canvas { transition: transform .22s var(--ease); }
+  .st-tile:hover canvas { transform: scale(1.025); }
+}
+@media (max-width: 1024px) {
+  .st-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .st-workspace { grid-template-columns: minmax(0,1fr) minmax(340px,1fr); gap: 20px; }
+  .st-mat { height: clamp(340px,53svh,550px); }
+  .st select { padding-inline: 6px; }
+}
+@media (max-width: 767px) {
+  .st-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 14px; }
+  .st-tile span { font-size: .8125rem; }
+  .st-tabs { margin-top: 12px; justify-content: space-between; gap: 10px; }
+  .st-filters { gap: 0 5px; justify-content: space-between; }
+  .st-edit .st-bar { gap: 0 6px; align-items: end; }
+  .st-actions button { min-width: 44px; padding-inline: 7px; }
+  .st-workspace { display: flex; flex-direction: column; margin-top: 16px; gap: 6px; }
+  .st-view, .st-controls { width: 100%; position: static; }
+  .st-mat { height: clamp(220px,40svh,465px); padding: 12px; }
+  .st-export { gap: 7px; }
+  .st-export .btn { padding-inline: 9px; }
+  .st-pair { gap: 8px; }
+  .st-controls .st-pair:first-child { grid-template-columns: minmax(0,1fr) minmax(0,1.75fr); }
+  .st-controls .st-pair:first-child select { font-size: .9375rem; }
+  .st-controls .st-pair :is(button,a) { padding-inline: 3px; }
+}
+@media (max-width: 360px) {
+  .st-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .st-edit .st-bar { align-items: center; }
+}

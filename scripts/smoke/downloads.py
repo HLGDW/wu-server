@@ -33,7 +33,14 @@ DOWNLOADS = {
 }
 MERCH = ("tee", "badge", "cap", "towel", "mat", "bottle",
          "pcb-ruler", "bib-pocket", "brass-bookmark")
-PRODUCTS = (*DOWNLOADS, "workflows", *MERCH)
+TOOLS = ("split-board", "relay-plan", "meet-order", "pace-band", "lap-watch",
+         "adc-steps", "uart-clock", "fixed-point", "fft-bins", "ai-budget", "ai-votes",
+         "shot-list", "brief-pack", "time-block", "publish-check")
+CITIES = ("hefei", "fuyang", "shanghai", "beijing", "guangzhou", "shenzhen",
+          "hangzhou", "chengdu", "tokyo", "london", "berlin", "eugene")
+LEGACY_PRODUCTS = (*DOWNLOADS, "workflows", *MERCH)
+DOWNLOADS.update({key: key + ".zip" for key in TOOLS})
+PRODUCTS = (*DOWNLOADS, "workflows", *MERCH, *("city-" + slug for slug in CITIES))
 OFFICE = "application/vnd.openxmlformats-officedocument."
 MIME = {
     ".zip": "application/zip", ".pdf": "application/pdf", ".ics": "text/calendar",
@@ -47,11 +54,21 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def check_archive(data, ext):
+def check_archive(data, ext, tool=None):
     with ZipFile(BytesIO(data)) as archive:
         entries = archive.namelist()
         require(len(entries) == len(set(entries)), "duplicate archive member")
         require(archive.testzip() is None, "archive CRC mismatch")
+        if tool:
+            require(sorted(entries) == ["README.txt", "index.html"], "expected offline HTML and README only")
+            html = archive.read("index.html").decode("utf-8-sig")
+            readme = archive.read("README.txt").decode("utf-8-sig")
+            require("index.html" in readme and "HLGDW" in readme, "missing offline instructions")
+            for marker in ("<!doctype html>", "<title>", "<h1", "<script", 'id="demo"', 'id="export"', "</html>"):
+                require(marker in html, "missing HTML marker " + marker)
+            config = re.search(r"const config\s*=\s*(\{.*\});", html)
+            require(config and json.loads(config[1]).get("id") == tool, "wrong offline tool ID")
+            return {"tool": tool, "members": sorted(entries), "crc": "ok"}
         if ext == ".zip":
             sizes = []
             for entry in entries:
@@ -119,7 +136,7 @@ def check_wallpaper(data):
     raise ValueError("missing PNG trailer")
 
 
-def validate(data, ext):
+def validate(data, ext, tool=None):
     require(0 < len(data) < 25 * 1024 * 1024, "invalid asset size")
     if ext == ".pdf":
         require(data.startswith(b"%PDF-") and b"%%EOF" in data[-1024:], "invalid PDF boundaries")
@@ -139,7 +156,7 @@ def validate(data, ext):
                 require(len(set(values)) == 6, "duplicate event UID")
         return {"events": 6}
     else:
-        return check_archive(data, ext)
+        return check_archive(data, ext, tool)
     return {}
 
 
@@ -150,11 +167,16 @@ def check_all():
         from routes import ROOT, local_site
 
     paths = [f"downloads/{file}" for file in DOWNLOADS.values()]
-    paths.extend(f"assets/product-{key}.webp" for key in PRODUCTS)
+    paths.extend(f"assets/product-{key}.webp" for key in LEGACY_PRODUCTS)
     paths.extend(f"assets/detail-{key}.webp" for key in MERCH)
     paths.extend(f"assets/preview-{key}-{index}.webp"
-                 for key in DOWNLOADS if key not in ("calendar", "mark-8k") for index in (1, 2))
-    paths.extend(["assets/bib-track.webp", "assets/bib-night.webp"])
+                 for key in DOWNLOADS if key not in (*TOOLS, "calendar", "mark-8k") for index in (1, 2))
+    paths.extend(f"assets/store/{key}.webp" for key in (*LEGACY_PRODUCTS, *TOOLS) if key != "mark-8k")
+    paths.extend(f"assets/cities/{slug}{suffix}.webp" for slug in CITIES for suffix in ("", "-sm", "-md"))
+    paths.extend(f"assets/store/gallery-{Path(path).name}" for path in tuple(paths)
+                 if path.startswith(("assets/detail-", "assets/preview-"))
+                 and path not in ("assets/preview-slides-1.webp", "assets/preview-posters-1.webp"))
+    paths.extend(["assets/bib-track.webp", "assets/bib-night.webp", "assets/store/labs-start.webp"])
     manifest = runpy.run_path(str(ROOT / "scripts/build-pages.py"))["manifest"](ROOT)
     results = []
     with local_site() as base:
@@ -174,7 +196,8 @@ def check_all():
                 data = response.read()
                 require(data == (ROOT / path).read_bytes(), "different content from source")
                 result.update(bytes=len(data), mime=mime, sha256=sha256(data).hexdigest())
-                result.update(validate(data, ext))
+                key = Path(path).stem
+                result.update(validate(data, ext, key if ext == ".zip" and key in TOOLS else None))
                 result["passed"] = True
             except Exception as exc:
                 result.update(passed=False, error=f"{type(exc).__name__}: {exc}")

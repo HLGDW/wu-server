@@ -51,7 +51,7 @@
 .pb-photo {
   padding: clamp(24px, 3.3vw, 52px);
   background: linear-gradient(0deg, var(--card) 2%, rgba(0,0,0,.77) 35%, transparent 82%),
-    linear-gradient(100deg, #0001 64%, var(--card)), url('/track-start.jpg') center 25% / cover;
+    linear-gradient(100deg, #0001 64%, var(--card)), url('/assets/store/labs-start.webp') center 25% / cover;
   display: flex;
   justify-content: flex-end;
   flex-direction: column;

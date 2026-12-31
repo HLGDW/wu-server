@@ -14,6 +14,9 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const OLD_IDS = ['handbook', 'wallpaper', 'tee', 'badge', 'slides', 'training', 'wallpaper-2', 'mat',
   'calendar', 'posters', 'scores', 'workflows', 'lab-notes', 'cap', 'towel', 'bottle'];
 const NEW_IDS = ['rules-card', 'training-pro', 'wallpaper-3', 'pcb-ruler', 'bib-pocket', 'brass-bookmark', 'mark-8k'];
+const TOOLS = 'split-board relay-plan meet-order pace-band lap-watch adc-steps uart-clock fixed-point fft-bins ai-budget ai-votes shot-list brief-pack time-block publish-check'.split(' ');
+const CITY_IDS = 'hefei fuyang shanghai beijing guangzhou shenzhen hangzhou chengdu tokyo london berlin eugene'.split(' ').map(slug => 'city-' + slug);
+const ALL_IDS = [...OLD_IDS, ...NEW_IDS, ...TOOLS, ...CITY_IDS];
 const NEW_DOWNLOADS = {
   'rules-card': 'rules-card.pdf',
   'training-pro': 'training-pro.xlsx',
@@ -85,10 +88,11 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
     }
   };
 
-  const [catalogueMod, flowsMod, regionMod, trackMod, aiMod, trustMod, trackPage, contentMod] =
+  const [catalogueMod, flowsMod, regionMod, trackMod, aiMod, trustMod, trackPage, contentMod, cityMod, studioMod, shareMod] =
     await Promise.all([
       load('js/catalogue.js'), load('js/flows.js'), load('js/regions.js'), load('js/track-desk.js'),
       load('js/ai-desk.js'), load('js/trust-data.js'), load('js/pages/track.js'), load('js/content.js'),
+      load('js/city/index.js'), load('js/studio/registry.js'), load('js/share-manifest.js'),
     ]);
 
   // ---------- 索引 ----------
@@ -113,13 +117,18 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
   const trackNewsIds = new Set((trackMod?.TRACK_NEWS ?? []).map(item => item.id));
   const aiNewsIds = new Set((aiMod?.AI_NEWS ?? []).map(item => item.id));
   const aiModelIds = new Set((aiMod?.AI_MODELS ?? []).map(item => item.id));
-  const regionSlugs = new Set((regionMod?.REGIONS ?? []).map(region => region.slug));
+  const regionSlugs = new Set((cityMod?.cities ?? []).map(region => region.slug));
+  const templateIds = new Set((studioMod?.templates ?? []).map(item => item.id));
+  if (regionSlugs.size !== 12 || CITY_IDS.some(id => !regionSlugs.has(id.slice(5)))) add('city', '12 城清单不匹配');
+  stats.cities = regionSlugs.size;
+  stats.templates = templateIds.size;
+  if (templateIds.size !== 15) add('studio', '模板清单应有 15 项');
   const noteSlugs = new Set((trustMod?.NOTES ?? []).map(note => note.slug));
 
   const STATIC_ROUTES = new Set(['', 'home', 'story', 'join', 'contact', 'poll', 'discuss', 'weekly',
     'track', 'track-lab', 'track-desk', 'ai', 'ai-ranking', 'ai/arena', 'ai-desk', 'ai-assistant',
     'field-notes', 'store', 'sponsor', 'changelog', 'workflows', 'tools', 'pb', 'bib', 'space',
-    'training', 'pace', 'credits', 'reaction', 'labs', 'region', 'region/hefei', 'privacy', 'standards', 'notes']);
+    'training', 'pace', 'credits', 'reaction', 'labs', 'region', 'studio', 'race-lab', 'features', 'ai/real-test', 'privacy', 'standards', 'notes']);
 
   const checkInternal = (raw, scope) => {
     if (!isNonEmptyString(raw)) { add(scope, '内部链接为空'); return; }
@@ -137,6 +146,9 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
     else if (segments.length === 2) {
       const [head, tail] = segments;
       if (head === 'store') ok = catalogueIds.has(tail);
+      else if (head === 'studio') ok = templateIds.has(tail) &&
+        (!params.has('city') || regionSlugs.has(params.get('city'))) &&
+        (!params.has('work') || ['poster', 'wallpaper', 'bib', 'card'].includes(params.get('work')));
       else if (head === 'region') ok = regionSlugs.has(tail);
       else if (head === 'news') ok = newsIds.has(tail);
       else if (head === 'weekly') ok = weeklyIds.has(tail);
@@ -199,14 +211,14 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
   // ---------- 好物目录 ----------
   const catScope = 'catalogue';
   if (catalogueMod) {
-    if (items.length !== 23) add(catScope, `商品总数应为 23，实际 ${items.length}`);
+    if (items.length !== 50) add(catScope, `商品总数应为 50，实际 ${items.length}`);
     const ids = items.map(item => item.id);
     checkUnique(catScope, 'id', ids);
-    for (const id of [...OLD_IDS, ...NEW_IDS]) {
+    for (const id of ALL_IDS) {
       if (!catalogueIds.has(id)) add(catScope, `缺少商品 id：${id}`);
     }
     for (const id of ids) {
-      if (!OLD_IDS.includes(id) && !NEW_IDS.includes(id)) add(catScope, `出现未登记商品 id：${id}`);
+      if (!ALL_IDS.includes(id)) add(catScope, `出现未登记商品 id：${id}`);
     }
     const modes = { download: [], online: [], interest: [] };
     for (const item of items) {
@@ -218,8 +230,12 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
       if (!['download', 'online', 'interest'].includes(item.mode)) add(scope, `未知 mode：${item.mode}`);
       else modes[item.mode].push(item);
       if (item.href !== `#/store/${item.id}`) add(scope, `href 应为 #/store/${item.id}`);
-      if (item.image !== `/assets/product-${item.id}.webp`) add(scope, `image 应为 /assets/product-${item.id}.webp`);
-      requireWebp(scope, `assets/product-${item.id}.webp`);
+      const image = TOOLS.includes(item.id) ? `assets/store/${item.id}.webp`
+        : CITY_IDS.includes(item.id) ? `assets/cities/${item.id.slice(5)}-sm.webp` : `assets/product-${item.id}.webp`;
+      if (item.image !== '/' + image) add(scope, 'image 应为 /' + image);
+      requireWebp(scope, image);
+      if (TOOLS.includes(item.id) && (item.mode !== 'download' || item.file !== item.id + '.zip')) add(scope, '工具包不匹配');
+      if (CITY_IDS.includes(item.id) && (item.mode !== 'online' || item.works?.length !== 4)) add(scope, '城市套组应有 4 个在线入口');
       if (item.mode === 'download') {
         if (!isNonEmptyString(item.file) || item.file.includes('/') || item.file.includes('\\')) {
           add(scope, `file 必须是 downloads/ 下的文件名：${JSON.stringify(item.file)}`);
@@ -284,8 +300,8 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
     }
     stats.catalogue = { total: items.length, download: modes.download.length,
       online: modes.online.length, interest: modes.interest.length };
-    if (modes.download.length !== 13) add(catScope, `下载类商品应为 13，实际 ${modes.download.length}`);
-    if (modes.online.length !== 1) add(catScope, `在线商品应为 1，实际 ${modes.online.length}`);
+    if (modes.download.length !== 28) add(catScope, `下载类商品应为 28，实际 ${modes.download.length}`);
+    if (modes.online.length !== 13) add(catScope, `在线商品应为 13，实际 ${modes.online.length}`);
     if (modes.interest.length !== 9) add(catScope, `概念周边应为 9，实际 ${modes.interest.length}`);
     for (const id of OLD_IDS) if (!catalogueIds.has(id)) add(catScope, `旧商品 id 丢失：${id}`);
     for (const id of NEW_IDS) {
@@ -600,7 +616,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
     stats.trust = { pages: pages ? Object.keys(pages).length : 0, notes: notes.length };
   }
 
-  // ---------- 分享页与站点地图（23 个好物入口，共 31 个分享页） ----------
+  // ---------- 分享页与站点地图 ----------
   if (catalogueMod) {
     const shareScope = 'share';
     for (const id of catalogueIds) {
@@ -617,9 +633,17 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
       for (const id of catalogueIds) {
         if (fileExists(`share/store-${id}.html`)) storeShareCount += 1;
       }
-      const expectedShares = 31;
+      const entries = await shareMod?.getShareManifest() ?? [];
+      const expectedShares = entries.length;
+      if (expectedShares < 118) add(shareScope, '5.0 基础分享页缺失');
+      checkUnique(shareScope, 'key', entries.map(entry => entry.key));
+      for (const entry of entries) {
+        const path = 'share/' + entry.key + '.html';
+        if (!shares.includes(entry.key + '.html') || !readFileSync(join(root, path), 'utf8').includes('data-entry="' + entry.href.replaceAll('&', '&amp;') + '"')) add(shareScope, '分享入口不匹配 ' + path);
+        if (!fileExists(entry.cover.slice(1))) add(shareScope, '缺少封面 ' + entry.cover);
+      }
       if (shareCount !== expectedShares) add(shareScope, `分享页总数应为 ${expectedShares}，实际 ${shareCount}`);
-      if (storeShareCount !== 23) add(shareScope, `商品分享页应为 23 个，实际 ${storeShareCount}`);
+      if (storeShareCount !== ALL_IDS.length) add(shareScope, `商品分享页应为 50 个，实际 ${storeShareCount}`);
       if (!fileExists('share/news-su-bingtian-tokyo-983.html')) add(shareScope, '缺少旧新闻分享页');
       if (!fileExists('sitemap.xml')) add(shareScope, '缺少 sitemap.xml');
       else {
@@ -627,7 +651,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
         const site = 'https://hlgdw.pages.dev/';
         const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
         checkUnique(shareScope, 'sitemap.xml URL', urls);
-        if (urls.length !== 33) add(shareScope, `sitemap.xml 应有 33 条，实际 ${urls.length}`);
+        if (urls.length !== expectedShares + 2) add(shareScope, `sitemap.xml 应有 ${expectedShares + 2} 条，实际 ${urls.length}`);
         for (const path of ['', 'rss', ...shares.map(name => 'share/' + name.slice(0, -5))]) {
           if (!urls.includes(site + path)) add(shareScope, `sitemap.xml 缺少 ${site + path}`);
         }

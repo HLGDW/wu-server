@@ -45,15 +45,18 @@
 .track-lead .track-photo {
   z-index: -2;
   object-fit: cover;
-  object-position: 53% 12%;
+  object-position: 50% 44%;
 }
 .track-lead::before {
   content: "";
   z-index: -1;
-  background: radial-gradient(ellipse 32% 45% at top left, #040509bf, transparent),
+  background: linear-gradient(180deg, #030405aa, transparent 28%),
+              radial-gradient(ellipse 32% 45% at top left, #040509bf, transparent),
               linear-gradient(0deg, rgba(3,3,5,.92), rgba(3,3,5,.45) 35%, transparent 67%),
               linear-gradient(60deg, rgba(3,3,5,.76), transparent 62%);
 }
+.track-stamp { position: absolute; top: clamp(22px, 3.2vw, 44px); right: clamp(18px, 3.1vw, 44px); font: 600 .75rem/1.4 var(--hlgdw-font-mono); }
+.track-credit { display: block; margin-top: 14px; font-size: .75rem; color: #ddd; }
 .track-lead-copy { padding: clamp(24px, 3.1vw, 44px); }
 .track-lead-copy p {
   color: var(--accent);
@@ -76,8 +79,8 @@
 .track-lead-copy strong {
   display: block;
   margin: 0 0 .14em -.045em;
-  font: italic 800 clamp(5rem, 8.5vw, 7.75rem)/.95 Arial, sans-serif;
-  letter-spacing: -.06em;
+  font: 400 clamp(5rem, 8.5vw, 7.75rem)/1.14 Anton, Impact, sans-serif;
+  letter-spacing: -.02em;
 }
 .track-lead-copy small {
   font: 650 .26em/1 "Microsoft YaHei", sans-serif;
@@ -206,7 +209,7 @@
   .track-heading h1 { font-size: clamp(1.875rem, 8vw, 2.25rem); }
   .track-lab-link { font-size: .875rem; gap: 6px; }
   .track-lead { aspect-ratio: auto; min-height: clamp(300px, 93vw, 410px); }
-  .track-lead .track-photo { object-position: 58% 0; }
+  .track-lead .track-photo { object-position: 50% 42%; }
   .track-lead-copy { padding: clamp(18px, 5vw, 28px); }
   .track-lead-copy p { font-size: .75rem; }
   .track-lead-copy strong { font-size: clamp(4rem, 20vw, 6rem); }
@@ -272,4 +275,81 @@
   .track-actions { gap: 8px; }
   .track-meet .track-actions > :is(a, button) { flex: 1 1 auto; padding-inline: 8px; }
   .track-meet-title a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* A track-side timing board, sharing one baseline across disciplines. */
+.track-ninth, .track-quick, .track-athletes, .track-stories { scroll-margin-top: 90px; }
+.track-ninth, .track-ninth-line, .track-athletes header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+}
+.track-ninth {
+  margin-block-start: clamp(24px, 3vw, 44px);
+  border-block: 1px solid var(--line);
+  padding-block: clamp(20px, 3vw, 32px);
+}
+.track-ninth-line > span {
+  color: var(--accent);
+  font: 400 clamp(2.5rem, 5vw, 4.75rem)/1 Anton, Impact, sans-serif;
+}
+.track-ninth-line strong { font-size: clamp(1.12rem, 2.3vw, 2.125rem); line-height: 1.35; }
+.track-ninth > span + span {
+  padding: 12px 20px;
+  color: var(--bg0);
+  background: var(--text);
+  border-radius: 30px;
+  font-weight: 600;
+  font-size: .938rem;
+  white-space: nowrap;
+}
+.track-athletes { margin-block: clamp(40px, 5vw, 80px); }
+.track-athletes header { margin-bottom: 24px; flex-wrap: wrap; align-items: baseline; }
+.track-athletes span { color: var(--muted); font-size: .875rem; }
+.track-athletes ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+}
+.track-athletes a {
+  display: grid;
+  gap: 2px;
+  padding-block: 16px;
+  border-top: 2px solid var(--line);
+  transition: border-color .18s, color .18s;
+}
+.track-athletes b { font-size: clamp(1rem, 1.45vw, 1.25rem); }
+.track-athletes strong { font: 400 clamp(2.8rem, 5vw, 4.875rem)/1.16 Anton, Impact, sans-serif; margin-block: 6px 14px; }
+.track-athletes small { font: 600 1rem/1 system-ui, sans-serif; margin-inline-start: 6px; }
+.track-actions .track-detail-link { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+@media (hover: hover) and (pointer: fine) {
+  .track-athletes a:hover { color: var(--accent); border-color: var(--accent); }
+  .track-ninth:hover > span + span { background: var(--accent); }
+}
+@media (max-width: 900px) {
+  .track-ninth-line { gap: 14px; }
+  .track-athletes ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .track-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .track-shortcuts a { min-height: 46px; justify-content: center; }
+  .track-ninth { display: grid; justify-items: start; gap: 18px; }
+  .track-ninth-line { align-items: start; flex-direction: column; }
+  .track-athletes ul { display: block; }
+  .track-athletes li a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding-block: 14px;
+    border-top-width: 1px;
+  }
+  .track-athletes b { grid-column: 1; grid-row: 1; }
+  .track-athletes a > span:first-child { grid-row: 1; grid-column: 2; text-align: right; }
+  .track-athletes strong { grid-column: 2; grid-row: 2; font-size: 1.85rem; margin: 0; text-align: right; }
+  .track-athletes small { font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-athletes a { transition: none; }
 }

@@ -1,4 +1,4 @@
-"""HLGDW 3.1 return navigation and brand intro. Python 3.10+, Playwright, Chrome.
+"""HLGDW 5.0 return navigation and brand intro. Python 3.10+, Playwright, Chrome.
 
     python -B scripts/smoke/history.py
     python -B scripts/smoke/history.py --widths 390,1440 --output ../history.json
@@ -175,10 +175,54 @@ def filtered_shop(page):
     check_home(page)
 
 
+def city_history(page):
+    open_page(page, "/#/region")
+    link = page.locator('#city-card-eugene')
+    rendered(page, "#city-card-eugene")
+    y = position(page, link)
+    link.click()
+    rendered(page, ".city-detail")
+    page.locator('.city-toolbar [data-return-list]').click()
+    rendered(page, "#city-card-eugene")
+    check_position(page, link, y)
+
+
+def feature_history(page):
+    open_page(page, "/#/features")
+    selector = '.fo-tile[href="#/features/two-tracks"]'
+    rendered(page, selector)
+    link = page.locator(selector)
+    y = position(page, link)
+    link.click()
+    rendered(page, ".fo-story")
+    page.go_back()
+    rendered(page, selector)
+    check_position(page, link, y)
+
+
+def expanded_shop(page):
+    open_page(page, "/#/store")
+    rendered(page, ".store-pager [data-all]")
+    page.locator(".store-pager [data-all]").click()
+    items = page.locator("#storeShelf a.store-more")
+    quantity = items.count()
+    require(quantity > 24, "catalogue did not expand")
+    link = items.last
+    href = link.get_attribute("href")
+    y = position(page, link)
+    link.click()
+    rendered(page, ".selected-product")
+    page.locator("[data-return-list]").click()
+    rendered(page, "#storeSearch")
+    require(items.count() == quantity and link.get_attribute("href") == href, "lost expanded items")
+    check_position(page, link, y)
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
-    tests = (first_visit, reduced_motion, share_entry, home_history, rapid_history, filtered_shop)
+    tests = (first_visit, reduced_motion, share_entry, home_history, rapid_history, filtered_shop,
+             city_history, feature_history, expanded_shop)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--widths", default="390,768,1024,1440")
     parser.add_argument("--channel", default="chrome")

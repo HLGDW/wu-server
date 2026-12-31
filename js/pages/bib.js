@@ -268,7 +268,8 @@ export default async function bib(view, { params, signal }) {
   let mode = initialMode;
   let imported = initialImported;
   let format = values.format;
-  let images = {};
+  const images = {};
+  let original, preparing = false;
   let loaded = false;
   let linkWarning = invalid ? '分享链接中有无效内容，相关字段已恢复示例。' : '';
 
@@ -307,8 +308,27 @@ export default async function bib(view, { params, signal }) {
       if (error.name !== 'AbortError' && !signal.aborted) toast('无法直接分享，请先下载图片');
     }
   }, { signal });
+  // 编辑、放大和下载共用一次原片请求。弱网下仍可用已解码的预览图。
+  function requestOriginal() {
+    return original ??= loadImage('/hero-start.jpg', signal).then(photo => {
+      if (!signal.aborted && photo) {
+        images.photo = photo;
+        if (loaded && !preparing) refresh();
+      }
+    });
+  }
+  async function fullSize(action) {
+    if (preparing) return;
+    preparing = true;
+    refresh();
+    await requestOriginal();
+    if (signal.aborted) return;
+    preparing = false;
+    refresh();
+    action();
+  }
   for (const button of view.querySelectorAll('[data-bib-zoom]')) {
-    button.addEventListener('click', () => enlarge(preview, button, signal), { signal });
+    button.addEventListener('click', () => fullSize(() => enlarge(preview, button, signal)), { signal });
   }
 
   function apply(data) {
@@ -352,7 +372,7 @@ export default async function bib(view, { params, signal }) {
     const failed = loaded && !images.photo ? '照片载入失败，已切换为纯色背景。' : '';
     const sampleHint = stillSample(data) && mode !== 'pb' && !issueText
       ? '替换示例昵称和号码，预览会同步更新。' : '';
-    notice.textContent = [pbHint || issueText || linkWarning || sampleHint, failed].filter(Boolean).join(' ');
+    notice.textContent = preparing ? '正在准备高清图片…' : [pbHint || issueText || linkWarning || sampleHint, failed].filter(Boolean).join(' ');
     notice.dataset.mode = mode;
     badge.hidden = !stillSample(data);
     for (const button of view.querySelectorAll('[data-format]')) {
@@ -363,22 +383,22 @@ export default async function bib(view, { params, signal }) {
     const ready = loaded && !Object.values(issues).some(Boolean);
     for (const [selector, selected] of downloads) {
       const button = get(selector);
-      button.disabled = !ready;
+      button.disabled = !ready || preparing;
       button.classList.toggle('primary', format === selected);
       button.classList.toggle('ghost', format !== selected);
     }
     get('#bibShare').disabled = !ready;
-    for (const button of view.querySelectorAll('[data-bib-zoom]')) button.disabled = !loaded;
-    prepareShare(data, ready);
+    for (const button of view.querySelectorAll('[data-bib-zoom]')) button.disabled = !loaded || preparing;
+    prepareShare(data, ready && !preparing);
   }
 
   const downloads = [['#bibExport', 'track'], ['#bibWallpaper', 'night']];
   apply(values);
   refresh();
-  form.addEventListener('input', () => { linkWarning = ''; refresh(); }, { signal });
+  form.addEventListener('input', () => { linkWarning = ''; refresh(); requestOriginal(); }, { signal });
   form.addEventListener('submit', event => event.preventDefault(), { signal });
   for (const button of view.querySelectorAll('[data-format]')) {
-    button.addEventListener('click', () => { format = button.dataset.format; refresh(); }, { signal });
+    button.addEventListener('click', () => { format = button.dataset.format; refresh(); requestOriginal(); }, { signal });
   }
   get('#bibReset').addEventListener('click', () => {
     apply(sample);
@@ -391,10 +411,11 @@ export default async function bib(view, { params, signal }) {
     if (!form.reportValidity()) return;
     copyText('https://hlgdw.pages.dev/#/bib?' + new URLSearchParams(current()), event.currentTarget);
   }, { signal });
-  const [photo, logo] = await Promise.all(['/hero-start.jpg', '/assets/hlgdw-logo.png']
+  const [photo, logo] = await Promise.all(['/assets/hero-start-960.webp', '/assets/hlgdw-logo.svg']
     .map(file => loadImage(file, signal)));
   if (signal.aborted) return;
-  images = { photo, logo };
+  images.photo ??= photo;
+  images.logo = logo;
   loaded = true;
   refresh();
   for (const [selector, selected] of downloads) {
@@ -410,8 +431,16 @@ export default async function bib(view, { params, signal }) {
       }
       if (!confirmSample(data)) return;
       format = selected;
-      refresh();
-      saveImage(preview, current(), signal);
+      data.format = selected;
+      fullSize(() => {
+        // 仅在等待原图时又编辑过字段的情况下，单独还原点击瞬间的内容。
+        const latest = current();
+        if (Object.keys(data).every(key => data[key] === latest[key])) return saveImage(preview, data, signal);
+        const output = document.createElement('canvas');
+        output.width = preview.width;
+        typeset(output, data, images);
+        saveImage(output, data, signal);
+      });
     }, { signal });
   }
 }

@@ -23,6 +23,7 @@ async function request(url, options, timeout) {
 // No automatic replay of writes. A timeout may occur after the server has committed a change.
 export async function siteAPI(path, payload) {
   if (!['poll', 'discussions', 'contact', 'message', 'ping', 'status'].includes(path)) throw new Error('未知接口');
+  if (globalThis.navigator?.onLine === false) throw new Error('当前离线，请联网后重试。');
   const options = payload === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
   };

@@ -4,11 +4,11 @@
 
 :root {
   /* 五色分道（与首页丝带、个人矩阵同源取色） */
-  --hlgdw-red: #f32948;
-  --hlgdw-orange: #ff7a1a;
-  --hlgdw-gold: #ffb300;
-  --hlgdw-teal: #00b8a9;
-  --hlgdw-blue: #1e90ff;
+  --hlgdw-red: #e63946;
+  --hlgdw-orange: #f4842c;
+  --hlgdw-gold: #f2c230;
+  --hlgdw-teal: #1fb6a6;
+  --hlgdw-blue: #2e7cd6;
   --hlgdw-ribbon: linear-gradient(90deg, var(--hlgdw-red) 0 20%, var(--hlgdw-orange) 20% 40%, var(--hlgdw-gold) 40% 60%, var(--hlgdw-teal) 60% 80%, var(--hlgdw-blue) 80% 100%);
 
   /* 刻度 / 注释 / 来源 */

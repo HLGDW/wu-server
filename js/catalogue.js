@@ -361,16 +361,213 @@ const collection = [
 
 const originals = new Set(['handbook', 'wallpaper', 'tee', 'badge']);
 
-export async function getCatalogue() {
-  return collection.map(item => {
+// 一个可离线使用的工具包算一件作品。商品预览取自工具本身的输入项目。
+const toolKits = [
+  {
+    id: 'split-board', name: '分段计时分析台', bytes: 10552,
+    series: '赛事与训练', scenario: '从每次按表的读数还原每一段',
+    spec: '累计时间转分段 · 最多 100 段', desc: '输入距离和累计用时，逐段对比平均速度，找出最快的区间。',
+    story: '从 0 米、0 秒算起。每段距离除以该段用时得到平均速度，段长不同也可比较。读数必须依次增大，结果不代表瞬时峰值。',
+    aliases: ['分段', '短跑', '区间速度', 'split', '离线工具', 'ZIP'],
+    related: ['lap-watch', 'pace-band', 'training-pro'],
+    previewRows: ['计时点 · 米 | 累计秒', '计时来源'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '每行输入一个计时点的距离与累计秒数，用竖线隔开。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'relay-plan', name: '接力棒次试算', bytes: 10700,
+    series: '赛事与训练', scenario: '比较四名队员在不同棒次的组合',
+    spec: '四棒分配 · 穷举 24 种顺序', desc: '输入四位队员各自的四棒实测用时，列出 24 种排列和相邻方案差距。',
+    story: '各棒用时需使用一致的分段口径并覆盖全程。仅相加输入读数，未模拟交接失误、风速与对手影响。第一棒使用站立或蹲踞起跑时请统一条件。',
+    aliases: ['接力', '4×100', '棒次', '排列', '离线工具', 'ZIP'],
+    related: ['split-board', 'meet-order', 'training-pro'],
+    previewRows: ['各棒用时', '24 种顺序', '合计秒数', '与最短方案差距'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '每行写一位队员代号与其四个棒次用时，按总用时从短到长查看方案。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'meet-order', name: '赛会检录时间单', bytes: 10530,
+    series: '赛事与训练', scenario: '从发令时间倒推集合与准备时刻',
+    spec: '多组赛程 · 跨日倒推', desc: '把同一天的发令表转成队伍准备、集合和检录提醒，按发令顺序排列。',
+    story: '检录提前量、准备与集合间隔由组织者填写。准备时间从集合时刻向前扣，集合从检录时刻向前扣。所有项目以同一天的当地发令时间为基准，正式安排以组委会通知为准。',
+    aliases: ['赛程', '校运会', '检录', '倒排', '离线工具', 'ZIP'],
+    related: ['relay-plan', 'calendar', 'time-block'],
+    previewRows: ['项目 | 发令时间', '检录提前 · 分钟', '集合至检录 · 分钟', '准备时长 · 分钟'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '录入当天发令表与三段提前量，核对跨日项目。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'pace-band', name: '目标配速腕带', bytes: 10481,
+    series: '赛事与训练', scenario: '把完赛目标换成沿途读表时间',
+    spec: '等速拆分 · 保留末段余程', desc: '指定总距离、完赛时间和打点间距，打印可折叠的累计读表条。',
+    story: '按匀速比例分配总用时。末段不足一个完整间距时单独列出，终点时间直接按总目标计算。打印后可裁下表格，折叠固定到腕带。',
+    aliases: ['配速', '长跑', '马拉松', '目标', '离线工具', 'ZIP'],
+    related: ['lap-watch', 'split-board', 'training'],
+    previewRows: ['总距离 · 米', '完赛目标 · 整分钟', '另加秒数', '打点间距 · 米'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '用米填写总距离和间距，以分、秒填写目标时间。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'lap-watch', name: '训练多圈秒表', bytes: 11072,
+    series: '赛事与训练', scenario: '同一块表记录分圈与累计用时',
+    spec: '本机计时 · 最多 100 圈', desc: '开始、记圈、暂停或继续，自动汇总最快圈、平均圈速和累计时间。',
+    story: '每按一次记圈就记录当前累计秒数。暂停不计入累计时间。已保存的草稿只保留完成圈的读数，载入后从最后一个读数续计。设备休眠、浏览器计时与手动按键均可能引入误差，仅供训练参考。',
+    aliases: ['计时', '秒表', '记圈', '圈速', '离线工具', 'ZIP'],
+    related: ['split-board', 'pace-band', 'training-pro'],
+    previewRows: ['开始与暂停', '训练记圈', '最快圈', '平均圈时'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '开始计时后每过一圈点一次「记圈」。暂停后可直接修正读数。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'adc-steps', name: 'ADC 量化实验台', bytes: 10572,
+    series: 'AI 与工程', scenario: '观察电压、码字和量化区间的对应关系',
+    spec: '1–24 位 · 理想单极性量化', desc: '批量换算输入电压与数字码字，定位每个电压所在区间并识别削顶。',
+    story: '按理想均匀量化演示，步长为参考电压除以 2 的位数次幂。取整使用区间下界，低于 0 V 或达到参考电压时钳位到端点码字。具体器件的偏置、端点定义与线性误差请查数据手册。',
+    aliases: ['ADC', '电压', '量化', 'LSB', '采样', '离线工具', 'ZIP'],
+    related: ['fixed-point', 'fft-bins', 'lab-notes'],
+    previewRows: ['位数', '参考电压 · V', '输入电压 · V'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '设置位数与参考电压，每行填写一个待换算的电压。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'uart-clock', name: '串口时钟分频台', bytes: 10608,
+    series: 'AI 与工程', scenario: '检查目标波特率与整数分频误差',
+    spec: '整数分频 · 三档采样倍率', desc: '给定外设时钟与目标波特率，比较三档采样倍率下最接近目标的整数分频值。',
+    story: '采用波特率 = 外设时钟 ÷ 采样倍率 ÷ 分频数的理想模型，比较理论值向上和向下取整后的实际误差。分频数不一定等于寄存器值，未考虑小数分频、芯片限制与两端时钟漂移。',
+    aliases: ['UART', '串口', '波特率', '分频', '嵌入式', '离线工具', 'ZIP'],
+    related: ['adc-steps', 'fixed-point', 'lab-notes'],
+    previewRows: ['外设时钟 · Hz', '目标波特率 · Bd', '最大分频数'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '填写外设时钟、目标波特率与可用最大分频数，按绝对误差排序。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'fixed-point', name: '定点数编码实验台', bytes: 10694,
+    series: 'AI 与工程', scenario: '把实数转换为有符号二进制补码',
+    spec: '2–32 位 · 饱和与舍入', desc: '调整总位宽与小数位数，查看补码、还原值和量化误差。溢出输入会标注饱和。',
+    story: '有符号补码含 1 个符号位。实数乘以 2 的小数位次幂后取整，超范围时夹紧。最近舍入的中点向远离零方向处理。误差为还原值减输入值，显示保留最多 10 位有效数字。',
+    aliases: ['定点数', 'FPGA', 'DSP', '补码', 'Q格式', '离线工具', 'ZIP'],
+    related: ['adc-steps', 'uart-clock', 'fft-bins'],
+    previewRows: ['总位宽 · bit', '小数位数', '取整方式', '实数'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '配置字长和小数位，选择舍入模式，逐行输入十进制实数。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'fft-bins', name: 'FFT 频点定位台', bytes: 10554,
+    series: 'AI 与工程', scenario: '定位实信号频谱中最靠近目标的频点',
+    spec: '频率栅格 · 混叠折返', desc: '给定采样率与 FFT 长度，逐个计算输入频率折返到单边谱后的最近频点。',
+    story: '以实信号的单边谱为例，保留第 0 到 floor(N/2) 个频点。先对采样率取余，再将高于半采样率的部分镜像折返。栅格间距为采样率除以 FFT 长度，实际分辨能力还受观测时长与窗函数影响。',
+    aliases: ['FFT', '混叠', 'DSP', '频谱', '采样率', '离线工具', 'ZIP'],
+    related: ['adc-steps', 'fixed-point', 'lab-notes'],
+    previewRows: ['采样率 · Hz', 'FFT 长度 · 点', '输入频率 · Hz'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '设置采样率与 FFT 点数，输入多行目标频率，对照折返后的误差。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'ai-budget', name: '模型调用预算尺', bytes: 10692,
+    series: 'AI 与工程', scenario: '按真实用量比较多套模型报价',
+    spec: '自填单价 · 缓存分项', desc: '拆分普通输入、命中缓存的输入和输出 token，用同一工作量对比各模型预算。',
+    story: '每百万 token 单价须来自你核实的同一币种报价。普通输入与缓存命中输入互不重叠，不另计推理包、税、保底消费或分段定价。演示数字为虚构教学参数，不对应厂商报价。',
+    aliases: ['AI', '价格', '成本', 'token', '模型', 'API', '离线工具', 'ZIP'],
+    related: ['ai-votes', 'workflows', 'brief-pack'],
+    previewRows: ['普通输入', '缓存命中', '输出用量', '预算排序'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '填每次的 token 量、调用次数，再按模型逐行填写三种单价。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'ai-votes', name: '匿名偏好计分台', bytes: 10581,
+    series: 'AI 与工程', scenario: '汇总两份匿名回答的盲评记录',
+    spec: '交换位置校正 · 平局分摊', desc: '录入每次盲评左右两侧的回答代号和选择结果，自动校正随机交换的位置。',
+    story: '用 A 和 B 代表固定的两份回答。左侧为 A 时右侧为 B，反之亦然。胜一场得 1 分，平局双方各得 0.5 分。偏好份额只描述本轮有效选择，不推断模型通用能力。',
+    aliases: ['AI', '盲评', '投票', '统计', '对比', '离线工具', 'ZIP'],
+    related: ['ai-budget', 'workflows', 'scores'],
+    previewRows: ['左右交换', '胜方映射', '平局计分', '偏好份额'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '每行记下左侧回答代号和评审选择，右侧由程序推断。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'shot-list', name: '分镜帧数排期台', bytes: 10540,
+    series: '工作室效率', scenario: '将每个镜头的帧数换成剪辑时间码',
+    spec: '整帧时间码 · 24 至 60 fps', desc: '按实际帧数建立镜头清单，逐条生成入点和出点，可按总时长核对片长。',
+    story: '时间码依次为小时、分钟、秒、帧。出点采用区间右开约定，当前镜头出点就是下一镜头入点。只适用于整数帧率，转场重叠应先从镜头长度扣除。',
+    aliases: ['分镜', '视频', '帧率', '时间码', '剪辑', '离线工具', 'ZIP'],
+    related: ['brief-pack', 'time-block', 'posters'],
+    previewRows: ['帧率', '入点', '出点', '成片总时长'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '选择工程帧率，按时间线顺序录入镜头名及帧数。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'brief-pack', name: '创意需求交接单', bytes: 10751,
+    series: '工作室效率', scenario: '把目标、受众和每件交付物整理成可验收清单',
+    spec: '创作简报 · 逐件验收', desc: '明确每件交付物的规格、负责人和验收标准，汇总分工并导出可打印的协作简报。',
+    story: '同名交付物会触发提醒，以免版本覆盖。相同负责人可以负责多件作品。打印结果保留项目说明与验收表；CSV 逐件包含项目名、受众、目标、截止与交付信息。',
+    aliases: ['创意', '需求', '验收', '提案', '分工', '离线工具', 'ZIP'],
+    related: ['shot-list', 'publish-check', 'slides'],
+    previewRows: ['受众与目标', '交付时间', '负责人', '验收条件'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '写出项目目标、受众和交付时间，按示例列明每件作品的交付要求。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'time-block', name: '专注时段分配器', bytes: 10746,
+    series: '工作室效率', scenario: '把可用时间按权重切给任务，预留休息',
+    spec: '整数分钟分配 · 跨午夜排程', desc: '指定起始时刻、总时长与休息时间，将剩余分钟按任务权重准确分配到时间表。',
+    story: '每项任务先分配 1 分钟，余量按权重比例取整，未分完的分钟按小数余量从大到小依次补齐，同余量按输入顺序优先。仅在两项任务之间留出休息。',
+    aliases: ['时间管理', '专注', '日程', '计划', '权重', '离线工具', 'ZIP'],
+    related: ['brief-pack', 'publish-check', 'meet-order'],
+    previewRows: ['起始时刻', '总时长 · 分钟', '任务间休息 · 分钟', '任务 | 权重'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '设置总时长和每次休息分钟数，每行输入任务和正整数权重。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+  {
+    id: 'publish-check', name: '作品发布核对表', bytes: 10683,
+    series: '工作室效率', scenario: '发布前逐项核对来源、移动排版与交付文件',
+    spec: '十项检查 · 本机留档', desc: '以作品名和版本标记本轮检查，逐项保存进度，打印待处理项与已完成项。',
+    story: '勾选仅记录人工确认，工具不会联网验证内容或版权。可用草稿保存阶段进度，完成时导出带作品名和版本的 CSV 作为交付记录。',
+    aliases: ['发布', '交付', '检查', '清单', '校对', '离线工具', 'ZIP'],
+    related: ['brief-pack', 'shot-list', 'time-block'],
+    previewRows: ['内容依据', '授权检查', '窄屏排版', '交付验证'],
+    steps: ['下载 ZIP，解压后用现代浏览器打开 index.html。', '填作品名与版本，实际核对每项后再勾选。', '导出 CSV 或打印结果。要继续编辑，请在关闭前保存 JSON 草稿。'],
+  },
+];
+
+function cityEdition(city) {
+  const { slug, name, en, photo, works, tagline } = city;
+  return {
+    id: 'city-' + slug, name: name + ' · 城市限定创作套组', short: name + ' · ' + en,
+    city: slug, cityName: en, art: 'city', photo, works,
+    image: '/' + (photo.thumb || photo.src), route: works[0].href,
+    series: '城市限定', scenario: tagline,
+    spec: works.map(work => work.name).join(' · '),
+    desc: '把' + name + '的实景摄影与自己的文字、号码和日期排进同一幅作品。',
+    story: city.story.split('\n')[0],
+    read: ['#/region/' + slug, '读' + name + '的城市故事'], related: ['bib-pocket', 'wallpaper-3', 'posters'],
+    aliases: [name, en, '城市限定', '创作台', '纪念卡', '手机壁纸', '号码布', '城市海报'],
+    suitable: '想为一场比赛或一段旅程留作纪念的创作者。',
+    notSuitable: '需要城市摄影原片或正式参赛凭证的人。',
+    steps: ['选一种版式，进入创作台。', '填写自己的内容，核对署名和排版。', '预览后导出成品，分享时保留摄影署名与许可信息。'],
+    included: works.map(work => ({ name: work.name, meta: work.size })),
+    faq: [
+      { q: '可以下载摄影原片吗？', a: '这里提供的是创作模板。摄影原片与转载条件请查阅作者页面和原许可。' },
+      { q: '号码布可以参赛吗？', a: '仅作个人纪念。参赛须使用组委会发放的号码布。' },
+    ],
+    releaseNote: '四种版式共用一组城市素材，在线编辑，按需导出。',
+    licenseNote: '作品中的摄影按原许可使用，请保留作者、来源及许可。请勿将照片单独再分发或暗示作者为品牌代言。商标使用请联系工作室。',
+    sources: [{ name: photo.author + ' · 摄影原页', url: photo.url }, { name: photo.license, url: photo.licenseUrl }],
+  };
+}
+
+function offlineKit(tool) {
+  return {
+    ...tool, art: 'tool', image: '/assets/store/' + tool.id + '.webp', file: tool.id + '.zip',
+    releaseNote: '含独立离线工具和中文说明，支持 CSV 结果、打印和 JSON 草稿。',
+    licenseNote: '供个人学习、训练或工作使用。再分发工具或使用品牌标志请先联系 HLGDW。',
+    updatedAt: '2026-12-31',
+    suitable: tool.scenario + '，并希望在本机完成计算和整理的人。',
+    notSuitable: '需要多人协同编辑或跨设备自动同步的人。',
+    included: [{ name: 'index.html', meta: '离线工具' }, { name: 'README.txt', meta: '中文说明' }],
+    faq: [
+      { q: '解压后如何使用？', a: '先把压缩包解压到文件夹，阅读 README.txt，再用浏览器打开 index.html。' },
+      { q: '离线工具与网站同步吗？', a: '两边数据独立。关闭工具前请保存需要保留的结果。' },
+    ],
+  };
+}
+
+export async function getCatalogue({ includeCities = true } = {}) {
+  const editions = includeCities ? (await import('./city/index.js')).cities.map(cityEdition) : [];
+  return [...collection, ...toolKits.map(offlineKit), ...editions].map(item => {
     const mode = item.file ? 'download' : item.route ? 'online' : 'interest';
     const merch = mode === 'interest';
     const format = item.file?.split('.').pop().toUpperCase() || (merch ? '概念设计' : '在线');
-    const wallpaper = format === 'ZIP';
+    const wallpaper = format === 'ZIP' && item.series === '桌面与壁纸';
     return {
       ...item, mode, format,
       short: item.short || item.name,
-      image: '/assets/product-' + item.id + '.webp',
+      image: item.image || '/assets/product-' + item.id + '.webp',
       href: '#/store/' + item.id,
       download: item.file ? '/downloads/' + item.file : '',
       isNew: !originals.has(item.id),

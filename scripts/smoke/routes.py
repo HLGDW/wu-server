@@ -80,7 +80,7 @@ def all_routes():
     for slug in dict.fromkeys([*original, *PRODUCTS]):
         routes["#/store/" + slug] = {"product": slug, "legacyName": original.get(slug),
                                      "download": DOWNLOADS.get(slug)}
-    routes["#/store"]["catalogue"] = list(PRODUCTS)
+    routes["#/store?page=all"] = {"catalogue": list(PRODUCTS)}
     return routes
 
 

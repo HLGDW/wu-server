@@ -110,7 +110,7 @@ const view = `<section class="race-lab" aria-labelledby="race-title">
         <h1 id="race-title">百米实验室</h1>
         <button class="save-item" type="button" data-save="#/track-lab" data-kind="工具" data-title="百米实验室">收藏</button>
       </div>
-      <p>输入百米用时，和苏炳添、博尔特同场起跑。</p>
+      <p>输入百米用时，和苏炳添、博尔特同场起跑。</p><a class="btn ghost" href="#/race-lab">去第九道，加入反应时与分段 ↗</a>
     </div>
     <form class="race-form" novalidate>
       <label for="raceTime">我的百米用时</label>

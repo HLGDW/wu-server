@@ -102,13 +102,14 @@ export function followReturn(link) {
   const parent = link.hash;
   const current = visits[index].url;
   const event = parent === '#/track-desk' && current.startsWith('#/track/event/');
-  const detail = url => url.startsWith(parent + '/') || url.startsWith(parent + '?');
+  const filteredList = ['#/store', '#/features', '#/region', '#/studio', '#/ai/real-test'].includes(parent);
+  const detail = url => url.startsWith(parent + '/') || (!filteredList && url.startsWith(parent + '?'));
   if (!event && !detail(current)) return false;
   let before = index - 1;
   if (link.hasAttribute('data-return-list')) {
     while (before > 0 && detail(visits[before].url)) before--;
   }
-  if (visits[before].url !== parent) return false;
+  if (visits[before].url !== parent && !(filteredList && visits[before].url.startsWith(parent + '?'))) return false;
   history.go(before - index);
   return true;
 }

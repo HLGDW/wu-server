@@ -4,7 +4,7 @@ import { esc } from '../utils.js';
 import {
   TRACK_DESK_UPDATED, TRACK_RULES, TRACK_EVENTS, TRACK_NEWS, TRACK_OFFICIAL_LINKS
 } from '../track-desk.js';
-import { CALENDAR_2027, calendarText } from './track.js';
+
 
 const text = value => typeof value === 'string' ? value.trim() : value == null ? '' : String(value).trim();
 const list = value => Array.isArray(value) ? value : [];
@@ -168,18 +168,6 @@ function focusHeading(view) {
     heading.tabIndex = -1;
     try { heading.focus({ preventScroll: true }); } catch { /* 忽略不支持 preventScroll 的环境 */ }
   }
-}
-
-function downloadMeetICS(meet) {
-  const content = calendarText([meet]);
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
-  link.href = url;
-  link.download = meet.name.replaceAll('/', '-') + '.ics';
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---------- 纯函数：风速与记录完整性（可单独在 Node 中测试） ----------
@@ -423,7 +411,7 @@ function eventCard(ev, today) {
     '</dl>' +
     '<span class="td-more" aria-hidden="true">→</span>';
   return okSlug(ev.slug)
-    ? '<a class="td-event-card" href="#/track/event/' + esc(ev.slug) + '">' + body + '</a>'
+    ? '<a class="td-event-card" href="#/meets/' + esc(ev.slug) + '">' + body + '</a>'
     : '<div class="td-event-card">' + body + '</div>';
 }
 
@@ -483,10 +471,12 @@ function deskMarkup(section) {
   const navigation = deskSections.map(([key, label]) =>
     '<a href="' + deskURL(key) + '"' + (key === section ? ' aria-current="page"' : '') + '>' + label + '</a>'
   ).join('');
-  const today = todayString();
+  const now = new Date();
   const counts = rules.length + ' 条规则 · ' + events.length + ' 场赛事专题 · ' + news.length + ' 篇战报与导读 · ' + authorities.length + ' 个权威入口';
   const ruleCards = rules.length ? rules.map(ruleCard).join('') : emptyNote('规则资料正在整理。');
-  const eventCards = events.length ? events.map(ev => eventCard(ev, today)).join('') : emptyNote('赛事专题正在整理。');
+  const eventCards = events.length ? events.map(ev => eventCard(ev, new Intl.DateTimeFormat('sv-SE', {
+    timeZone: ev.zone, year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(now))).join('') : emptyNote('赛事专题正在整理。');
   const newsCards = newsSorted.length ? newsSorted.map(newsCard).join('') : '<li>' + emptyNote('战报与导读正在整理。') + '</li>';
 
   const windEventOptions = WIND_EVENTS.map(ev => '<option value="' + esc(ev.id) + '">' + esc(ev.label) + '</option>').join('');
@@ -955,80 +945,6 @@ function renderNews(view, id) {
   focusHeading(view);
 }
 
-function renderEvent(view, slug, signal) {
-  const ev = events.find(item => item.slug === slug);
-  if (!ev) { renderNotFound(view, '没有找到这场赛事的专题资料，可能链接已变更。'); return; }
-  const today = todayString();
-  const st = eventStatus(ev, today);
-  const meet = CALENDAR_2027.find(item => item.name === ev.calendarName);
-  const highlights = ev.highlights.length
-    ? '<section class="td-block" aria-labelledby="td-event-highlights"><h2 id="td-event-highlights">赛事看点</h2>' +
-      '<ul class="td-points">' + ev.highlights.map(point => '<li>' + esc(point) + '</li>').join('') + '</ul></section>'
-    : '';
-  const schedule = ev.schedule.length
-    ? '<section class="td-block" aria-labelledby="td-event-schedule"><h2 id="td-event-schedule">赛程节点</h2>' +
-      '<ol class="td-schedule" role="list">' + ev.schedule.map(row =>
-        '<li>' + (row.date
-          ? '<time datetime="' + esc(normDate(row.date)) + '">' + esc(dateText(row.date)) + '</time>'
-          : '<span class="td-schedule-date">赛期</span>') +
-        '<span>' + esc(row.label || '赛程节点待更新') + '</span></li>').join('') + '</ol></section>'
-    : '';
-  const linkItems = OFFICIAL_KEYS.map(([key, label]) => {
-    const url = ev.officialLinks[key];
-    return url ? '<li>' + extLink(url, label, 'td-link-card td-official-link') + '</li>' : '';
-  }).join('');
-  const links = linkItems
-    ? '<section class="td-block" aria-labelledby="td-event-official"><h2 id="td-event-official">官方入口</h2>' +
-      '<ul class="td-link-row" role="list">' + linkItems + '</ul>' +
-      '<p class="td-result-note">官方入口由赛事或主管机构维护；票务、直播与赛程状态以官方页面为准，可能调整。</p></section>'
-    : '';
-  const sources = ev.sources.length
-    ? ev.sources.map(src => '<li>' + extLink(src.url, src.label, 'td-link-card') + '</li>').join('')
-    : '<li>' + emptyNote('暂无来源记录，内容为本站整理。') + '</li>';
-  const ics = meet
-    ? '<div class="td-detail-actions">' +
-        '<button type="button" class="btn primary td-ics-btn"><span aria-hidden="true">↓</span> 下载 .ics</button>' +
-        '<span class="td-ics-note">全天事件 · 与赛历页共用同一 UID，已导入的不会重复</span>' +
-      '</div>'
-    : '';
-  view.innerHTML = '<article class="td-detail" data-event="' + esc(ev.slug) + '">' +
-    crumbs('赛事专题', 'events') +
-    '<header class="td-detail-head">' +
-      '<div class="td-card-top">' +
-        '<span class="td-chip">' + esc(ev.level || '赛事') + '</span>' +
-        (ev.cycle ? '<span class="td-chip">' + esc(ev.cycle) + '</span>' : '') +
-        '<span class="td-status is-' + st.key + '">' + esc(st.label) + '</span>' +
-      '</div>' +
-      '<h1 tabindex="-1">' + esc(ev.name) + '</h1>' +
-      (ev.englishName ? '<p class="td-title-en" lang="en">' + esc(ev.englishName) + '</p>' : '') +
-      '<p class="td-detail-meta">' + rangeTag(ev.startDate, ev.endDate) + ' · ' + esc(ev.location || '地点待确认') + '</p>' +
-      (ev.summary ? '<p class="td-lede">' + esc(ev.summary) + '</p>' : '') +
-      ics +
-    '</header>' +
-    '<dl class="td-fact-grid">' +
-      '<div><dt>比赛日期</dt><dd>' + rangeTag(ev.startDate, ev.endDate) + '</dd></div>' +
-      '<div><dt>地点</dt><dd>' + esc(ev.location || '地点待确认') + '</dd></div>' +
-      '<div><dt>状态</dt><dd>' + esc(st.label) + '（按比赛地日历日计算）</dd></div>' +
-      '<div><dt>级别</dt><dd>' + esc(ev.level || '未收录') + '</dd></div>' +
-      '<div><dt>周期</dt><dd>' + esc(ev.cycle || '未收录') + '</dd></div>' +
-      '<div><dt>比赛地时区</dt><dd>' + esc(ev.zone || '未收录') + '</dd></div>' +
-    '</dl>' +
-    highlights + schedule + links +
-    '<section class="td-block" aria-labelledby="td-event-sources">' +
-      '<h2 id="td-event-sources">来源与核实</h2>' +
-      '<ul class="td-source-list" role="list">' + sources + '</ul>' +
-      '<p class="td-result-note">以上资料核实于 ' + timeTag(ev.verifiedAt || updated) + '；日期为主办城市比赛日，具体发枪时间以官方赛程为准。</p>' +
-    '</section>' +
-    '<div class="td-detail-foot">' +
-      '<a class="btn ghost" data-route-back href="' + deskURL('events') + '">← 返回</a>' +
-      '<a class="btn ghost" href="#/track?view=calendar">查看 2027 赛历</a>' +
-    '</div>' +
-  '</article>';
-  const icsButton = view.querySelector('.td-ics-btn');
-  if (icsButton && meet) icsButton.addEventListener('click', () => downloadMeetICS(meet), { signal });
-  focusHeading(view);
-}
-
 function decodePart(value) {
   try { return decodeURIComponent(value); } catch { return value; }
 }
@@ -1040,8 +956,9 @@ export default function render(view, ctx = {}) {
   const type = text(ctx.type);
   const signal = ctx.signal;
   if (type === 'track-event' || routeKey.startsWith('track/event/')) {
-    renderEvent(view, decodePart(routeKey.replace(/^track\/event\//, '')), signal);
-    return;
+    return import('./sports.js').then(module => {
+      if (!signal?.aborted) return module.default(view, { ...ctx, key: routeKey });
+    });
   }
   const sub = routeKey.startsWith('track-desk/') ? routeKey.slice('track-desk/'.length) : '';
   if (!sub) { renderDesk(view, signal, ctx.params); return; }

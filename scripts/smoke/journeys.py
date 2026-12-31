@@ -1,4 +1,4 @@
-"""Playwright interaction checks for HLGDW 4.0. Always uses a disposable loopback origin.
+"""Playwright interaction checks for HLGDW 5.0. Always uses a disposable loopback origin.
 
     python -B scripts/smoke/journeys.py --output ../journeys.json
     python -B scripts/smoke/journeys.py --widths 390,768,1024,1440 --only shop,space
@@ -21,10 +21,10 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
 
 if __package__:
-    from .downloads import DOWNLOADS, MERCH, PRODUCTS, require
+    from .downloads import CITIES, DOWNLOADS, MERCH, PRODUCTS, TOOLS, require
     from .routes import HEIGHTS, ROOT, local_site
 else:
-    from downloads import DOWNLOADS, MERCH, PRODUCTS, require
+    from downloads import CITIES, DOWNLOADS, MERCH, PRODUCTS, TOOLS, require
     from routes import HEIGHTS, ROOT, local_site
 
 
@@ -54,18 +54,37 @@ def png(data):
     return struct.unpack(">II", data[16:24])
 
 
+def check_links(links, expected, description):
+    actual = links.evaluate_all("els => els.map(a => a.getAttribute('href'))")
+    expected = sorted(expected)
+    require(sorted(actual) == expected, f"{description}: got {actual}, expected {expected}")
+
+
 def shop(page):
     visit(page, "store", "#storeSearch")
     cards = page.locator("#page .store-entry:visible")
-    require(cards.count() == len(PRODUCTS), "missing catalogue items")
-    for path in ("training", "pace", "ai-assistant"):
+
+    def shelf(group, products):
+        total = len(products)
+        require(cards.count() == min(total, 12), f"{group}: wrong first page")
+        if total > 12:
+            page.locator(".store-pager [data-more]").click()
+            require(cards.count() == min(total, 24), f"{group}: wrong second page")
+        if total > 24:
+            action = "all" if total > 36 else "more"
+            page.locator(f".store-pager [data-{action}]").click()
+        require(not page.locator(".store-pager").is_visible(), f"{group}: pager still visible")
+        check_links(cards.locator("a.store-more"), ("#/store/" + key for key in products), group)
+
+    shelf("all", PRODUCTS)
+    for path in ("training", "pace", "ai-assistant", "studio"):
         page.locator(f'.store-online a[href="#/{path}"]').wait_for()
-    page.locator('[data-group="merch"]').click()
-    require(cards.count() == len(MERCH), "expected nine merchandise designs")
-    page.locator('[data-group="digital"]').click()
-    require(cards.count() == len(DOWNLOADS) + 1, "expected fourteen digital items")
-    page.locator('[data-group="free"]').click()
-    require(cards.count() == len(DOWNLOADS), "expected thirteen direct downloads")
+    for group, products in (
+        ("merch", MERCH), ("digital", set(PRODUCTS) - set(MERCH)), ("free", DOWNLOADS),
+        ("tools", TOOLS), ("city", ["city-" + slug for slug in CITIES]),
+    ):
+        page.locator(f'[data-group="{group}"]').click()
+        shelf(group, products)
     page.locator('[data-group="all"]').click()
     page.locator("#storeScene").select_option("桌面与壁纸")
     require(cards.count() == 4, "missing wallpaper collections")
@@ -77,6 +96,7 @@ def shop(page):
     page.keyboard.press("Escape")
     page.locator('[data-preview="mark-8k"]:focus').wait_for()
     page.locator("#storeScene").select_option("")
+    shelf("all", PRODUCTS)
     page.locator('[data-compare="training"]').click()
     page.locator('[data-compare="scores"]').click()
     page.locator("[data-review]").click()
@@ -124,8 +144,12 @@ def files(page):
         data = download(page, link)
         require(data == (ROOT / "downloads" / filename).read_bytes(), "wrong download " + filename)
         require(len(data) == sizes[name], f"catalogue {filename}: {sizes[name]} vs {len(data)} bytes")
-        require(page.locator(f'.selected-product img[src="/assets/product-{name}.webp"]').first.evaluate(
-            "img => img.complete && img.naturalWidth > 0"), "product image not loaded " + name)
+        image = ("store/" if name in TOOLS else "product-") + name
+        require(page.locator(f'#storeZoom img[src="/assets/{image}.webp"]').evaluate(
+            "async img => { await img.decode(); return img.complete && img.naturalWidth > 0 }"),
+            "product image not loaded " + name)
+        if name in TOOLS:
+            page.locator(".store-kit").wait_for()
         if name == "mark-8k":
             require(png(data) == (7680, 4800) and len(data) == 1078831, "wrong 8K wallpaper download")
         if name in ("rules-card", "training-pro", "wallpaper-3"):
@@ -154,6 +178,11 @@ def space(page):
     content = envelope["data"]
     require(content["training"] == [], "unexpected training records in fresh space")
     require(len(content["saved"]) == 2 and content["reading"][0]["done"], "backup contents")
+    full = json.loads(download(page, "#spaceExportV3"))
+    require(full["type"] == "HLGDW-space" and full["version"] == 3, "wrong full backup schema")
+    data = full["data"]
+    require(data["saved"] == content["saved"] and data["reading"] == content["reading"], "v3 missing legacy data")
+    require(data["passport"]["cities"] == data["studio"] == data["duels"] == [], "unexpected 5.0 data")
     page.locator("#spaceClear").click()
     page.locator("#spaceConfirm").click()
     saved.first.wait_for(state="detached")
@@ -316,17 +345,19 @@ def models(page):
 
 def palette(page):
     visit(page, "home", "main #home")
-    if page.viewport_size["width"] <= 1024:
-        page.locator("#burger").click()
-        page.locator("#drawer.open").wait_for()
-        require(page.locator("#drawer .nav-directory a:visible").count() == 26, "mobile navigation count")
-        page.keyboard.press("Escape")
-        page.locator("#burger:focus").wait_for()
-    else:
-        page.locator("#gTools").click()
-        require(page.locator("#gToolList .nav-directory a:visible").count() == 26, "desktop navigation count")
-        page.keyboard.press("Escape")
-        page.locator("#gTools:focus").wait_for()
+    destinations = (
+        "home", "space", "store", "weekly", "region", "features", "labs",
+        "track", "race-lab", "track?tab=athletes", "track-desk", "track-lab", "tools",
+        "training", "pace", "pb", "bib", "ai", "ai/real-test", "ai/real-test/blind",
+        "ai-desk", "ai-assistant", "workflows", "field-notes", "studio", "notes",
+        "contact", "sponsor", "changelog", "standards", "credits", "privacy",
+    )
+    button, menu = ("#burger", "#drawer.open") if page.viewport_size["width"] <= 1024 else ("#gTools", "#gToolList")
+    page.locator(button).click()
+    page.locator(menu).wait_for()
+    check_links(page.locator(menu + " .nav-directory a:visible"), ("#/" + d for d in destinations), menu)
+    page.keyboard.press("Escape")
+    page.locator(button + ":focus").wait_for()
     page.keyboard.press("Control+k")
     page.locator("#paletteInput").fill("号码布")
     page.locator("#paletteList [role=option]").filter(has_text="号码布").first.wait_for()
@@ -427,7 +458,8 @@ def content_pages(page):
             "external links need noopener noreferrer")
     visit(page, "track-desk/wind-legal", ".td-detail")
     event_slug = page.evaluate("async () => (await import('/js/track-desk.js')).TRACK_EVENTS[0].slug")
-    visit(page, "track/event/" + event_slug, ".td-detail")
+    for prefix in ("track/event/", "meets/"):
+        visit(page, prefix + event_slug, f'.td-detail.sp-meet[data-event="{event_slug}"]')
     news_id = page.evaluate("async () => (await import('/js/track-desk.js')).TRACK_NEWS[0].id")
     visit(page, "track-desk/news/" + news_id, ".td-detail")
     # Three-segment detail routes must be remembered by js/library.js.
@@ -440,17 +472,31 @@ def content_pages(page):
     visit(page, "notes/pb-to-bib", ".trust-note")
     visit(page, "notes/zero-build-release", ".trust-note")
     visit(page, "region", ".region-page")
-    require(page.locator(".region-city-card").count() == 1, "expected only Hefei in region index")
+    check_links(page.locator(".region-city-card[data-row] a"), ("#/region/" + key for key in CITIES), "city index")
     region_slug = page.evaluate("async () => (await import('/js/regions.js')).REGIONS[0].slug")
     require(region_slug == "hefei", "region slug must be hefei")
     page.locator('.region-city-card a[href="#/region/hefei"]').first.click()
-    rendered(page, ".region-page")
+    rendered(page, ".city-detail")
     require("合肥" in page.locator("#page h1").inner_text(), "region heading")
     require(page.locator(".region-org").count() > 0, "missing region official entries")
     require(page.locator(".region-venue").count() > 0, "missing region venues")
     require(page.locator(".region-event").count() > 0, "missing region events")
     require(page.locator('a[target="_blank"]:not([rel~="noopener"]), a[target="_blank"]:not([rel~="noreferrer"])').count() == 0,
             "region external links need noopener noreferrer")
+    for key, selector in (("venues", ".region-venue"), ("officials", ".region-org"), ("events", ".region-event")):
+        tab = f'.city-tabs a[href="#/region/hefei?tab={key}"]'
+        page.locator(tab).click()
+        rendered(page, tab + '[aria-current="page"]')
+        page.locator(selector).first.wait_for()
+    page.locator('.city-tabs a[href="#/region/hefei?tab=passport"]').click()
+    rendered(page, '[data-city-stamp][aria-pressed="false"]')
+    page.locator("[data-city-stamp]").click()
+    page.locator('[data-city-stamp][aria-pressed="true"]').wait_for()
+    page.locator('.city-passport a[href="#/space?tab=passport"]').click()
+    rendered(page, '#spaceStamps [data-stamp="hefei"]')
+    visit(page, "space", "#spaceExportV3")
+    data = json.loads(download(page, "#spaceExportV3"))["data"]
+    require([row["slug"] for row in data["passport"]["cities"]] == ["hefei"], "missing passport stamp")
     visit(page, "ai-desk", ".ai-desk")
     require(page.locator(".aid-card").count() >= 12, "expected at least twelve AI news items")
     require(page.locator(".aid-model").count() >= 6, "expected at least six AI models")
@@ -461,6 +507,43 @@ def content_pages(page):
     visit(page, "ai-desk/" + ai_news_id, ".ai-desk")
     ai_model_id = page.evaluate("async () => (await import('/js/ai-desk.js')).AI_MODELS[0].id")
     visit(page, "ai-desk/model/" + ai_model_id, ".ai-desk")
+
+
+def features(page):
+    entry = '.wk-shortcuts a[href="#/features"]'
+    visit(page, "weekly", entry)
+    page.locator(entry).click()
+    rendered(page, ".fo-tile")
+    slugs = ("bolt-958", "photo-finish", "su-60", "record-gap", "verilog-carry", "two-tracks")
+    check_links(page.locator(".fo-tile"), ("#/features/" + slug for slug in slugs), "features")
+    page.locator('.fo-tile[href="#/features/bolt-958"]').click()
+    rendered(page, '[data-feature-lab="bolt"]')
+    page.locator('[data-feature-step="1"]').click()
+    page.locator(".fo-lab output").filter(has_text="4.64 秒").wait_for()
+    page.locator('.fo-story .save-item').click()
+    page.locator('[data-copy-section="1"]').click()
+    chapter = page.evaluate("window.testClipboard")
+    require(chapter.endswith("/share/features-bolt-958.html#/features/bolt-958?chapter=2"), "chapter URL")
+    page.goto(chapter, wait_until="domcontentloaded")
+    rendered(page, '[data-part="1"] h2:focus')
+    page.locator("[data-done]").click()
+    page.locator('[data-done][aria-pressed="true"]').wait_for()
+    visit(page, "space", '#spaceSaved a[href="#/features/bolt-958"]')
+    data = json.loads(download(page, "#spaceExportV3"))["data"]
+    require(any(row["href"] == "#/features/bolt-958" and row["done"] for row in data["reading"]), "unread feature")
+    visit(page, "features/photo-finish", '[data-choice="2"]')
+    page.locator('[data-choice="2"]').click()
+    page.locator(".fo-lab output").filter(has_text="判读正确").wait_for()
+    visit(page, "features/su-60", '[data-feature-lab="su"]')
+    page.locator('[data-feature-step="2"]').click()
+    page.locator(".fo-lab output").filter(has_text="3.674 秒").wait_for()
+    visit(page, "features/record-gap", "#foSpeed")
+    page.locator("#foSpeed").press("End")
+    page.locator(".fo-lab output").filter(has_text="1.43 米").wait_for()
+    visit(page, "features/verilog-carry", '[data-sum="255,1"]')
+    page.locator('[data-sum="255,1"]').click()
+    page.locator(".fo-lab output").filter(has_text="进位 1 · 读数 0").wait_for()
+    visit(page, "features/two-tracks", ".fo-sources")
 
 
 def tools(page):
@@ -548,7 +631,7 @@ def case(browser, base, width, test):
 
 def main():
     tests = (shop, files, space, training, reading, records, models, palette, bib, workflows,
-             pb_bib, assistant, content_pages, tools)
+             pb_bib, assistant, content_pages, features, tools)
     names = {test.__name__: test for test in tests}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", default="chrome")
