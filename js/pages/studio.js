@@ -8,7 +8,7 @@ import {
   savePhoto, loadPhoto, removePhoto, remember
 } from '../studio/drafts.js';
 
-const tabs = { templates: '模板', drafts: '草稿', tools: '工具', labs: '实验室' };
+const tabs = { templates: '经典模板', drafts: '旧版草稿', tools: '工具', labs: '实验室' };
 const tools = [
   ['pace','节奏卡','把成绩、训练与收藏放在一张卡片里。'],
   ['pb','个人最佳','记录比赛时间、风速与场地。'],
@@ -124,6 +124,19 @@ function index(page, tab, signal) {
   page.innerHTML = `<section class="st">
     <div class="st-bar"><h1>创作台<span lang="en">Studio</span></h1>
       <a class="st-quiet" href="#/store/mark-8k">下载黑曜 8K 壁纸</a></div>
+    <div class="st-press">
+      <div class="st-press-copy">
+        <p>HLGDW　/　V1</p>
+        <h2 lang="en">STUDIO<br>PRESS<span>.</span></h2>
+        <p>把一场比赛、一页手记或一座城市，<br>印成自己的作品。</p>
+        <div><a href="#/studio/templates" class="st-press-start">浏览 40 套模板 ↗</a>
+          <a href="#/studio/works">我的作品</a><a href="#/studio/collection">好物馆</a></div>
+      </div>
+      <a class="st-press-shot" href="#/studio/templates/city?city=berlin&amp;title=柏林&amp;value=BERLIN&amp;detail=黄昏的天际线&amp;note=德国" aria-label="用柏林实景制作城市海报">
+        <img src="/assets/cities/berlin-md.webp" alt="柏林电视塔与暮色中的城市剪影" width="800" height="1200">
+        <span>W　/　BERLIN</span><small>© Morgane Le Breton · Unsplash</small>
+      </a>
+    </div>
     <nav class="st-tabs" aria-label="创作台栏目">${Object.entries(tabs).map(([k,name]) =>
       '<a href="' + (k === 'labs' ? '#/studio/labs' : '#/studio?tab=' + k) + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + name + '</a>').join('')}</nav>
     <div id="st-panel">${tab === 'templates' ? cards() : tab === 'drafts' ? '' : links}</div>

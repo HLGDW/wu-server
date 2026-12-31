@@ -2,12 +2,16 @@ import { siteAPI } from './api.js';
 import { reducedMotion, syncLayers, toast } from './utils.js';
 
 const primary = [
-  ['home', '首页'], ['track', '田径'], ['ai', 'AI'], ['region', '城市'],
-  ['studio', '创作'], ['store', '好物'], ['weekly', '周刊']
+  ['arena', '竞技场'], ['lab', '实验室'], ['world', '世界'], ['studio', '创作'], ['journal', '期刊']
 ];
+const names = ['Arena', 'Lab', 'World', 'Studio', 'Journal'];
 
 // Both menus expose the same destinations in the same order.
 const groups = [
+  ['V1', [['v1', '版本导览'], ['arena', '数字竞技场'], ['arena/baton', '接力挑战'],
+    ['lab', '工程实验室'], ['lab/chrono', '计时链路'], ['lab/intelligence', '模型图鉴']]],
+  ['探索', [['world', '世界地图'], ['studio/templates', '模板库'], ['studio/collection', '全部好物'],
+    ['journal', '数字期刊'], ['my', '个人空间'], ['my?tab=tape', '时间胶囊']]],
   ['发现', [
     ['home', '首页'], ['space', '我的空间'], ['store', '好物'],
     ['weekly', '每周发布'], ['region', '城市'], ['features', '原创专题'], ['labs', '未来实验室']
@@ -73,6 +77,14 @@ function markCurrent(container, id) {
 // Direct deep links have no previous in-site entry. The router uses this
 // destination only in that case; the browser owns actual back/forward travel.
 function fallback(page, child, section) {
+  if (child && ['world', 'arena', 'lab', 'journal', 'studio'].includes(page)) {
+    if (location.hash.split('?')[0].split('/').length > 3) {
+      if (page === 'journal') return 'journal';
+      if (location.hash.startsWith('#/lab/intelligence/models/')) return 'lab/intelligence/models';
+      return page + '/' + child;
+    }
+    return page;
+  }
   if (page === 'athletes') return 'track?tab=athletes';
   if (page === 'meets') return 'track?tab=calendar';
   if (page === 'ai' && child === 'real-test' && location.hash.split('?')[0].split('/').length > 3) return 'ai/real-test';
@@ -106,17 +118,20 @@ function onScroll() {
 export function updateNav(target = '#/home') {
   if (!header) return;
   const [page, child] = (target || '#/home').replace(/^#\/?/, '').split(/[/?]/, 2);
-  const section = Object.hasOwn(sections, page) ? sections[page] : page;
+  const group = Object.hasOwn(sections, page) ? sections[page] : page;
+  const section = ({ track: 'arena', ai: 'lab', store: 'studio', region: 'world', weekly: 'journal', space: 'my' })[group] || group;
   home = section === 'home';
   backLink.hidden = home;
-  backLink.href = '#/' + fallback(page, child, section);
+  backLink.href = '#/' + fallback(page, child, group);
   const current = page === 'ai' && child === 'real-test' ? (target === '#/ai/real-test/blind' ? 'ai/real-test/blind' : 'ai/real-test')
     : page === 'track' && child === 'event' ? 'track-desk'
     : groups.some(([, items]) => items.some(([id]) => id === page)) ? page : section;
   markCurrent(menu, section);
   markCurrent(document.getElementById('pocketNav'), section);
-  markCurrent(drawer, current);
-  markCurrent(toolList, current);
+  const exact = target.slice(2);
+  const active = groups.some(([, items]) => items.some(([id]) => id === exact)) ? exact : current;
+  markCurrent(drawer, active);
+  markCurrent(toolList, active);
   toolButton.classList.toggle('on', !menu.querySelector('a.on') && Boolean(toolList.querySelector('a.on')));
   setTools(false);
   onScroll();
@@ -226,15 +241,17 @@ export function initNav() {
       <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
     </a>
     <a class="nav-back" data-route-back href="#/home" hidden><span aria-hidden="true"></span>返回</a>
-    <nav aria-label="主导航">${links(primary)}</nav>
+    <nav aria-label="主导航">${primary.map(([id,label], i) =>
+      `<a href="#/${id}" data-r="#/${id}"><span lang="en">${names[i]}</span>${label}</a>`).join('')}</nav>
     <div class="right">
-      <a class="my-space" href="#/space" aria-label="我的空间">我的空间</a>
+      <a class="my-space" href="#/my" aria-label="我的空间">我的空间</a>
       <div class="nav-tools">
         <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">全部栏目</button>
         <div id="gToolList" role="navigation" aria-label="全部栏目" hidden>${directory(status)}</div>
       </div>
       <button class="nav-search" id="gK" type="button" title="搜索与命令 (${keyboard})" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette"><kbd aria-hidden="true">${keyboard}</kbd></button>
     </div>
+    <a class="mobile-my" href="#/my" aria-label="我的空间">MY</a>
     <button id="msearch" class="nav-search" type="button" aria-label="搜索" aria-haspopup="dialog" aria-controls="palette"></button>
     <button id="burger" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false"></button>`;
   drawer = document.createElement('nav');
@@ -296,9 +313,7 @@ export function initNav() {
   const pocket = document.createElement('nav');
   pocket.id = 'pocketNav';
   pocket.setAttribute('aria-label', '常用栏目');
-  pocket.innerHTML = links(primary.slice(0, 4)) + '<button type="button" aria-controls="drawer" aria-haspopup="true">更多</button>';
-  const more = pocket.querySelector('button');
-  more.addEventListener('click', () => setDrawer(true));
+  pocket.innerHTML = links(primary);
   document.body.prepend(header, drawer, pocket);
   // initFooter 在本轮初始化中填充页脚。两种布局复用一个回顶按钮。
   queueMicrotask(() => {

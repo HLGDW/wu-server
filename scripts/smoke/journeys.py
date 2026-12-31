@@ -346,6 +346,8 @@ def models(page):
 def palette(page):
     visit(page, "home", "main #home")
     destinations = (
+        "v1", "arena", "arena/baton", "lab", "lab/chrono", "lab/intelligence",
+        "world", "studio/templates", "studio/collection", "journal", "my", "my?tab=tape",
         "home", "space", "store", "weekly", "region", "features", "labs",
         "track", "race-lab", "track?tab=athletes", "track-desk", "track-lab", "tools",
         "training", "pace", "pb", "bib", "ai", "ai/real-test", "ai/real-test/blind",

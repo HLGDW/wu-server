@@ -1,6 +1,17 @@
 import { getData } from '../api.js';
 import { esc } from '../utils.js';
 
+const v1 = {
+  version: 'V1', date: '2027-01-01', title: 'BEYOND THE FINISH.',
+  changes: [
+    '终点之外，世界才刚刚开始。沿五色丝带，走进竞技场、实验室、世界、创作和期刊。',
+    '把一场百米拆成分段，或把接力棒交给朋友。到实验室，从发令信号一路追到终点读数。',
+    '在地球上找一座城市，对照当地时间，打开一篇城市指南。',
+    '在创作台编排自己的海报。读数字期刊时，选一句喜欢的话就可以动手排版。',
+    '从我的空间回到上次的阅读和创作，也能导出本机记录。'
+  ]
+};
+
 const current = {
   version: 'v5.0', date: '2026-12-31', title: '第九道',
   changes: [
@@ -66,7 +77,7 @@ const earlier = {
   ]
 };
 
-const fixed = [current, fourth, studio, third, previous, earlier];
+const fixed = [v1, current, fourth, studio, third, previous, earlier];
 
 export default async function render(page) {
   const { releases } = await getData('changelog');
@@ -76,7 +87,7 @@ export default async function render(page) {
         <div><strong>${esc(item.version)}</strong><time>${esc(item.date)}</time></div>
         <div><h2>${esc(item.title)}</h2>
           <ul>${item.changes.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
-          ${i ? '' : '<a class="btn ghost" href="#/race-lab">试一次第九道</a>'}
+          ${i ? '' : '<a class="btn ghost" href="#/v1">探索 V1</a>'}
         </div>
       </section>`).join('')}
     </div>`;

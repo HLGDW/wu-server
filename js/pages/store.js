@@ -1,4 +1,5 @@
 import { getData } from '../api.js';
+import { recordDownload } from '../collection.js';
 import { publicLink, copyText, esc, toast, reducedMotion } from '../utils.js';
 import { openContact } from './contact.js';
 import { matchesSearch, searchTokens, compactSearch } from '../search.js';
@@ -148,7 +149,7 @@ function catalogue(items) {
     </a>` : ''}
     </div>
     <nav class="store-online" aria-label="在线体验">
-      <span>在线体验</span>
+      <span>在线体验</span><a href="#/studio/collection">V1 好物馆 ↗</a>
       <a href="#/studio">创作台</a><a href="#/training">训练日</a><a href="#/pace">节奏卡</a><a href="#/ai-assistant">AI 决策台</a>
     </nav>
     <section aria-label="好物目录" class="store-catalogue">
@@ -891,6 +892,9 @@ async function showDetail(page, item, items, signal, params) {
   }
   page.innerHTML = detail(item, items, contents);
   lazyShots(page, signal)();
+  page.querySelector('a[download]')?.addEventListener('click', event => {
+    if (!event.defaultPrevented && !recordDownload(item)) toast('已发起下载，本机未能保存这次记录。');
+  }, { signal });
   const currentSlide = bindGallery(page, item, signal);
   const sections = [...page.querySelectorAll('.store-info details')];
   const colorPicker = page.querySelector('#storeColor');

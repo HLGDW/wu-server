@@ -10,7 +10,12 @@ export function publicLink(href) {
   // opponents have a fixed share page. Never turn personal splits into a path.
   const route = typeof href === 'string' && href.startsWith('#/') ? href : '#/home';
   let key;
-  if (route === '#/race-lab') key = 'race-lab';
+  if (route === '#/v1') key = 'v1';
+  else if (/^#\/(?:arena(?:\/race|\/baton)?|lab(?:\/tools|\/chrono|\/intelligence)?|world(?:\/cities)?|studio(?:\/templates|\/collection)?|journal)$/.test(route))
+    key = 'v1-' + route.slice(2).replaceAll('/', '-');
+  else if (/^#\/journal\/features\/(?:bolt-958|photo-finish|human-limit)$/.test(route))
+    key = 'journal-' + route.split('/').at(-1);
+  else if (route === '#/race-lab') key = 'race-lab';
   else if (route === '#/race-lab?vs=bolt') key = 'race-lab-duel-usain-bolt';
   else if (route === '#/race-lab?vs=su') key = 'race-lab-duel-su-bingtian';
   else if (route === '#/ai/real-test') key = 'ai-real-test-v0-1';
@@ -123,4 +128,22 @@ export function trapFocus(event) {
     event.preventDefault();
     controls[event.shiftKey ? controls.length - 1 : 0]?.focus({ preventScroll: true });
   }
+}
+
+// Defer full-resolution images well below the fold. Native lazy loading alone
+// can fetch the entire next spread on fast connections. The parent reserves space.
+export function revealPhotos(root, signal) {
+  const slots = [...root.querySelectorAll('template[data-photo]')];
+  const show = slot => slot.replaceWith(slot.content.cloneNode(true));
+  if (!('IntersectionObserver' in globalThis)) return slots.forEach(show);
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      const slot = entry.target.querySelector('template[data-photo]');
+      if (slot) show(slot);
+    }
+  }, {rootMargin:'280px 0px'});
+  slots.forEach(slot => observer.observe(slot.parentElement));
+  signal?.addEventListener('abort', () => observer.disconnect(), {once:true});
 }

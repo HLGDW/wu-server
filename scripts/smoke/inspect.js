@@ -45,6 +45,8 @@
         requireVisible('main a[href="#/race-lab"]');
         requireVisible('main #lanePreview');
         const destinations = [
+          'v1', 'arena', 'arena/baton', 'lab', 'lab/chrono', 'lab/intelligence',
+          'world', 'studio/templates', 'studio/collection', 'journal', 'my', 'my?tab=tape',
           'race-lab', 'features', 'studio', 'ai/real-test', 'ai/real-test/blind', 'track?tab=athletes',
           'home', 'space', 'store', 'weekly', 'region', 'labs', 'track', 'track-desk', 'track-lab', 'tools',
           'training', 'pace', 'pb', 'bib', 'ai', 'ai-desk', 'ai-assistant', 'workflows', 'field-notes',

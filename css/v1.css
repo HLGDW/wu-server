@@ -1,0 +1,20 @@
+.v-tour header {min-height:min(710px,82svh);display:grid;align-content:center;gap:26px;padding-bottom:6vw}
+.v-tour header img {width:clamp(130px,16vw,210px)}
+.v-tour h1 {font:400 min(14vw,19svh,182px)/1.04 Anton,sans-serif;letter-spacing:-.02em}
+.v-tour h1 span,.v-tour header p {color:var(--accent)}
+.v-tour :is(header, section,.v-end) div:has(>a) {display:flex;gap:4px 24px;align-items:center;flex-wrap:wrap}
+.v-tour a {display:inline-flex;min-height:44px;align-items:center}
+.v-tour a:hover,.v-tour button:hover {text-decoration:underline;text-underline-offset:6px}
+.v-tour section,.v-tour .v-end {display:grid;gap:22px;align-items:center;padding-block:clamp(36px,6vw,96px);border-top:1px solid var(--line)}
+.v-tour section {grid-template-columns:1fr 1fr;gap:6vw}
+.v-tour section:nth-of-type(1){--strand:#f2c230}
+.v-tour section:nth-of-type(2){--strand:#f4842c}
+.v-tour section:nth-of-type(3){--strand:#62a5f1}
+.v-tour section:nth-of-type(4){--strand:#1fb6a6}
+.v-tour section:nth-of-type(5){--strand:#ff626d}
+.v-tour section img {width:100%;height:100%;aspect-ratio:1.55;object-fit:cover}
+.v-tour section div>p:first-child,.v-tour header p {color:var(--strand,var(--accent));font:500 .85rem/1.5 monospace;letter-spacing:.12em}
+.v-tour section h2 {font-size:clamp(28px,4vw,54px);margin-block:12px 20px}
+.v-tour h2+p {color:#bdbdc4;max-width:26em;margin-bottom:18px}
+@media(min-width:769px){.v-tour section:nth-of-type(even) img {order:-1}}
+@media(max-width:768px){.v-tour section{grid-template-columns:1fr}.v-tour header{min-height:60svh}.v-tour h1{font-size:20vw}.v-tour header h2{font-size:5.8vw}}

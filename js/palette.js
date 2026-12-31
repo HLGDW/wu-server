@@ -6,9 +6,41 @@ import {
   normalizeSearch as normalize, compactSearch as compact, searchTokens, indexSearch, rankSearch, searchHistory
 } from './search.js';
 
+// V1 的公开路由。用户草稿、照片、实验结果和私人记录不进入搜索索引。
+const v1 = [
+  ['V1 导览', 'v1', '从一场百米开始，走过 HLGDW 的五个世界。', 'BEYOND THE FINISH 终点之外 新版 导览'],
+  ['竞技场', 'arena', '回放一场百米，或把接力棒交给朋友。', 'ARENA 田径 跑步'],
+  ['百米回放', 'arena/race', '输入成绩，拖动时间轴查看每一段的距离。', '竞速 对决 冲线 模拟 第九道'],
+  ['接力棒', 'arena/baton', '生成接力链接，把下一棒交给朋友。', '接力 BATON'],
+  ['工程实验室', 'lab', '用浏览器测算计时误差、观察波形和总线时序。', 'LAB 工程 仪器 信号'],
+  ['快捷计算', 'lab/tools', '电路、采样、计数器、串口与 ADC 计算。', '工程计算器 电子工具箱'],
+  ['AI 情报站', 'lab/intelligence', '从模型图鉴进入对比、成本和显存估算。', 'INTELLIGENCE AI 模型'],
+  ['模型图鉴', 'lab/intelligence/models', '按模型查阅信息和能力说明。', 'AI 模型库 大模型'],
+  ['模型对比', 'lab/intelligence/compare', '并排查看候选模型，比较公开数据。', 'AI 比较 compare'],
+  ['成本估算', 'lab/intelligence/cost', '按输入和输出用量估算模型调用成本。', 'AI 价格 费用 Token'],
+  ['显存估算', 'lab/intelligence/hardware', '按模型规模和量化精度估算显存需求。', 'GPU 显卡 本地部署'],
+  ['工程实测', 'lab/intelligence/benchmark', '从实际工程任务了解模型表现。', 'AI 测评 benchmark'],
+  ['模型动态', 'lab/intelligence/news', '查阅模型发布与行业动向。', 'AI 新闻'],
+  ['AI 工作流', 'lab/intelligence/workflows', '按任务选择合适的工具组合。', 'Agent 工作流'],
+  ['世界地图', 'world', '在地球上查看城市与当地时间。', 'WORLD 地球 时区 日光'],
+  ['全球城市索引', 'world/cities', '通过城市名、英文名或时区查找目的地。', '世界 城市指南 时区'],
+  ['模板库', 'studio/templates', '选择运动、品牌、城市、工程或期刊模板。', 'STUDIO 海报设计 创作 模板'],
+  ['创作工程', 'studio/works', '继续编辑本机保存的设计。', '草稿 作品'],
+  ['好物馆', 'studio/collection', '浏览工作室精选好物与设计。', 'COLLECTION 藏品 周边'],
+  ['期刊', 'journal', '沿着赛道，读比赛、信号与工程。', 'JOURNAL 杂志'],
+  ['创刊号', 'journal/issues/001', '打开 001 期，阅读三篇互动文章。', 'JOURNAL 期刊'],
+  ['我的空间', 'my', '打开本机的运动档案、作品、实验和数据备份。', 'MY 个人中心'],
+  ['运动档案', 'my?tab=motion', '回顾保存在本机的运动数据。', 'MY 个人记录'],
+  ['城市足迹', 'my?tab=passport', '在本机查看城市护照和足迹。', 'MY 护照'],
+  ['收藏与下载', 'my?tab=saved', '查看收藏的内容和下载记录。', 'MY 收藏夹'],
+  ['历史与实验', 'my?tab=history', '查看历史、期刊划线与本机实验记录。', 'MY 我的实验 实验存档 划线本'],
+  ['时间胶囊', 'my?tab=tape', '打开本机的时间胶囊。', 'MY TAPE'],
+  ['数据备份', 'my?tab=data', '在本机管理备份、导入与导出。', 'MY 恢复'],
+];
+
 const routes = [
   ['首页', 'home', '从首页查看工作室精选内容、每周发布和近期项目。'],
-  ['我的空间', 'space', '回到读过的文章，管理本机收藏、关注与阅读记录。', '最近访问 收藏夹 个人数据 导入 导出'],
+  ['经典版空间', 'space', '回到读过的文章，管理本机收藏、关注与阅读记录。', '最近访问 收藏夹 个人数据 导入 导出'],
   ['故事', 'story', '认识何刘郭戴吴，查看作品和社交账号。', '关于我们 个人介绍'],
   ['田径', 'track', '读短跑与田赛报道，查看下一场比赛倒计时。', '田径新闻'],
   ['2027 赛历', 'track', '查看赛事日期，下载日历文件。', '日程 ics 田径赛历'],
@@ -104,6 +136,7 @@ function articleEntry(article, target) {
 }
 
 const base = [
+  ...v1.map(row => destination('快速跳转', row)),
   ...routes.map(row => destination('快速跳转', row)),
   ...tools.map(row => destination('实用工具', row)),
   ...NEWS.map((article, index) => articleEntry(article, newsHref(index))),
@@ -151,8 +184,21 @@ async function modelEntries() {
 // 目录只加载公开检索字段，周榜和可全文查找的原文仍从各自的数据源读取。
 const publicIndex = () => import('./data/search-index.js');
 const sources = new Map([
+  ['工程仪器', async () => (await import('./lab/index.js')).labIndex.map(row =>
+    entry('工程仪器', row.title, row.href, row.summary, '工程 LAB 实验', row.href.includes('/tools/') ? '快捷计算' : '仪器台', row.aliases))],
+  ['世界地图', async () => (await import('./world/nodes.js')).nodes.map(node =>
+    entry('世界城市', node.name, '#/world/cities/' + node.slug, [node.en, node.zone].join(' · '),
+      '世界 城市 WORLD 地图 ' + node.slug, node.area + (node.guide ? ' · 城市指南' : ' · 时区'), [node.en, node.slug]))],
+  ['创作台模板', async () => {
+    const { templates, series, formats } = await import('./press/catalog.js');
+    return templates.map(t => entry('新版模板', t.name, '#/studio/templates/' + t.id, t.description,
+      ['STUDIO 海报 模板', t.id, t.city, ...t.sizes.flatMap(size => [size, formats[size][2]])].join(' '),
+      series[t.series][0] + ' · 模板库', [t.id]));
+  }],
+  ['互动期刊', async () => (await import('./data/issue.js')).issue.map(row =>
+    withBody(entry('期刊', row.title, row.href, row.lead, 'JOURNAL 期刊 ' + row.tag, '创刊号 · ' + row.tag, [row.mark]), ...row.chapters))],
   ['城市', async () => (await publicIndex()).cities.filter(row => row.slug !== 'hefei').map(row =>
-    entry('地区', row.name, '#/region/' + row.slug, row.tagline, row.en + ' 城市 ' + row.slug, row.zone))],
+    entry('地区', row.name + ' · 城市档案', '#/region/' + row.slug, row.tagline, row.en + ' 城市 ' + row.slug, row.zone))],
   ['运动员', async () => (await publicIndex()).athletes.map(row =>
     entry('田径', row.name, '#/athletes/' + row.slug, row.summary, row.englishName, '运动员档案'))],
   ['原创专题', async () => (await publicIndex()).FEATURES.map(row =>
@@ -244,15 +290,43 @@ const sources = new Map([
 const loaded = new Map();
 const pending = new Map();
 const categories = {
+  '工程仪器': '工具', '世界城市': '世界', '新版模板': '模板', '期刊': '文章',
   '快速跳转': '栏目', '实用工具': '工具', '快捷操作': '工具', '未来实验室': '工具',
   '文章检索': '文章', 'AI 模型': '模型', '灵感好物': '好物', '工作流': '工作流', '赛事': '赛事', '踩坑档案': '档案',
   '地区': '地区', '田径': '田径', '田径知识': '田径', '田径资讯': '文章', '文章': '文章',
   'AI 动态': 'AI 动态', '制作手记': '文章'
 };
 const historyKey = localKey('search');
-const quick = ['race-lab', 'studio', 'training', 'ai/real-test', 'reaction', 'space']
+const quick = ['arena', 'lab', 'world', 'studio/templates', 'journal', 'my']
   .map(path => base.find(item => item.target === '#/' + path));
 const actions = base.filter(item => item.group === '快捷操作');
+// 命令使用明确的路由表，输入内容永远不会被解析为 URL 或执行代码。
+const commandPaths = {
+  home:'home', arena:'arena', race:'arena/race', baton:'arena/baton', track:'track',
+  training:'training', pb:'pb', lab:'lab', chrono:'lab/chrono', scope:'lab/scope',
+  logic:'lab/logic', circuit:'lab/circuit', clock:'lab/clock', embed:'lab/embed',
+  tools:'lab/tools', intelligence:'lab/intelligence', compare:'lab/intelligence/compare',
+  cost:'lab/intelligence/cost', hardware:'lab/intelligence/hardware', benchmark:'lab/intelligence/benchmark',
+  world:'world', studio:'studio', templates:'studio/templates', collection:'studio/collection',
+  journal:'journal', my:'my', tape:'my?tab=tape', v1:'v1'
+};
+const commands = Object.entries(commandPaths).map(([name,path]) => {
+  const target = '#/' + path;
+  const route = base.find(item => item.target === target);
+  return entry('快捷操作', '>' + name, target, route?.summary || '直接打开对应的实验仪器。', '', route?.title || '工程实验室');
+});
+commands.push(
+  entry('快捷操作', '>复制本页链接', actions[0].target, '复制当前页面的分享地址。'),
+  entry('快捷操作', '>回到顶部', () => window.scrollTo({ top:0, behavior:'instant' }), '返回当前页面顶部。'),
+  entry('快捷操作', '>清除搜索历史', () => {
+    if (window.confirm('清除当前浏览器中的全部搜索历史？')) toast(writeHistory([]) ? '搜索历史已清除' : '当前浏览器无法清空搜索历史。');
+  }, '确认后清除本机记录。')
+);
+function commandSearch(query) {
+  const term = normalize(query).slice(1).trim();
+  return commands.filter(item => item.title.slice(1).startsWith(term))
+    .sort((a,b) => Number(b.title.slice(1) === term) - Number(a.title.slice(1) === term));
+}
 let palette, input, list, preview, status, trigger, filters, historyBar, reset, retry;
 let category = '全部', tokens = [], recent = new Set(), refreshFrame;
 let matches = [], selected = 0, moved = false;
@@ -279,7 +353,9 @@ export async function publicResults(query) {
   await loadSources();
   const rows = base.concat(...Array.from(sources.keys(), key => loaded.get(key) || []))
     .filter(row => typeof row.target === 'string' && row.target.startsWith('#/'));
-  const items = query ? rankSearch(rows, normalize(query), searchTokens(query)) : rows;
+  const items = normalize(query).startsWith('>')
+    ? commandSearch(query).filter(item => typeof item.target === 'string')
+    : query ? rankSearch(rows, normalize(query), searchTokens(query)) : rows;
   const unique = new Map();
   for (const row of items) {
     if (!unique.has(row.target)) unique.set(row.target, row);
@@ -287,7 +363,7 @@ export async function publicResults(query) {
   return { rows: [...unique.values()], history: readHistory(), missing: [...sources.keys()].filter(key => !loaded.has(key)) };
 }
 export function saveQuery(query) {
-  if (query.trim()) writeHistory(searchHistory([query.trim(), ...readHistory()]));
+  if (query.trim() && !normalize(query).startsWith('>')) writeHistory(searchHistory([query.trim(), ...readHistory()]));
 }
 
 function search(query) {
@@ -296,6 +372,7 @@ function search(query) {
       (category === '田径' && /^#\/(?:track(?:-desk|-lab)?|training|pace|reaction|pb|bib|tools)(?:[/?]|$)/.test(item.target)));
   recent = new Set();
   tokens = searchTokens(query).sort((a, b) => b.length - a.length);
+  if (query.startsWith('>')) return commandSearch(query);
   if (query) return rankSearch(entries, query, tokens);
   if (category !== '全部') return entries;
   // Keep common actions stable as optional indexes arrive. Show only known
@@ -469,7 +546,11 @@ function renderResults(refresh = false) {
       fragment.append(heading);
       lastGroup = group;
     }
-    const row = element('div', 'p-item');
+    const row = element(typeof item.target === 'string' ? 'a' : 'div', 'p-item');
+    if (typeof item.target === 'string') {
+      row.href = item.target;
+      row.tabIndex = -1;
+    }
     row.id = 'palette-result-' + index;
     row.dataset.i = index;
     row.setAttribute('role', 'option');
@@ -499,9 +580,7 @@ function run(index) {
   const item = matches[index];
   if (!item) return;
   const query = input.value.trim();
-  if (query) {
-    writeHistory(searchHistory([query, ...readHistory()]));
-  }
+  saveQuery(query);
   closePalette();
   if (typeof item.target === 'function') item.target();
   else navigateTo(item.target);
@@ -556,7 +635,7 @@ export function initPalette() {
   palette = document.getElementById('palette');
   input = document.getElementById('paletteInput');
   list = document.getElementById('paletteList');
-  input.placeholder = '搜工具、文章、模型或好物';
+  input.placeholder = '搜内容，或输入 > 查看命令';
   input.maxLength = 256;
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-label', '站内搜索');
@@ -598,7 +677,7 @@ export function initPalette() {
   filters = element('div', 'palette-filters');
   filters.setAttribute('role', 'toolbar');
   filters.setAttribute('aria-label', '按类型筛选');
-  for (const name of ['全部', '工具', '文章', '好物', '工作流', '模型', '赛事', '档案', '栏目', '地区', '田径', 'AI 动态']) {
+  for (const name of ['全部', '工具', '文章', '世界', '模板', '好物', '工作流', '模型', '赛事', '档案', '栏目', '地区', '田径', 'AI 动态']) {
     const button = element('button', '', name);
     button.type = 'button';
     button.dataset.filter = name;
@@ -668,7 +747,9 @@ export function initPalette() {
   });
   list.addEventListener('click', event => {
     const row = event.target.closest('[data-i]');
-    if (row) run(Number(row.dataset.i));
+    if (!row || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    run(Number(row.dataset.i));
   });
   list.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse') return;
@@ -688,7 +769,11 @@ export function initPalette() {
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter') {
       event.preventDefault();
-      run(selected);
+      const target = matches[selected]?.target;
+      if ((event.metaKey || event.ctrlKey) && typeof target === 'string') {
+        saveQuery(input.value);
+        window.open(target, '_blank', 'noopener');
+      } else run(selected);
     } else if (['ArrowDown', 'ArrowUp', 'PageUp', 'PageDown'].includes(event.key)) {
       event.preventDefault();
       moved = true;

@@ -41,6 +41,15 @@ function styleFor(type) {
 }
 
 const routes = new Map([
+  ['arena', () => import('./pages/arena.js')],
+  ['lab', () => import('./pages/lab.js')],
+  ['world', () => import('./pages/world.js')],
+  ['press', () => import('./pages/press.js')],
+  ['journal', () => import('./pages/journal.js')],
+  ['intelligence', () => import('./pages/intelligence.js')],
+  ['my', () => import('./pages/my.js')],
+  ['v1', () => import('./pages/v1.js')],
+  ['collection', () => import('./pages/collection.js')],
   ['track-mode', () => import('./pages/track-mode.js')],
   ['search', () => import('./pages/search.js')],
   ['race-lab', () => import('./pages/race-lab.js')],
@@ -83,7 +92,7 @@ const entry = document.body.dataset.entry;
 const landingPage = !entry && ['', '#/', '#/home'].includes(location.hash);
 if (entry) {
   history.replaceState(history.state, '', '/' + (location.hash || entry));
-  document.title = 'HLGDW · SET THE PACE.';
+  document.title = 'HLGDW V1 · BEYOND THE FINISH.';
 }
 const root = document.documentElement;
 const home = document.querySelector('main');
@@ -92,6 +101,13 @@ let controller, previous, screen, scrollBeforeArticle = 0, transition;
 let page = document.getElementById('page');
 
 function routeType(key) {
+  if (/^arena(?:\/(?:race|baton))?$/.test(key)) return 'arena';
+  if (/^lab\/intelligence(?:\/(?:models(?:\/[^/]+)?|compare|cost|hardware|benchmark|news|workflows))?$/.test(key)) return 'intelligence';
+  if (/^lab(?:\/(?:chrono|scope|logic|circuit|clock|embed|tools(?:\/[a-z0-9-]+)?))?$/.test(key)) return 'lab';
+  if (/^world(?:\/cities(?:\/[a-z0-9-]+)?)?$/.test(key)) return 'world';
+  if (/^journal(?:\/(?:issues|features)(?:\/[a-z0-9-]+)?)?$/.test(key)) return 'journal';
+  if (/^studio\/(?:templates(?:\/[a-z0-9-]+)?|works)$/.test(key)) return 'press';
+  if (/^studio\/collection(?:\/[a-z0-9-]+)?$/.test(key)) return 'collection';
   if (key === 'studio/labs') return 'store';
   if (/^ai\/real-test(?:\/[a-z0-9-]+)?$/.test(key)) return 'real-test';
   if (/^studio\/[a-z0-9-]+$/.test(key)) return 'studio';
@@ -114,7 +130,12 @@ function resolve() {
   const hash = path === '#/ai-ranking' ? '#/ai' : path.replace(/^#(?!\/)/, '#/');
   const canonical = hash.replace(/^#\/city(?=\/|$)/, '#/region')
     .replace(/^#\/athletics$/, '#/track').replace(/^#\/collection$/, '#/store')
-    .replace(/^#\/journal$/, '#/weekly').replace(/^#\/$/, '#/home');
+    .replace(/^#\/arena\/(track-mode|training|pb|athletes|meets)(?=\/|$)/, '#/$1')
+    .replace(/^#\/arena\/rules\//, '#/track-desk/')
+    .replace(/^#\/lab\/labs$/, '#/labs')
+    .replace(/^#\/journal\/(news|notes)(?=\/|$)/, '#/$1')
+    .replace(/^#\/journal\/(?:weekly|archive)(?=\/|$)/, '#/weekly')
+    .replace(/^#\/collection\//, '#/studio/collection/').replace(/^#\/$/, '#/home');
   const url = canonical + (query ? '?' + query : '');
   if (raw !== url) history.replaceState(history.state, '', url);
   const key = canonical.slice(2);
@@ -261,7 +282,7 @@ async function render() {
     if (heading) {
       const title = heading.textContent.trim();
       document.title = title + ' · HLGDW';
-      if (routes.has(type) && type !== 'search' && !view.querySelector('.error-state')) remember(url, title);
+      if (routes.has(type) && type !== 'search' && type !== 'my' && key !== 'arena/baton' && !view.querySelector('.error-state')) remember(url, title);
     }
   }
   const anchor = anchors.get(key);

@@ -178,13 +178,13 @@ test('地区、信任页与手记：首期仅合肥，隐私/准则与两篇手�
   }
 });
 
-test('118 个分享页含 50 件好物，站点地图 120 条链接完整且唯一', () => {
+test('135 个分享页含 50 件好物，站点地图 137 条链接完整且唯一', () => {
   const shares = readdirSync(join(ROOT, 'share')).filter(name => name.endsWith('.html'));
-  assert.equal(shares.length, 118);
+  assert.equal(shares.length, 135);
   for (const id of ALL_IDS) assert.ok(shares.includes(`store-${id}.html`), 'share ' + id);
   const sitemap = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8');
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(urls.length, 120);
+  assert.equal(urls.length, 137);
   const site = 'https://hlgdw.pages.dev/';
   assert.deepEqual(urls.sort(), [site, site + 'rss',
     ...shares.map(name => site + 'share/' + name.slice(0, -5))].sort());

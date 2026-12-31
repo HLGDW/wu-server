@@ -347,3 +347,58 @@ main .home-lanes { scroll-margin-top: 92px; }
 }
 @media(max-height:575px){ #home .home-credo {display:none} }
 @media(prefers-reduced-motion:reduce){.preview-track div::after,.city-scenes img {transition:none}.studio-intro img {animation:none}}
+
+/* V1 — put the finish at the optical centre of the photograph. */
+#home .carousel {left:auto;width:66%}
+#home .slide img {object-position:52% center}
+#home::before {
+  background:linear-gradient(90deg,#050505 34%,#050505db 41%,#05050540 57%,transparent 69%),
+    linear-gradient(0deg,#050505 0%,#05050550 15%,transparent 34%,transparent 71%,#05050578 98%);
+}
+#home .hero-center {margin-block:auto;padding-top:90px;padding-bottom:20px}
+#home .hero-tag {font-size:min(11.3vw,19.3svh,236px);line-height:1.025;letter-spacing:-.029em}
+#home .frame-discipline::before {
+  width:52px;height:10px;background:linear-gradient(90deg,#e63946 18%,transparent 18% 21%,#f4842c 21% 38%,transparent 38% 41%,#f2c230 41% 59%,transparent 59% 62%,#1fb6a6 62% 79%,transparent 79% 82%,#2e7cd6 82%);
+}
+#home .finish-rule {position:absolute;right:3%;inset-block:22% 24%;width:12px;border-right:1px solid #fff7;
+  background:repeating-linear-gradient(180deg,#fffc 0 1px,transparent 1px 10%);pointer-events:none}
+.finish-rule span {position:absolute;white-space:nowrap;top:110%;right:-4px;writing-mode:vertical-rl;text-orientation:mixed;font:600 11px/1 monospace;letter-spacing:.16em}
+#home .home-credo {letter-spacing:.13em}
+.home-lanes .lanes-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:28px 18px}
+.home-lane {grid-column:span 2;--strand:#f2c230}
+.home-lane:nth-child(2){--strand:#f4842c}
+.home-lane:nth-child(3){--strand:#2e7cd6}
+.home-lane:nth-child(4){--strand:#1fb6a6;grid-column:span 3}
+.home-lane:nth-child(5){--strand:#e63946;grid-column:span 3}
+.home-lane .lane-photo {aspect-ratio:auto;height:clamp(210px,23vw,320px);border-bottom:3px solid var(--strand)}
+.home-lane .lane-photo>span {align-self:flex-start;font:600 14px/1 monospace;letter-spacing:.03em}
+.home-lane .lane-photo::after {background:linear-gradient(#05050580,transparent 30%,#050505e0)}
+.home-lane .lane-photo h2 span {font-size:clamp(36px,4vw,68px)}
+.home-lane .home-lane-links {gap:0 16px}
+@media (max-aspect-ratio:1/1) {
+  #home .carousel {width:100%;height:64%}
+  #home .slide img {height:100%;object-position:52% 42%}
+  #home::before {background:linear-gradient(#0007,transparent 19% 34%,#05050585 46%,#050505 64%)}
+  #home .hero-center {padding-block:0;margin:0 auto 3svh}
+  #home .hero-tag {font-size:min(17vw,12.7svh)}
+  #home .finish-rule {inset-block:15% 65%;right:6%}
+  .finish-rule span {display:none}
+}
+@media (max-width:767px) {
+  .home-lanes .lanes-grid {grid-template-columns:1fr;gap:18px}
+  .home-lanes .home-lane:nth-child(n) {grid-column:auto}
+  .home-lane .lane-photo {height:clamp(154px,43vw,235px)}
+  #home .frame-discipline {font-size:11px}
+}
+@media (max-width:600px) and (orientation:portrait) {
+  #home .hero-center {margin-bottom:1svh}
+  #home .hero-tag {font-size:min(18.6vw,11.7svh)}
+  #home .home-credo {font-size:clamp(14px,4vw,18px)}
+  #home .carousel {height:69%}
+  #home::before {background:linear-gradient(#050505ba,transparent 21% 40%,#050505aa 53%,#050505 69%)}
+}
+@media (max-height:575px) and (orientation:landscape) {
+  #home .hero-tag {font-size:min(11vw,19svh)}
+  #home .hero-center {padding-block:66px 0}
+  #home .finish-rule {display:none}
+}

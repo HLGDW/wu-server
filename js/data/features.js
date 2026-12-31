@@ -14,7 +14,7 @@ const chapters = [
       ['两种 60 米', '同一份研究里，视频分段表的 60 米记作 6.31 秒，激光测量表里又出现了 6.29 秒。复算时要把测量手段一起记下。挑出两个表中更快的读数拼在一起，会改变相邻区间的速度。', '这里沿用表 4 的视频分段和公开的终点成绩。切换到第九道，可以输入自己的百米用时。只有一行总成绩时，途中位置取决于所选的参考节奏，换一条曲线，冲线那一刻的距离也会跟着变。']
     ],
     lab: 'bolt',
-    sources: [berlin, ['世界田联收录 · 柏林生物力学研究，表 4 与表 A', 'https://worldathletics.org/download/downloadnsa?filename=31514203-6724-455e-906c-ef931384c656.pdf&urlslug=biomechanical-analysis-of-the-sprint-and-hurd#page=5']]
+    sources: [berlin, ['世界田联 · 柏林男子短跑研究，分段见第 5 页', 'https://images.worldathletics.org/image/private/fl_attachment/prd/pndqjjtp8efk26hydcnc.pdf#page=5']]
   },
   {
     slug: 'photo-finish', tag: '计时工程', city: 'london', mark: '1 ms', title: '终点照片里，时间横着走',

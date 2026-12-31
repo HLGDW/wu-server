@@ -1,0 +1,169 @@
+/* Engineering Lab · 橙色只用于可交互的读数、选中项和主操作。 */
+.le {
+  --le-accent: var(--hlgdw-orange, #f4842c);
+  --le-panel: #0e0e10;
+  --le-line: #2b2b2e;
+  --le-mono: var(--hlgdw-font-mono, "SFMono-Regular", Consolas, monospace);
+  --le-pad: clamp(16px, 2vw, 26px);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.le :where(div, section, nav, figure, form, fieldset, dl, details, input, select) { min-width: 0 }
+.le :is(a, button, summary):focus-visible, .le :is(input, select):focus-visible { outline: 2px solid var(--le-accent); outline-offset: 3px }
+.le :where(a,button,summary) { transition: color .15s ease, border-color .15s ease, background-color .15s ease }
+.le :where(a,button):not(.le-primary):hover, .le summary:hover { color: var(--le-accent) }
+.le input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--le-accent); cursor: ew-resize; border: 0; padding: 0; background: none }
+.le :where(input:not([type=range]), select) { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 6px; background: #09090a; border: 1px solid #3c3c41; font: 16px/1.35 var(--le-mono) }
+.le :where(input,select)[aria-invalid] { border-color: #ff795e }
+.le input::placeholder { color: #929299 }
+.le canvas { display: block; width: 100%; height: clamp(240px, 23vw, 336px) }
+.le i { color: var(--muted); font: 20px/1 sans-serif }
+.le :where(a:hover) i { color: var(--le-accent) }
+.le-code, .le-heading span, .le-entry>span, .le-toolgrid a>span { font: 600 12px/1.4 var(--le-mono); letter-spacing: .1em; color: var(--le-accent) }
+.le-intro, .le-heading, .le-top, .le-demo :is(figcaption,label), .le-head, .le-entry, .le-toolgrid a, .le-primary, .le-field label {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.le-intro { margin-bottom: 34px; align-items: flex-end }
+.le-intro h1, .le-head h1 { font: 400 clamp(80px, 11vw, 144px)/1 Anton, sans-serif; margin-top: 14px; letter-spacing: -.025em }
+.le :is(.le-intro, .le-head) h1 span { color: var(--le-accent) }
+.le-intro p { font-size: clamp(22px, 2.8vw, 36px); font-weight: 650; letter-spacing: .03em; text-align: right }
+.le-intro nav, .le-actions, .le-tabs, .le-chips, .le-plots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.le-intro nav { justify-content: flex-end; gap: 18px }
+.le-intro nav a, .le-back { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: #c3c3ca }
+.le-demo { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(20px, 4vw, 64px); align-items: center; background: var(--le-panel); border: 1px solid var(--le-line); border-radius: 16px; padding: clamp(22px, 3.4vw, 48px) }
+.le-demo h2 { font-size: clamp(30px, 4vw, 53px); line-height: 1.24; margin: 20px 0; letter-spacing: -.035em }
+.le-demo p { max-width: 25em; color: #bbbcc2; text-wrap: pretty }
+.le .le-primary { display: inline-flex; align-items: center; min-height: 46px; padding: 10px 18px; background: var(--le-accent); color: #0a0a0b; font-weight: 700; font-size: 15px; border: 0; border-radius: 7px }
+.le .le-primary:hover { background: #ffab62; color: #050505 }
+.le-demo .le-primary { margin-top: 28px; gap: 28px }
+.le-demo figcaption, .le-demo label { font-size: 14px; color: #c0c0c5 }
+.le-demo output { color: var(--le-accent); font: 600 clamp(26px, 3vw, 40px)/1.2 var(--le-mono) }
+.le-demo canvas { height: clamp(180px, 15vw, 245px); margin-block: 16px }
+.le-demo label span { color: var(--text); font: 16px var(--le-mono) }
+.le-directory { margin-top: clamp(44px, 7vw, 90px) }
+.le-heading { border-bottom: 1px solid #3e3e42; padding-bottom: 20px }
+.le-heading span { color: var(--muted); text-align: right }
+.le-entry { display: grid; grid-template-columns: 44px 22% 18% 1fr 26px; gap: 14px; padding: 23px 4px; border-bottom: 1px solid var(--le-line) }
+.le-entry b { font: 400 clamp(24px, 3vw, 38px)/1 Anton, sans-serif }
+.le-entry strong { font-size: 18px }
+.le-entry p { color: #b5b5bd; font-size: 14px }
+.le-toolgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; margin-bottom: 18px }
+.le-toolgrid a { padding-block: 19px; border-bottom: 1px solid var(--le-line) }
+.le-toolgrid a div { flex: 1 }
+.le-toolgrid small { display: block; color: var(--muted); font-size: 13px }
+.le-head { position: relative; padding-top: 44px; margin: 0 0 26px }
+.le-head .le-back { position: absolute; top: -6px; left: 0 }
+.le-head h1 { font-size: clamp(46px, 6.7vw, 81px) }
+.le-head h1 small { display: inline-block; vertical-align: middle; font: 650 clamp(17px, 2.3vw, 28px)/1.35 system-ui, sans-serif; margin-left: .4em; letter-spacing: 0 }
+.le-tabs { gap: 10px 22px; margin-bottom: 24px; border-bottom: 1px solid var(--le-line) }
+.le-tabs a { display: inline-flex; min-height: 46px; align-items: center; font-size: 15px; color: #c0c0c8; border-bottom: 2px solid transparent }
+.le-tabs a[aria-current] { color: var(--le-accent); border-color: currentColor }
+.le-bench { display: grid; gap: clamp(14px, 2vw, 26px); align-items: start; grid-template-columns: minmax(255px, .93fr) minmax(0, 2fr) }
+.le-console,.le-display,.le-report,.le-theory { background: var(--le-panel); border-radius: 12px; border: 1px solid var(--le-line); padding-inline: var(--le-pad) }
+.le-top { min-height: 64px }
+.le :is(.le-top,.le-report) h2 { font-size: 18px }
+.le-top button { color: #bebec7; font-size: 14px }
+.le-chips { margin-bottom: 14px }
+.le :is(.le-chips, .le-plots) button, .le-actions :is(a, button):not(.le-primary) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #36363c;
+  padding: 7px 12px; border-radius: 6px; font-size: 14px; line-height: 1.3;
+}
+.le-chips button { color: #dddde2; flex: 1 0 auto }
+.le .le-plots button { border: 0; background: none }
+.le .le-plots button[aria-pressed=true] { color: var(--le-accent); background: #2b1c11 }
+.le-console details { border-top: 1px solid var(--le-line) }
+.le summary { min-height: 52px; color: #d8d8dd; font-size: 15px; font-weight: 550; padding-block: 13px }
+.le-fields { display: grid; gap: 14px; padding-bottom: 19px }
+.le-field label, .le-report label { display: flex; margin-bottom: 6px; color: #bdbdc5; font-size: 14px }
+.le-field label span { font: 14px var(--le-mono); color: var(--le-accent) }
+.le-field input[type=range] { display: block; margin-bottom: -9px }
+.le-display { padding-bottom: var(--le-pad); background: #09090a }
+.le-display .le-top { margin-bottom: 8px }
+.le-cursor { display: grid; grid-template-columns: 36px minmax(78px, 1fr) auto; align-items: center; gap: 16px; color: var(--muted); font-size: 14px }
+.le-cursor output { font: 14px var(--le-mono); color: var(--text) }
+.le-readings { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-block: 12px 20px }
+.le-readings div { padding: 15px 12px 16px 0; border-bottom: 1px solid var(--le-line) }
+.le-readings dt { color: #bcbcc4; font-size: 14px; margin-bottom: 6px }
+.le-readings dd { font: 600 clamp(17px, 1.65vw, 23px)/1.35 var(--le-mono) }
+.le-readings div:first-child dd { color: var(--le-accent) }
+.le-readings small { font-size: 14px; font-weight: 400; color: var(--muted) }
+.le-note, .le #le-error { padding: 12px; border-left: 2px solid var(--le-accent); background: #241a11; color: #ffb477; font-size: 14px; margin: 12px 0 }
+.le table { width: 100%; table-layout: fixed; border-collapse: collapse; font: 14px/1.6 var(--le-mono); text-align: left }
+.le :is(th,td) { padding: 9px 5px; border-bottom: 1px solid var(--le-line); text-align: right }
+.le :is(th,td):first-child { text-align: left }
+.le th { color: var(--muted); font-weight: 500 }
+.le-explain, .le-theory p { margin-block: 14px; font-size: 14px; line-height: 1.9; color: #c1c1c9 }
+.le-theory { margin-top: 18px }
+.le-theory small { color: var(--muted); display: block; margin-bottom: 16px }
+.le-report { margin-top: 20px; padding-block: var(--le-pad) }
+.le-report .le-heading { margin-bottom: 16px; border-color: var(--le-line) }
+.le-actions { gap: 9px; margin-top: 16px }
+.le-actions span { font-size: 14px; color: var(--muted); margin-right: 4px }
+.le-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media (max-width: 960px) {
+  .le-toolgrid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .le-entry { grid-template-columns: 32px 28% 1fr 20px }
+  .le-entry p { grid-column: 3; grid-row: 2 }
+  .le-entry i { grid-row: 1/3; grid-column: 4 }
+  .le-readings { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .le .le-plots button { padding-inline: 6px }
+  .le-cursor { gap: 7px }
+}
+@media (max-width: 730px) {
+  .le-bench, .le-demo { grid-template-columns: minmax(0,1fr) }
+  .le-intro { gap: 8px; margin-bottom: 22px }
+  .le-intro h1 { font-size: clamp(54px,15vw,82px); margin-top: 8px }
+  .le-intro p { font-size: 18px }
+  .le-intro nav { gap: 0 10px }
+  .le-intro nav a { font-size: 13px }
+  .le-demo h2 { margin-block: 10px }
+  .le-demo .le-primary { margin-top: 16px }
+  .le-demo p { font-size: 14px }
+  .le-demo canvas { margin-block: 10px }
+  .le-directory { margin-top: 38px }
+  .le-heading { padding-bottom: 13px }
+  .le-entry { grid-template-columns: 24px auto 1fr 20px; gap: 10px; padding: 20px 0 }
+  .le-entry strong { font-size: 16px }
+  .le-entry p { grid-column: 2/5; font-size: 13px }
+  .le-entry i { grid-row: 1 }
+  .le-head .le-code { position: absolute; right: 0; top: 8px }
+  .le-head h1 small { margin-left: 0 }
+  .le-tabs { gap: 3px 16px; margin-bottom: 14px }
+  .le-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 12px; align-items: start }
+  .le-field:only-child, .le-field:has([type=range]), .le-field:has([type=text]) { grid-column: 1/-1 }
+  .le-top { min-height: 56px }
+  .le-cursor { grid-template-columns: auto 1fr }
+  .le-cursor output { grid-column: 1/-1; justify-self: end }
+  .le-readings { margin-top: 0 }
+  .le table { font-size: 12px }
+  .le .le-plots button { font-size: 13px }
+}
+@media (max-width: 520px) {
+  .le-toolgrid { grid-template-columns: minmax(0,1fr) }
+  .le-toolgrid a { padding-block: 15px }
+  .le-code, .le-heading span { font-size: 10px }
+  .le-plots { gap: 1px }
+  .le-actions :is(a,button) { flex: 1 1 auto }
+}
+@media (max-width: 375px) {
+  .le-head h1 small { display: block; margin-top: 10px }
+  .le-intro h1 { font-size: 47px }
+  .le-intro { display: block }
+  .le-intro p { margin-top: 16px; text-align: left }
+  .le-intro nav { justify-content: flex-start }
+  .le-display .le-top { display: block; padding-top: 16px }
+  .le-field { grid-column: 1/-1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .le :where(a,button,summary) { transition: none }
+}
+
+.le-field label b { font-weight: 400 }
+.le-field label span { flex-shrink: 0; white-space: nowrap }
+.le-live { display:none }
+@media (max-width: 730px) {
+  .le-live { display:flex; gap:8px; margin:0 0 12px; align-items:baseline; justify-content:space-between; padding:8px 0; font-size:14px; color:#c1c1c8 }
+  .le-live output { flex:1; min-width:0; text-align:right; color:var(--le-accent); font:600 20px var(--le-mono); overflow-wrap:anywhere }
+  .le-fields:has(.le-field:nth-child(odd):last-child) .le-field:last-child { grid-column:1/-1 }
+}

@@ -6,7 +6,7 @@ import { copyText, esc, navigateTo, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
 
 const sections = [
-  ['ai', '双榜'], ['ai/real-test', '工程实测'], ['ai-assistant', '决策台'],
+  ['ai', '双榜'], ['lab/intelligence', '模型图鉴'], ['ai/real-test', '工程实测'], ['ai-assistant', '决策台'],
   ['ai-desk', 'AI 动态'], ['workflows', '工作流'], ['field-notes', '工具档案']
 ];
 
@@ -73,7 +73,7 @@ export function makeCatalog(boards) {
 }
 
 // 站长简评与每周更新的榜单独立维护。加载失败仍能看榜、选模型和分享。
-async function modelNotes(signal) {
+export async function modelNotes(signal) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4000);

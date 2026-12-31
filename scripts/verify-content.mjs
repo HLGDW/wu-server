@@ -127,7 +127,9 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
 
   const STATIC_ROUTES = new Set(['', 'home', 'story', 'join', 'contact', 'poll', 'discuss', 'weekly',
     'track', 'track-lab', 'track-desk', 'ai', 'ai-ranking', 'ai/arena', 'ai-desk', 'ai-assistant',
-    'field-notes', 'store', 'sponsor', 'changelog', 'workflows', 'tools', 'pb', 'bib', 'space',
+    'field-notes', 'store', 'sponsor', 'changelog', 'workflows', 'tools', 'pb', 'bib', 'space', 'my',
+    'v1', 'arena', 'arena/race', 'arena/baton', 'lab', 'lab/tools', 'lab/intelligence',
+    'world', 'world/cities', 'studio/collection', 'studio/templates', 'studio/works', 'journal', 'journal/issues/001',
     'training', 'pace', 'credits', 'reaction', 'labs', 'region', 'studio', 'race-lab', 'features', 'ai/real-test', 'privacy', 'standards', 'notes']);
 
   const checkInternal = (raw, scope) => {

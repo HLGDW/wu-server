@@ -4,6 +4,7 @@ import { ARTICLES, NEWS, newsHref } from './content.js';
 import { cities } from './city/index.js';
 import { athletes, meets } from './data/sports.js';
 import { tasks, domains } from './data/real-test-tasks.js';
+import { issue } from './data/issue.js';
 import { FEATURES } from './data/features.js';
 import { templates } from './studio/registry.js';
 
@@ -86,6 +87,29 @@ export async function getShareManifest() {
       style: 'feature', primary: row.title, secondary: row.tag, caption: 'ORIGINALS'
     })),
     ...trackEntries(),
+    ...[
+      ['v1', 'BEYOND THE FINISH.', 'HLGDW V1', '终点之外，世界才刚刚开始。沿五色丝带，从一场百米走进实验室、世界、创作和期刊。'],
+      ['arena','数字竞技场','ARENA','选择一组研究分段，输入个人百米用时，逐米回看差距。'],
+      ['arena/race','百米回放','100 M','拖动时间轴，从三个视角读一场虚拟对决。'],
+      ['arena/baton','接力挑战','RELAY','与朋友分享接力棒。开一条新的接力链，轮流完成挑战。'],
+      ['lab','工程实验室','LAB','从信号到电路，试用六台虚拟仪器与十二个快捷计算工具。'],
+      ['lab/tools','工程计算工具箱','TOOLS','从欧姆定律到串口波特率，修改输入参数，查阅推导和结果。'],
+      ['lab/chrono','拆解计时链路','CHRONO','给计时链路做一次误差预算，看看影响读数的环节。'],
+      ['lab/intelligence','双榜模型图鉴','INTELLIGENCE','在同一张表里查阅两份榜单，试算调用费用和本地显存。'],
+      ['world','世界地图','WORLD','选择一座城市，沿着此刻的日照边界，查看时差和运动故事。'],
+      ['world/cities','城市指南','CITIES','从合肥和阜阳出发，探索一座座城市的场馆与田径记忆。'],
+      ['studio','工作室创作台','STUDIO','用照片、成绩与文字排一张海报，在浏览器中完成创作。'],
+      ['studio/templates','创作模板库','PRESS','从四十套模板出发，切换画幅，编辑图层，导出本机作品。'],
+      ['studio/collection','好物馆','COLLECTION','选一件趁手的工具，收下离线资源，打开在线模板或看看设计手稿。'],
+      ['journal','终点之外 · 创刊号','JOURNAL','一场百米有多长？用秒表、相机与一张分段表，分别作答。']
+    ].map(([path,title,primary,intro])=>({
+      key:path==='v1'?'v1':'v1-'+path.replaceAll('/','-'),href:'#/'+path,title,primary,intro,secondary:title,
+      caption:'HLGDW  /  V1',style:'volume'
+    })),
+    ...issue.map(i=>({
+      key:'journal-'+i.slug,href:i.href,title:i.title,intro:i.lead,primary:i.mark,secondary:i.title,
+      schema:'Article',style:'volume',caption:'JOURNAL  /  001     ·     0'+(i.index+1)
+    })),
     { key: 'ai-real-test-v0-1', href: '#/ai/real-test', title: '工程 AI 实测 · v0.1 题库',
       intro: '从 Verilog 到田径计时，' + domains.length + ' 个领域共 ' + tasks.length + ' 道原创题。先独立作答，再核对推导与判分依据。',
       style: 'task', primary: 'v0.1', secondary: '工程 AI 实测', caption: 'REAL TEST' },

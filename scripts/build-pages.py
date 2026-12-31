@@ -22,7 +22,7 @@ PUBLIC = re.compile(
     r"|downloads/[a-z][a-z0-9-]*\.(?:zip|pdf|xlsx|docx|pptx|ics)"
     r"|downloads/hlgdw-black-8k\.png"
     r"|data/[A-Za-z0-9][\w.-]*\.json|model-notes\.json"
-    r"|js/(?:(?:pages|data|race|city|studio|real-test|space)/)?[A-Za-z0-9][\w.-]*\.js|css/[A-Za-z0-9][\w.-]*\.css"
+    r"|js/(?:(?:pages|data|race|city|studio|real-test|space|arena|lab|world|press|my)/)?[A-Za-z0-9][\w.-]*\.js|css/[A-Za-z0-9][\w.-]*\.css"
     r"|[A-Za-z0-9][\w.-]*\.(?:html|txt|xml|xsl|css))"
 )
 

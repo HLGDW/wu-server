@@ -81,11 +81,11 @@ body { margin:0; width:1200px; height:630px; overflow:hidden; background:#050505
 .mark h1 { top:164px; font-size:108px }
 .story .photo { width:855px }
 .portrait .photo { width:664px; object-position:center 22% }
-.home .photo { width:100% }
+.home .photo { width:66% }
 .shade { position:absolute; inset:0; background:linear-gradient(90deg,#050505 43%,transparent 57%) }
 .story .shade { background:linear-gradient(90deg,#050505 29%,#050505d8 40%,transparent 61%) }
 .portrait .shade { background:linear-gradient(90deg,#050505 45%,transparent 61%) }
-.home .shade { background:linear-gradient(90deg,#030303 0%,#030303ed 23%,#030303b3 39%,transparent 70%) }
+.home .shade { background:linear-gradient(90deg,#030303 0%,#030303 34%,#030303df 42%,transparent 68%) }
 .logo { position:absolute; left:60px; top:54px; width:190px }
 h1 { position:absolute; top:223px; left:64px; margin:0; max-width:490px; line-height:1.13;
   font-size:85px; letter-spacing:-.05em; font-weight:800 }
@@ -147,6 +147,11 @@ EDITORIAL_CSS = """
 .task .primary, .meet .primary { color:#e5cb97 }
 .task .secondary { width:620px; font-size:65px }
 .template5 h1 { font-size:138px }
+.volume h1 { bottom:136px; font-size:156px }
+.volume .secondary { font-size:52px; margin-top:18px; letter-spacing:.01em }
+.volume p { color:#e6e6e6; font-size:24px; font-weight:600; letter-spacing:.12em }
+.volume .shade { inset:73px 64px auto auto; height:18px; width:100px; transform:skew(-20deg);
+  background:linear-gradient(90deg,#e63946 18%,#050505 18% 21%,#f4842c 21% 38%,#050505 38% 41%,#f2c230 41% 59%,#050505 59% 62%,#1fb6a6 62% 79%,#050505 79% 82%,#2e7cd6 82%) }
 """
 
 
@@ -175,7 +180,7 @@ def compose(item, logo, font):
     photo = image_uri(PHOTOS.get(key, item["img"]))
     if key == "home":
         style = "home"
-        lines = ("SET THE", "PACE.")
+        lines = ("BEYOND", "THE FINISH.")
         caption = ""
     elif key in HEADLINES:
         style = "story"
@@ -213,7 +218,7 @@ def run():
     args = parser.parse_args()
     items = json.loads(subprocess.check_output(
         ["node", "scripts/generate-share.mjs", "--covers"], cwd=ROOT))
-    items.append({"key": "home", "img": "/hero-finish.jpg", "cover": "/og.jpg"})
+    items.append({"key": "home", "img": "/hero-relay.jpg", "cover": "/og.jpg"})
     logo = image_uri("/assets/hlgdw-logo.png")
     font = b64encode((ROOT / "assets/anton-latin.woff2").read_bytes()).decode("ascii")
     pending = {}

@@ -1,6 +1,6 @@
 import { bindReaction, reactionPanel } from './reaction.js';
 import { ARTICLES } from './content.js';
-import { esc, reducedMotion, activeLayer, storageGet } from './utils.js';
+import { esc, reducedMotion, activeLayer, storageGet, revealPhotos } from './utils.js';
 import { mountProfile } from './profile.js';
 import { getResume, listSaved, localKey } from './library.js';
 const getCatalogue = async options => (await import('./catalogue.js')).getCatalogue(options);
@@ -10,9 +10,9 @@ import { validateRanks } from './ranks.js';
 // 主标固定，照片、说明和行动入口同步切换。
 const frames = [
   {
-    photo: ['hero-finish', 1920, 960, '巴黎奥运会男子百米决赛冲线', '巴黎 · 百米冲线'],
-    action: '看本周发布',
-    url: '#/weekly',
+    photo: ['hero-relay', 1920, 1280, '蓝色跑道上，运动员张开双臂迎接终点', '跑道 · 冲线'],
+    action: '探索 V1',
+    url: '#/v1',
   },
   {
     photo: ['hero-start', 1763, 1175, '巴黎奥运会男子百米选手在起跑器上就位', '巴黎 · 起跑线'],
@@ -35,13 +35,14 @@ const frames = [
     url: '#/region',
   },
 ];
-const disciplines = ['100 M   /   FINISH', '100 M   /   START', 'ATHLETICS   /   STADIUM', 'AI   /   COMPUTING', 'CITY   /   SHANGHAI'];
+const disciplines = ['V1   /   FINISH LINE', '100 M   /   START', 'ATHLETICS   /   STADIUM', 'AI   /   COMPUTING', 'CITY   /   SHANGHAI'];
 const duration = 9000;
 function frameImage(index) {
   const [name, w, h, alt] = frames[index].photo;
+  if (!index) return `<picture><source media="(max-width: 1360px)" srcset="/assets/hero-lane-relay.webp">
+    <img src="/hero-relay.jpg" width="1920" height="1280" alt="${esc(alt)}" fetchpriority="high" decoding="async"></picture>`;
   const preview = '/assets/hero-' + name.replace(/^hero-/, '') + '-960.webp';
-  const middle = index === 0 ? '/assets/hero-finish-1536.webp 1536w, ' : '';
-  const markup = `<img src="/${name}.jpg" srcset="${preview} 960w, ${middle}/${name}.jpg ${w}w"
+  const markup = `<img src="/${name}.jpg" srcset="${preview} 960w, /${name}.jpg ${w}w"
     sizes="(max-width: 600px) 960px, 100vw" width="${w}" height="${h}" alt="${esc(alt)}"
     decoding="async" fetchpriority="${index ? 'low' : 'high'}">`;
   return `<picture><source media="(max-width:600px)" srcset="${preview}">${markup}</picture>`;
@@ -62,13 +63,14 @@ function hero() {
       </div>
       <div class="hero-center wrap" aria-live="off" aria-atomic="true">
         <p class="frame-discipline" lang="en">${disciplines[0]}</p>
-        <h1 class="hero-tag" id="homeTitle" lang="en"><span>SET THE</span> <span>PACE<i>.</i></span></h1>
-        <p class="home-credo">从跑道，到科技。保持视野，持续向前。</p>
+        <h1 class="hero-tag" id="homeTitle" lang="en"><span>BEYOND</span> <span>THE FINISH<i>.</i></span></h1>
+        <p class="home-credo">终点之外，世界才刚刚开始。</p>
         <div class="cta-row">
-          <a class="btn primary" href="#/race-lab">试一次第九道 <span aria-hidden="true">↗</span></a>
+          <a class="btn primary" href="#/arena">进入竞技场 <span aria-hidden="true">↗</span></a>
           <a class="frame-action" href="${esc(first.url)}">${esc(first.action)}</a>
         </div>
       </div>
+      <div class="finish-rule" aria-hidden="true"><span>HLGDW &nbsp; / &nbsp; V1</span></div>
       <div class="hero-controls wrap">
         <div class="dots" id="dots" role="group" aria-label="选择照片">
           ${frames.map((frame, i) => `
@@ -291,7 +293,8 @@ function startingLine() {
       <p lang="en">THE NINTH LANE</p>
       <h2 id="laneNineTitle">冠军冲线时，<br>你在哪？</h2>
       <div class="duel-actions">
-        <a href="#/features/bolt-958">读懂 9.58 秒 ↗</a>
+        <a href="#/journal/features/bolt-958">读懂 9.58 秒 ↗</a>
+        <a href="#/race-lab">经典第九道 ↗</a>
         <a href="#/reaction">测起跑反应 ↘</a>
       </div>
     </div>
@@ -328,7 +331,7 @@ function bindPreview(main) {
       row.style.setProperty('--distance', data.you.positionAt(9.58) + '%');
       row.querySelector('b').textContent = data.delta > 0 ? '领先 ' + data.delta.toFixed(2) + ' s' : data.distance.toFixed(1) + ' m';
       output.textContent = (event ? '' : '示例 · ') + data.summary + '。' + data.card.note;
-      if (event?.type === 'submit') location.hash = '#/race-lab?' + data.input.query;
+      if (event?.type === 'submit') location.hash = '#/arena/race?time=' + encodeURIComponent(entry.trim());
     } catch (error) {
       if (turn !== next) return;
       row.style.setProperty('--distance', '0%');
@@ -366,18 +369,21 @@ function citySpread() {
 
 function lanes() {
   const sections = [
-    ['TRACK', '田径', 'track', 'start', [['训练日', 'training'], ['赛历', 'track?tab=calendar'], ['工具箱', 'tools']]],
-    ['AI', '人工智能', 'ai-desk', 'ai', [['决策台', 'ai-assistant'], ['模型榜', 'ai'], ['解法盲选', 'ai/real-test/blind']]],
-    ['STUDIO', '创作', 'studio', 'studio', [['节奏卡', 'pace'], ['城市', 'region'], ['制作手记', 'notes']]],
+    ['ARENA', '竞技场', 'arena', 'lane-start', [['训练日', 'training'], ['赛历', 'track?tab=calendar'], ['田径频道', 'track']]],
+    ['LAB', '实验室', 'lab', 'lane-ai', [['模型图鉴', 'lab/intelligence'], ['双榜', 'ai'], ['计时链路', 'lab/chrono']]],
+    ['WORLD', '世界', 'world', 'city-960', [['城市指南', 'world/cities'], ['合肥', 'world?city=hefei'], ['城市护照', 'my?tab=passport']]],
+    ['STUDIO', '创作', 'studio', 'lane-studio', [['海报模板', 'studio/templates'], ['好物', 'studio/collection'], ['我的作品', 'studio/works']]],
+    ['JOURNAL', '期刊', 'journal', 'finish-960', [['每周发布', 'weekly'], ['专题', 'features'], ['制作手记', 'notes']]],
   ];
   return `<section class="gal home-lanes wrap" tabindex="-1" aria-label="探索工作室">
+    <div class="home-heading"><h2>探索工作室</h2><a class="home-more" href="#/my">我的空间 ↗</a></div>
     <div class="lanes-grid">
-      ${sections.map(([title, name, route, image, links]) => `
+      ${sections.map(([title, name, route, image, links], index) => `
         <article class="home-lane">
           <a class="lane-photo" href="#/${route}">
-            <img src="/assets/hero-lane-${image}.webp" alt="" loading="lazy" width="800" height="640">
+            <template data-photo><img src="/assets/hero-${image}.webp" alt="" decoding="async" width="800" height="640"></template>
             <h2><span lang="en">${title}</span>${name}</h2>
-            <span aria-hidden="true">↗</span>
+            <span aria-hidden="true">0${index+1} ↗</span>
           </a>
           <div class="home-lane-links">${links.map(([label, link]) => `<a href="#/${link}">${label}</a>`).join('')}</div>
         </article>`).join('')}
@@ -726,8 +732,8 @@ function bindHero(root) {
 function showIdentity(landingPage) {
   if (!landingPage || reducedMotion() || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
   try {
-    if (sessionStorage.getItem('hlgdw25:intro:50')) return;
-    sessionStorage.setItem('hlgdw25:intro:50', '1');
+    if (sessionStorage.getItem('hlgdw25:intro:v1')) return;
+    sessionStorage.setItem('hlgdw25:intro:v1', '1');
   } catch { /* 禁用存储时，每次加载最多挂载一次首页。 */ }
   const intro = document.createElement('div');
   intro.className = 'studio-intro';
@@ -752,6 +758,7 @@ export function initHome(main, landingPage) {
   showIdentity(landingPage);
   main.innerHTML = hero() + startingLine() + lanes() + happening() + citySpread() + reactionPanel() + flagship() + store() + updates()
     + '<section class="gal home-profile wrap"><div class="matrix"></div><a class="home-more" href="#/join">加入共创 ↗</a></section>';
+  revealPhotos(main);
   bindPreview(main);
   bindReaction(main.querySelector('#reaction'));
   const now = main.querySelector('.home-now');

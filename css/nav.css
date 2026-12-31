@@ -420,3 +420,22 @@
   body:has(#page.show .st-edit) #pocketNav { display:none }
   body:has(#page.show .st-edit) { padding-bottom:env(safe-area-inset-bottom) }
 }
+
+/* G / L / W / D / H follow the channel order. */
+#gnav .mobile-my {display:none}
+#gnav nav a {flex-direction:column;gap:3px;padding-inline:5px}
+#gnav nav span {font:600 10px/1.1 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ccc}
+#gnav nav a::after {bottom:-4px}
+#gnav nav a:nth-child(1),#pocketNav a:nth-child(1){--strand:#f2c230}
+#gnav nav a:nth-child(2),#pocketNav a:nth-child(2){--strand:#f4842c}
+#gnav nav a:nth-child(3),#pocketNav a:nth-child(3){--strand:#2e7cd6}
+#gnav nav a:nth-child(4),#pocketNav a:nth-child(4){--strand:#1fb6a6}
+#gnav nav a:nth-child(5),#pocketNav a:nth-child(5){--strand:#e63946}
+#gnav nav a.on::after,#pocketNav a.on::before {background:var(--strand)}
+#gnav nav a:is(.on,:hover) span {color:#fff}
+#gnav .nav-directory {max-width:1440px;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:2%}
+.nav-group:nth-child(6){--lane:var(--hlgdw-orange)}
+.nav-group:nth-child(7){--lane:var(--hlgdw-teal)}
+@media (max-width:1024px) {
+  #gnav:not(.drawer-open):has(.nav-back[hidden]) .mobile-my {display:grid;place-items:center;grid-column:1;min-height:44px;width:44px;font:600 13px monospace;letter-spacing:.05em;justify-self:start}
+}

@@ -2,9 +2,11 @@
 
 <img src="assets/hlgdw-logo.svg" alt="HLGDW" width="240" />
 
-**HLGDW · SET THE PACE.**
+**HLGDW V1 · BEYOND THE FINISH.**
 
-田径、AI 与创作。
+终点之外，世界才刚刚开始。
+
+[打开 V1](https://hlgdw.pages.dev/#/v1) · [竞技场](https://hlgdw.pages.dev/#/arena) · [实验室](https://hlgdw.pages.dev/#/lab) · [世界](https://hlgdw.pages.dev/#/world) · [模板库](https://hlgdw.pages.dev/#/studio/templates) · [期刊](https://hlgdw.pages.dev/#/journal) · [个人空间](https://hlgdw.pages.dev/#/my)
 
 [在线访问](https://hlgdw.pages.dev) · [第九道](https://hlgdw.pages.dev/#/race-lab) · [城市](https://hlgdw.pages.dev/#/region) · [创作台](https://hlgdw.pages.dev/#/studio) · [工程题库](https://hlgdw.pages.dev/#/ai/real-test) · [AI 双榜](https://hlgdw.pages.dev/#/ai) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
 
@@ -26,7 +28,19 @@
 
 > 五个字母也源自五位好友的姓氏——何 · 刘 · 郭 · 戴 · 吴。HLGDW 由一人主理，带着伙伴同行的精神持续向前。
 
-## HLGDW 5.0 · 第九道
+## 从一场百米开始
+
+在 [竞技场](https://hlgdw.pages.dev/#/arena/race?time=12.00) 输入用时，选两名参照，拖到冲线时刻。个人分段为估算。把结果做成海报，或用 [接力链接](https://hlgdw.pages.dev/#/arena/baton) 邀请下一棒。链接会公开挑战文字及最近 8 棒的自填昵称、用时。
+
+| 入口 | 能做什么 |
+| --- | --- |
+| [实验室](https://hlgdw.pages.dev/#/lab) · [模型图鉴](https://hlgdw.pages.dev/#/lab/intelligence) | 6 台仪器与 12 个计算器覆盖计时、采样和电路。模型图鉴读取现有双榜，可对比 3 款、记录笔记、根据输入估算成本和显存。无需配置推理服务。 |
+| [世界](https://hlgdw.pages.dev/#/world) | 在球面或平面地图上找 60 座城市，阅读 16 份指南。时钟取自设备时间，日照为估算。 |
+| [模板库](https://hlgdw.pages.dev/#/studio/templates) · [好物馆](https://hlgdw.pages.dev/#/studio/collection) | 40 个模板、8 种画幅。好物馆的 102 项包括 28 个下载、40 个模板、12 个计算器、13 组在线工具和 9 款概念周边。照片仅用于本次编辑，重开工程需重选。 |
+| [创刊号](https://hlgdw.pages.dev/#/journal/issues/001) | 阅读三篇带试算的文章，划线、续读、制卡，或通过打印全刊保存 PDF。 |
+| [个人空间](https://hlgdw.pages.dev/#/my?tab=data) | v4 备份涵盖 21 组本机数据，可导入 v1–v4。口令留空导出明文，填写则加密，遗忘口令无法恢复。照片需另存。 |
+
+## 5.0 经典入口 · 第九道
 
 从 [第九道](https://hlgdw.pages.dev/#/race-lab) 输入百米成绩，拖到冠军冲线的一刻，查看自己还差多少米。可以把这次对决送到创作台，或留在自己的浏览器里重放。
 
@@ -42,7 +56,7 @@
 
 **工程题库与双榜分开维护。** 当前 `js/data/real-test-results.js` 的快照与运行记录均为空。盲选的两份解法由编辑编写，个人选择不计模型成绩。[第三方双榜](https://hlgdw.pages.dev/#/ai) 与决策台手填值也不计入。发布自测结果需至少 5 个不同模型 ID，每个版本 12 题各独立运行 3 次，核实原始记录后按 [实测说明](scripts/real-test/README.md) 离线校验。原始答卷留在仓库外。
 
-**备份与照片。** [我的空间](https://hlgdw.pages.dev/#/space?tab=data) 的 v3 备份包含 10 组数据，新增城市护照、对决和创作草稿。草稿照片存于本机 IndexedDB，备份和排版 JSON 不含照片，请另存原图。可导入 v1、v2，旧文件不覆盖新增分组。供 4.0 使用的 v2 导出会省略新分组、新收藏类型和专题阅读进度。跨设备需手动导出和导入。
+**旧版备份与照片。** [我的空间](https://hlgdw.pages.dev/#/space?tab=data) 的 v3 备份包含 10 组数据，新增城市护照、对决和创作草稿。草稿照片存于本机 IndexedDB，备份和排版 JSON 不含照片，请另存原图。可导入 v1、v2，旧文件不覆盖新增分组。供 4.0 使用的 v2 导出会省略新分组、新收藏类型和专题阅读进度。跨设备需手动导出和导入。
 
 ## 开发与内容维护
 
@@ -55,7 +69,7 @@
 | 创作、空间与好物 | `js/studio/` 负责模板、绘制与草稿，`js/space/` 管理护照、对决及年度回顾。好物以 `js/catalogue.js` 为准，`data/store.json` 仅保留旧版四条。替换文件同步核对字节数、许可、预览和下载。 |
 | 文章、专题与来源 | `js/content.js` 的 NEWS 和 ARTICLES 供阅读器和 RSS 共用。新稿设固定 ID、周刊键与 pubDate，保留 legacyIndex 和 RSS GUID。专题在 `js/data/features.js`。用 `node scripts/review-sources.mjs` 列复核队列，阅读原文后再改核实日期。 |
 | AI | `js/ai-desk.js` 维护动态。工程题目、答卷摘要与人工点评分放在 `js/data/real-test-*.js`。第三方榜单来自 `data/llm-top20.json`，人工点评按 model_id 写入 `model-notes.json`，缺评显示「待补充点评」。 |
-| 分享与版本 | `js/share-manifest.js` 定义公开链接。5.0 共 118 个分享页，含 1200 × 630 封面、独立元数据与结构化数据。变更图片或条目时先执行 `python scripts/share-covers.py`，再执行 `node scripts/generate-share.mjs` 同步页面、站点地图和公开搜索索引。城市、运动员、专题、模板、工程题、好物或工作流改动后也要刷新索引，周榜和全文仍直接读源文件。版本条目在 `js/pages/changelog.js`。 |
+| 分享与版本 | `js/share-manifest.js` 定义公开链接。V1 共 135 个分享页、136 张封面和 137 条站点地图链接，含 1200 × 630 封面、独立元数据与结构化数据。变更图片或条目时先执行 `python scripts/share-covers.py`，再执行 `node scripts/generate-share.mjs` 同步页面、站点地图和公开搜索索引。城市、运动员、专题、模板、工程题、好物或工作流改动后也要刷新索引，周榜和全文仍直接读源文件。版本条目在 `js/pages/changelog.js`。 |
 
 每个新增公开文件都要登记在 `server.py` 的 `STATIC_FILES`，同时核对 `scripts/build-pages.py` 的目录规则及 `pages/_headers`。构建脚本只按白名单复制公开文件和固定配置。
 
@@ -79,11 +93,12 @@ python -B scripts/smoke/journeys.py --widths 390,768,1024,1440 --output ../journ
 python -B scripts/smoke/studio.py --output ../studio.json
 python -B scripts/smoke/history.py --output ../history.json
 python -B scripts/smoke/mega.py --output ../mega.json
+python -B scripts/smoke/v1.py --jobs 3 --output ../v1.json
 git diff --check
 git diff -- data/
 ```
 
-`routes.py` 核对通用页面、旧链接与商品，`mega.py` 覆盖 5.0 交互和路由矩阵。四档宽度为 390、768、1024、1440。检查控制台、HTTP 状态、图片解码、横向溢出、单页脚、返回位置与焦点。单测核对 RSS，下载脚本检查文件与部署清单。无专项数据改动时 `git diff -- data/` 应为空。标志复核可加 `--strict` 检查像素。写入测试只在隔离环境模拟，禁用邮件转发。
+`v1.py` 检查新版入口、模块与旧路由兼容性。`routes.py` 核对通用页面、旧链接与商品，`mega.py` 覆盖 5.0 交互和路由矩阵。四档宽度为 390、768、1024、1440。检查控制台、HTTP 状态、图片解码、横向溢出、单页脚、返回位置与焦点。单测核对 RSS，下载脚本检查文件与部署清单。无专项数据改动时 `git diff -- data/` 应为空。标志复核可加 `--strict` 检查像素。写入测试只在隔离环境模拟，禁用邮件转发。
 
 ## 发布与维护
 

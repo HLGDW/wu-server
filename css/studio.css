@@ -95,3 +95,36 @@
   .st-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
   .st-edit .st-bar { align-items: center; }
 }
+
+/* V1 模板入口。下方经典编辑器与旧版草稿沿用原数据格式。 */
+.st-press { display:grid; grid-template-columns:1.08fr .92fr; background:#111113; border:var(--st-border); margin-top:24px; }
+.st-press-copy { padding:clamp(24px,4vw,56px); }
+.st-press-copy>p:first-child { font:600 .78rem/1.4 Consolas,monospace; letter-spacing:.14em; color:var(--muted); }
+.st-press-copy h2 { font:400 clamp(5rem,9vw,8.2rem)/1 Anton,Impact,sans-serif; letter-spacing:-.028em; margin:22px 0; }
+.st-press-copy h2 span { color:var(--accent); }
+.st-press-copy>p { color:#c1c1c7; }
+.st-press-copy div { display:flex; align-items:center; flex-wrap:wrap; gap:4px 23px; margin-top:25px; }
+.st-press-copy a { display:inline-flex; align-items:center; font-size:.9rem; }
+.st-press-start { font-weight:650; padding-inline:17px; border-radius:6px; background:var(--text); color:var(--bg0); }
+.st-press-shot { position:relative; display:block; min-width:0; overflow:hidden; }
+.st-press-shot img { position:absolute; inset:0; object-fit:cover; object-position:50% 60%; width:100%; height:100%; }
+.st-press-shot :is(span,small) { position:absolute; left:20px; padding:4px 8px; background:#111113bf; color:#fff; }
+.st-press-shot span { top:20px; font:.8rem/1.6 Consolas,monospace; letter-spacing:.08em; }
+.st-press-shot small { bottom:20px; font-size:.72rem; }
+@media (max-width:760px) {
+  .st-press { grid-template-columns:minmax(0,1fr); margin-top:14px; }
+  .st-press-copy { padding:22px; }
+  .st-press-copy h2 { margin-block:14px; font-size:clamp(3.9rem,15vw,5rem); }
+  .st-press-copy div { margin-top:15px; gap:2px 14px; }
+  .st-press-copy a { font-size:.81rem; }
+  .st-press-start { padding-inline:10px; }
+  .st-press-shot { aspect-ratio:1.8; }
+  .st-press-shot :is(span,small) { left:10px; }
+  .st-press-shot small { bottom:10px; }
+  .st-press-shot span { top:10px; }
+  .st:has(.st-press) .st-tabs { margin-top:14px; gap:0 16px; font-size:.86rem; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .st-press-shot img { transition:transform .5s var(--ease); }
+  .st-press-shot:hover img { transform:scale(1.024); }
+}

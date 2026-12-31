@@ -13,7 +13,7 @@ const limits = { saved: 500, reading: 100, recent: 30 };
 const selector = 'button.save-item[data-save]';
 const titleOK = value => typeof value === 'string' && !!value.trim() && value.length <= 240;
 const hrefOK = href => typeof href === 'string' && href.length <= 420 &&
-  /^#\/[a-z0-9-]+(?:\/(?!\.{1,2}(?:[/?#]|$))[a-zA-Z0-9._-]+){0,2}(?:\?[a-zA-Z0-9_.~%=&,+-]+)?$/.test(href);
+  /^#\/[a-z0-9-]+(?:\/(?!\.{1,2}(?:[/?#]|$))[a-zA-Z0-9._-]+){0,3}(?:\?[a-zA-Z0-9_.~%=&,+-]+)?$/.test(href);
 const unique = rows => new Set(rows.map(r => r.href)).size === rows.length;
 const integer = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const dated = row => integer(row.at, 0, 8640000000000000);
@@ -24,7 +24,7 @@ function validItem(row, group) {
   if (group === 'saved') return kinds.includes(row.kind);
   if (!dated(row)) return false;
   if (group === 'recent') return true;
-  return (row.href === resolveArticle(row.href)?.href || /^#\/features\/[a-z0-9-]+$/.test(row.href)) &&
+  return (row.href === resolveArticle(row.href)?.href || /^#\/(?:journal\/)?features\/[a-z0-9-]+$/.test(row.href)) &&
     typeof row.done === 'boolean' &&
     integer(row.percent, 0, 100) && integer(row.pixel, 0, 10000000) &&
     integer(row.width, 0, 100000) && integer(row.anchor, -1, 10000) &&
@@ -73,7 +73,7 @@ export function remember(href, title) {
   // 不记录来源页、表单预填信息、成绩参数或访客自定义内容。
   const safeDetail = /^#\/(?:workflows\?id=[a-z0-9-]+|tools\?tool=[a-z-]+|track\?event=\d+)$/.test(href);
   const route = safeDetail ? href : resolveArticle(href)?.href || href.split('?')[0];
-  if (!hrefOK(route) || ['#/space', '#/home', '#/contact', '#/join'].includes(route)) return;
+  if (!hrefOK(route) || ['#/space', '#/my', '#/home', '#/contact', '#/join'].includes(route)) return;
   putFirst('recent', { href: route, title: title.trim(), at: Date.now() });
 }
 

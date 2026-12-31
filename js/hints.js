@@ -13,8 +13,7 @@
   }
   const mobile = matchMedia('(max-width:600px)').matches;
   if (['','home','reaction','story'].includes(path)) {
-    const image = mobile || innerWidth * devicePixelRatio <= 960 ? '/assets/hero-finish-960.webp'
-      : innerWidth * devicePixelRatio <= 1536 ? '/assets/hero-finish-1536.webp' : '/hero-finish.jpg';
+    const image = matchMedia('(max-width:1360px)').matches ? '/assets/hero-lane-relay.webp' : '/hero-relay.jpg';
     hint(image,'image');
     hint('/css/home.css','style');
     for (const mod of ['home','reaction','ranks','data/calendar','motion']) hint('/js/' + mod + '.js');
