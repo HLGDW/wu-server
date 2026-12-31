@@ -44,6 +44,7 @@ CATEGORIES = ("意见反馈", "加入我们", "技术交流", "项目合作", "�
               "选题建议", "工具投稿", "加入共创", "商业合作")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 STATIC_FILES = {
+    "/js/data/search-index.js": ("js/data/search-index.js", "text/javascript; charset=utf-8"),
     "/js/hints.js": ("js/hints.js", "text/javascript; charset=utf-8"),
     "/assets/reading-ai-time.webp": ("assets/reading-ai-time.webp", "image/webp"),
     "/assets/reading-hero-start.webp": ("assets/reading-hero-start.webp", "image/webp"),

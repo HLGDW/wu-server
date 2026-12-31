@@ -147,9 +147,19 @@
     // Keep each lazy row in view long enough for the browser to schedule it,
     // even during parallel runs. The final decode and fallback checks still apply.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // IntersectionObserver can run after both frames. decode() on a source-less
+    // thumbnail rejects immediately, so wait for the actual lazy loader first.
+    if (img.dataset.storeSrc && !img.src) {
+      const pending = img.dataset.storeSrc;
+      const until = performance.now() + 1500;
+      while (!img.src && performance.now() < until) await delay(20);
+      check(!!img.src, 'store thumbnail was never requested: ' + pending);
+    }
     if (!loaded(img)) await Promise.race([img.decode().catch(() => {}), delay(1500)]);
   }
-  if (section === 'home' && !rss) {
+  // The anchor routes share home. Let the preview import finish before the
+  // hard reload, which would otherwise abort the request during image checks.
+  if (['home', 'reaction', 'story'].includes(section) && !rss && !article) {
     one('#lanePreview')?.scrollIntoView({ block: 'center', behavior: 'instant' });
     for (let i=0; i<100 && !text('#homeMeters'); i++) await delay(50);
     check(text('#homeMeters') === '76.7 m' && text('#homeEstimate')?.includes('模拟'), 'invalid ninth lane preview');

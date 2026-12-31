@@ -4,6 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { normalizeSearch, compactSearch, searchTokens, matchesSearch, indexSearch, rankSearch, searchHistory } from '../js/search.js';
 import { getCatalogue } from '../js/catalogue.js';
 import { WORKFLOWS } from '../js/flows.js';
+import * as publicIndex from '../js/data/search-index.js';
+import { cities } from '../js/city/index.js';
+import { athletes } from '../js/data/sports.js';
+import { FEATURES } from '../js/data/features.js';
+import { templates } from '../js/studio/registry.js';
+import { tasks } from '../js/data/real-test-tasks.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -134,4 +140,24 @@ test('搜索历史按使用先后归一去重，丢弃无效数据并遵守备�
   assert.deepEqual(searchHistory(rows), ['ＡＩ  模型', '训练表']);
   assert.deepEqual(searchHistory(null), []);
   assert.equal(searchHistory(Array.from({ length: 40 }, (_, i) => String(i))).length, 30);
+});
+
+test('公开搜索索引保持目录顺序、检索字段、别名与缩略图，排除完整详情和本机记录', async () => {
+  const sources = { cities, athletes, FEATURES, templates, tasks, catalogue: await getCatalogue(), WORKFLOWS };
+  assert.deepEqual(Object.keys(publicIndex).sort(), Object.keys(sources).sort());
+  for (const [key, rows] of Object.entries(sources)) {
+    const indexed = publicIndex[key];
+    assert.equal(indexed.length, rows.length, key);
+    for (const [i, item] of indexed.entries()) {
+      for (const [field, value] of Object.entries(item)) {
+        assert.deepEqual(value, rows[i][field], key + '.' + field);
+      }
+      for (const field of ['body', 'draft', 'photo', 'included', 'sources', 'faq', 'steps', 'answer']) {
+        assert.ok(!Object.hasOwn(item, field), key + '.' + field);
+      }
+    }
+  }
+  const terms = ({ name, href, desc, aliases, image }) => ({ name, href, desc, aliases, image });
+  assert.deepEqual(publicIndex.catalogue.map(terms), sources.catalogue.map(terms));
+  assert.deepEqual(publicIndex.WORKFLOWS.map(row => row.aliases), WORKFLOWS.map(row => row.aliases));
 });

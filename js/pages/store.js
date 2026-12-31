@@ -1,5 +1,4 @@
 import { getData } from '../api.js';
-import { getCatalogue } from '../catalogue.js';
 import { publicLink, copyText, esc, toast, reducedMotion } from '../utils.js';
 import { openContact } from './contact.js';
 import { matchesSearch, searchTokens, compactSearch } from '../search.js';
@@ -1013,6 +1012,7 @@ export default async function render(page, { hash, signal, params = new URLSearc
     page.querySelectorAll('[data-lab]').forEach(button => bindVote(button, signal));
     return;
   }
+  const { getCatalogue } = await import('../catalogue.js');
   const items = await getCatalogue();
   if (signal.aborted) return;
   const id = hash.slice('#/store/'.length);

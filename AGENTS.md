@@ -16,7 +16,7 @@
 
 ## 验证与发布
 
-- 好物以 `js/catalogue.js` 为准，5.0 共 50 件、28 个下载。替换文件核对字节数、许可、预览及下载。更新公开条目或配图时依次运行 `python -B scripts/share-covers.py` 和 `node scripts/generate-share.mjs`，保留旧链接。同步核对分享清单、站点地图和白名单。
+- 好物以 `js/catalogue.js` 为准，5.0 共 50 件、28 个下载。替换文件核对字节数、许可、预览及下载。更新公开条目或配图时依次运行 `python -B scripts/share-covers.py` 和 `node scripts/generate-share.mjs`，保留旧链接。同步核对分享清单、站点地图和白名单。公开目录变更后用同一命令刷新 `js/data/search-index.js`，禁止手改索引或写入用户数据。
 - 按 README 执行 Python、Node、内容与题库校验、标志和分享页检查、下载检查及四档 Chrome 烟测。覆盖 `routes.py`、`journeys.py`、`studio.py`、`history.py`、`mega.py`，核对 RSS、静态 MIME、深链强刷、图片、单页脚、横向溢出与控制台。运行 `git diff --check`、`git diff -- data/`。
 - 公开文件使用 UTF-8，JS 用 text/javascript，CSS 用 text/css。同步核对 `scripts/build-pages.py`、`pages/_headers` 与 `offline.js`。嵌套模块统一重新验证，整版上传，禁止单独换入口。只向新建或空目录打包，只发布白名单产物。
 - 在 `js/pages/changelog.js` 维护用户可见版本。正式版按同一提交核对 GitHub、Pages 与 Render，保留上一稳定版本及部署记录。源码推送不能代替 Pages 上传。

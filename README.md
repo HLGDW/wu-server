@@ -55,7 +55,7 @@
 | 创作、空间与好物 | `js/studio/` 负责模板、绘制与草稿，`js/space/` 管理护照、对决及年度回顾。好物以 `js/catalogue.js` 为准，`data/store.json` 仅保留旧版四条。替换文件同步核对字节数、许可、预览和下载。 |
 | 文章、专题与来源 | `js/content.js` 的 NEWS 和 ARTICLES 供阅读器和 RSS 共用。新稿设固定 ID、周刊键与 pubDate，保留 legacyIndex 和 RSS GUID。专题在 `js/data/features.js`。用 `node scripts/review-sources.mjs` 列复核队列，阅读原文后再改核实日期。 |
 | AI | `js/ai-desk.js` 维护动态。工程题目、答卷摘要与人工点评分放在 `js/data/real-test-*.js`。第三方榜单来自 `data/llm-top20.json`，人工点评按 model_id 写入 `model-notes.json`，缺评显示「待补充点评」。 |
-| 分享与版本 | `js/share-manifest.js` 定义公开链接。5.0 共 118 个分享页，含 1200 × 630 封面、独立元数据与结构化数据。变更图片或条目时先执行 `python scripts/share-covers.py`，再执行 `node scripts/generate-share.mjs` 同步页面和站点地图。版本条目在 `js/pages/changelog.js`。 |
+| 分享与版本 | `js/share-manifest.js` 定义公开链接。5.0 共 118 个分享页，含 1200 × 630 封面、独立元数据与结构化数据。变更图片或条目时先执行 `python scripts/share-covers.py`，再执行 `node scripts/generate-share.mjs` 同步页面、站点地图和公开搜索索引。城市、运动员、专题、模板、工程题、好物或工作流改动后也要刷新索引，周榜和全文仍直接读源文件。版本条目在 `js/pages/changelog.js`。 |
 
 每个新增公开文件都要登记在 `server.py` 的 `STATIC_FILES`，同时核对 `scripts/build-pages.py` 的目录规则及 `pages/_headers`。构建脚本只按白名单复制公开文件和固定配置。
 

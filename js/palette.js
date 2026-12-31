@@ -148,28 +148,29 @@ async function modelEntries() {
   });
 }
 
-// 独立加载扩展索引，个别文件读取失败时仍可检索本地栏目与文章。
+// 目录只加载公开检索字段，周榜和可全文查找的原文仍从各自的数据源读取。
+const publicIndex = () => import('./data/search-index.js');
 const sources = new Map([
-  ['城市', async () => (await import('./city/index.js')).cities.filter(row => row.slug !== 'hefei').map(row =>
+  ['城市', async () => (await publicIndex()).cities.filter(row => row.slug !== 'hefei').map(row =>
     entry('地区', row.name, '#/region/' + row.slug, row.tagline, row.en + ' 城市 ' + row.slug, row.zone))],
-  ['运动员', async () => (await import('./data/sports.js')).athletes.map(row =>
+  ['运动员', async () => (await publicIndex()).athletes.map(row =>
     entry('田径', row.name, '#/athletes/' + row.slug, row.summary, row.englishName, '运动员档案'))],
-  ['原创专题', async () => (await import('./data/features.js')).FEATURES.map(row =>
+  ['原创专题', async () => (await publicIndex()).FEATURES.map(row =>
     entry('文章', row.title, '#/features/' + row.slug, row.summary, row.tag, '原创专题'))],
-  ['创作模板', async () => (await import('./studio/registry.js')).templates.map(row =>
+  ['创作模板', async () => (await publicIndex()).templates.map(row =>
     entry('实用工具', row.name, '#/studio/' + row.id, row.description, row.id, '创作台'))],
-  ['工程题库', async () => (await import('./data/real-test-tasks.js')).tasks.map(row =>
+  ['工程题库', async () => (await publicIndex()).tasks.map(row =>
     entry('实用工具', row.title, '#/ai/real-test/' + row.id, row.prompt, row.domain, '工程 AI 实测'))],
   ['榜单', modelEntries],
   ['档案', async () => (await getData('field-notes')).notes.filter(note => plain(note?.name))
     .map(note => entry('踩坑档案', note.name, '#/field-notes?tool=' + encodeURIComponent(note.name),
       [note.verdictText, note.free].filter(Boolean).join(' '), note.forWho, note.category))],
-  ['好物', async () => (await (await import('./catalogue.js')).getCatalogue()).map(item => ({
+  ['好物', async () => (await publicIndex()).catalogue.map(item => ({
     ...entry('灵感好物', item.name, item.href, item.desc, [item.short, item.spec, item.file, item.series, item.scenario].filter(Boolean).join(' '),
       [item.cat, item.format, item.price].join(' · '), item.aliases),
     image: item.image,
   }))],
-  ['工作流', async () => (await import('./flows.js')).WORKFLOWS.map(flow =>
+  ['工作流', async () => (await publicIndex()).WORKFLOWS.map(flow =>
     entry('工作流', flow.title, '#/workflows?id=' + encodeURIComponent(flow.id), flow.desc, 'Agent 提示词', flow.cat, flow.aliases))],
   ['赛事', async () => (await import('./data/calendar.js')).CALENDAR_2027.map((meet, index) =>
     entry('赛事', meet.name, '#/track?event=' + index, meet.highlightNote, meet.englishName,
