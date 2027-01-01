@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "versionCode": 1,
+  "fileName": "HLGDW-X-1.0.0.apk",
+  "packageName": "dev.pages.hlgdw",
+  "minSdk": 26,
+  "bytes": 26279546,
+  "sha256": "8800980efd3edb65cd113fc3d51548e759df10c54a6d87d13a081c76d53fa6a2",
+  "certificateSha256": "f41d155dbe2f2bf4764aab6e95500d81c635eb6529a88e4a46f8288783c99f04",
+  "siteSha256": "bf75ce7b04589c39a9315a902c72f5c20eed9152d908318386076307ef52074d"
+}

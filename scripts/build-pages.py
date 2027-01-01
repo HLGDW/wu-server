@@ -26,7 +26,7 @@ PUBLIC = re.compile(
     r"|assets/v2/posters/prints/[a-z0-9-]+-(?:wide|tall)\.png|share/v2/today-\d{4}-\d{2}-\d{2}\.html"
     r"|assets/anton-latin\.woff2|offline\.js|share/[a-z0-9][a-z0-9-]*\.html"
     r"|downloads/[a-z][a-z0-9-]*\.(?:zip|pdf|xlsx|docx|pptx|ics)"
-    r"|downloads/hlgdw-black-8k\.png"
+    r"|downloads/hlgdw-black-8k\.png|downloads/android\.json"
     r"|data/[A-Za-z0-9][\w.-]*\.json|model-notes\.json"
     r"|js/(?:(?:pages|data|race|city|studio|real-test|space|arena|lab|world|press|my)/)?[A-Za-z0-9][\w.-]*\.js|css/[A-Za-z0-9][\w.-]*\.css"
     r"|[A-Za-z0-9][\w.-]*\.(?:html|txt|xml|xsl|css))"
@@ -97,9 +97,11 @@ def build(root, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path, help="new or empty output directory")
+    parser.add_argument("--apk", type=Path, required=True, help="original signed Android release")
     args = parser.parse_args()
     try:
-        count = build(ROOT, args.target)
+        from android_release import package
+        count = package(globals(), ROOT, args.target, args.apk)
     except (OSError, ValueError, SyntaxError) as exc:
         parser.error(str(exc))
     print(f"Verified {count} files in {args.target.resolve()}")

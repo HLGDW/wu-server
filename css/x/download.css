@@ -1,0 +1,42 @@
+/* Only the public landing page is encoded. Keep the QR margin unscaled and uncropped. */
+.xd { max-width: 1024px; margin-inline: auto; }
+.xd-intro, .xd-guide { display: grid; gap: 28px; align-items: center; }
+.xd-intro { padding-block: clamp(12px, 4vw, 58px) clamp(36px, 6vw, 84px); }
+.xd-main { min-width: 0; }
+.xd-logo { width: clamp(200px, 56vw, 332px); margin-bottom: 24px; }
+.xd h1 { font-size: clamp(2.15rem, 5.1vw, 4.25rem); font-weight: 720; letter-spacing: -.04em; }
+.xd-lead { font-size: clamp(1rem, 1.45vw, 1.19rem); margin-top: 12px; text-wrap: pretty; }
+.xd-info { margin-top: 26px; color: var(--muted); font-size: .9375rem; }
+.xd-tip { margin-top: 12px; color: var(--accent); font-size: .9375rem; }
+.xd-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.xd-actions .btn { min-height: 50px; }
+.xd-actions [data-copy-download] { min-width: 152px; }
+.xd-scan { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: .9375rem; }
+.xd-scan img { width: 111px; border-radius: 8px; image-rendering: pixelated; }
+.xd-guide { align-items: start; border-top: 1px solid var(--line); padding-block: 30px; }
+.xd-guide h2 { font-size: 1.125rem; font-weight: 630; margin-bottom: 10px; }
+.xd-guide p { max-width: 30em; color: var(--muted); font-size: .9375rem; line-height: 1.8; }
+.xd-guide a { color: var(--text); text-decoration: underline; text-underline-offset: 4px; display: inline-block; padding-block: 9px; margin-block: -9px; }
+.xd-verify { border-block: 1px solid var(--line); }
+.xd-verify summary { line-height: 1.65; padding-block: 18px; font-size: .9375rem; }
+.xd-verify summary::marker { color: var(--muted); }
+.xd-verify dl { font-size: .875rem; padding-block: 2px 28px; }
+.xd-verify dt { color: var(--muted); }
+.xd-verify dd { font-family: var(--hlgdw-font-mono); min-width: 0; user-select: all; }
+.xd-verify dd + dt { margin-top: 14px; }
+@media (max-width: 499px) {
+  .xd-actions .btn { width: 100%; }
+}
+@media (min-width: 700px) {
+  .xd-intro { grid-template-columns: minmax(0, 1fr) auto; }
+  .xd-logo { width: clamp(222px, 24vw, 332px); }
+  .xd-scan { flex-direction: column; }
+  .xd-scan img { width: 185px; border-radius: 12px; }
+  .xd-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6vw; padding-block: 40px; }
+  .xd-verify dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 32px; }
+  .xd-verify dd + dt { margin-top: 0; }
+}
+@media (min-width: 1000px) {
+  .xd-scan { margin-inline-end: 6vw; }
+  .xd-scan img { width: 222px; }
+}

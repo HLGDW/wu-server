@@ -44,7 +44,7 @@ node --test tests/*.test.mjs tests/v2/*/*.test.mjs tests/x/*.test.mjs
 python -B scripts/smoke/x-share.py --output ../landings.json
 python -B scripts/smoke/current.py --out ../current-check
 python -B scripts/v2/sync-static.py
-python -B scripts/build-pages.py ../current-release
+python -B scripts/build-pages.py ../current-release --apk "$SIGNED_APK"
 python -B scripts/v2/daily/check.py --dist ../current-release
 ```
 
@@ -141,16 +141,18 @@ git diff -- data/
 
 ## 发布与维护
 
+每次网站发版一起更新 [Android 客户端](https://hlgdw.pages.dev/download)。先按 [同步发布说明](docs/ANDROID_RELEASE.md) 生成新签名包并刷新安装包清单。以下命令中的 SIGNED_APK 为本机已验证原件的完整路径。
+
 1. 以通过回归的同一 Git 提交作为正式版基线。保存提交 SHA、Pages 部署 ID、Render 部署记录与上一稳定版本。分阶段测试无需逐阶段打标签。发布前核对目标项目和生产 D1 绑定。以下命令将白名单文件复制到新建或空目录，再发布到生产分支。
 
    ```sh
-   python -B scripts/build-pages.py ../hlgdw-pages
+   python -B scripts/build-pages.py ../hlgdw-pages --apk "$SIGNED_APK"
    wrangler pages deploy ../hlgdw-pages --project-name hlgdw --branch main --commit-hash "$(git rev-parse HEAD)"
    ```
 
-2. GitHub 推送、Pages 直接上传和 Render 部署分别核验。只上传发布目录，保留子目录及 `_worker.js`、`_routes.json`、`_headers`。Muse 副本只同步公开前端，另核对响应头与 API 转发。Render 新加坡服务 `wu-server` 按 `render.yaml` 用 `python server.py` 启动，使用平台 `PORT`。重部署前备份其独立临时数据。
+2. GitHub 推送、Pages 直接上传和 Render 部署分别核验。只上传发布目录，保留子目录及 `_worker.js`、`_routes.json`、`_headers`、`_redirects` 和经核验的下载分段。Muse 副本只同步公开前端，另核对响应头与 API 转发。Render 新加坡服务 `wu-server` 按 `render.yaml` 用 `python server.py` 启动，使用平台 `PORT`。重部署前备份其独立临时数据。
 3. Pages 由 `pages/_headers` 统一要求入口、分享页、`/js/*`（含嵌套模块）、`/css/*` 和数据重新验证。全量同步同版文件，避免手工拼版本号。`offline.js` 网络优先，断网时尝试已访问的公开资源。API、下载、带查询参数的请求和私有响应不缓存。更新缓存策略时同步检查缓存名与旧缓存清理。直连 Python 的响应头独立。
-4. Pages 高级模式由 `_worker.js` 接管，`/functions` 不叠加执行。`_routes.json` 只匹配 `/api/*`，进入 Worker 的其他请求由 `env.ASSETS.fetch(request)` 交还静态资源。生产与预览都只做 GET / HEAD 验证。
+4. Pages 高级模式由 `_worker.js` 接管，`/functions` 不叠加执行。`_routes.json` 匹配 `/api/*` 与固定的 `/downloads/hlgdw-x.apk`，进入 Worker 的其他请求由 `env.ASSETS.fetch(request)` 交还静态资源。生产与预览都只做 GET / HEAD 验证。
 5. 发布后分别核对主站与 Render 的首页、`/js/pages/race-lab.js`、`/js/race/compare.js`、`/css/base.css`、`/rss.xml`、`/rss.html`、`/api/status`、`/api/poll` 和 `/api/discussions`，检查 MIME、缓存及深链刷新。回退时恢复上一稳定 Pages 部署或从稳定提交重新打包，核对 Render 版本，保留 D1 数据。
 
 ### 讨论、留言和投票存储

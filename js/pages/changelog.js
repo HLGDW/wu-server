@@ -99,7 +99,8 @@ const xRelease = {
     '五色标尺可以拨动了。回到巴黎百米决赛的每一个计时点，或核对 DeepSeek 的成本出处。',
     '把选手和读数放进横竖版海报，朋友扫码后可以接着看。',
     '在 AI 频道查关键人物、公司与榜单历史。从比赛进入主办城市，在好物与探索翻阅海报和刊物。',
-    '在个人空间查看关注项目的变化。本机记录仍可备份和导入。'
+    '在个人空间查看关注项目的变化。本机记录仍可备份和导入。',
+    'Android 客户端上线，可离线回看内置专题。从官网首页点「下载客户端」获取新版安装包。'
   ]
 };
 const fixed = [xRelease, currentRelease, refinement, v1, current, fourth, studio, third, previous, earlier];

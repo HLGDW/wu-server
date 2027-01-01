@@ -32,7 +32,7 @@ function run(path, method = "GET", body, headers = {}, env = {}) {
 
 test("Pages routes and static ASSETS fallback", async t => {
   const upstream = t.mock.method(globalThis, "fetch", () => json())
-  assert.deepEqual(JSON.parse(await read("_routes.json")), { version: 1, include: ["/api/*"], exclude: [] })
+  assert.deepEqual(JSON.parse(await read("_routes.json")), { version: 1, include: ["/api/*", "/downloads/hlgdw-x.apk"], exclude: [] })
   for (const path of ["/", "/index.html", "/assets/logo.png", "/data/discussions.json", "/api-v2/"]) {
     const env = { ASSETS: { fetch: req => new Response(req.url) } }
     const response = await run(path, "GET", undefined, {}, env)

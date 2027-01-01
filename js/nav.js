@@ -54,10 +54,17 @@ function links(items) {
   ).join('');
 }
 
+export function clientLink(label) {
+  const app = window.HLGDW_ANDROID === true;
+  const href = app ? 'https://hlgdw.pages.dev/download' : '#/download';
+  return `<a class="client-link" href="${href}">${app ? '客户端更新' : label}</a>`;
+}
+
 function directory(status) {
-  return `<div class="nav-directory">${groups.map(([label, items]) =>
+  return `<div class="nav-client">${clientLink('下载 Android 客户端')}${status}</div>
+    <div class="nav-directory">${groups.map(([label, items]) =>
     `<div class="nav-group"><h2>${label}</h2>${links(items)}</div>`
-  ).join('')}</div>${status}`;
+  ).join('')}</div>`;
 }
 
 function markCurrent(container, id) {
@@ -253,6 +260,7 @@ export function initNav() {
       <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async"><span aria-hidden="true">X</span>
     </a>
     <a class="nav-back" data-route-back href="#/home" hidden><span aria-hidden="true"></span>返回</a>
+    ${window.HLGDW_ANDROID === true ? '' : `<a class="nav-download" href="#/download" aria-label="下载 Android 客户端">下载<span>客户端</span><i aria-hidden="true">↓</i></a>`}
     <span class="x-share-caption">TRACE <small>分享瞬间</small></span>
     <a id="xDelta" href="#/my?tab=updates" hidden></a>
     <nav aria-label="主导航">${primary.map(([id,label], i) =>
@@ -287,8 +295,14 @@ export function initNav() {
   });
   // Tab follows document order. Arrows move within and between groups.
   toolList.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.target.closest('.client-link') && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      (event.key === 'ArrowUp' ? toolButton : toolList.querySelector('.nav-group a')).focus();
+      return;
+    }
     const link = event.target.closest('a[data-r]');
-    if (!link || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (!link) return;
     const columns = [...toolList.querySelectorAll('.nav-group')];
     const column = columns.indexOf(link.parentElement);
     const rows = [...columns[column].querySelectorAll('a')];
@@ -299,7 +313,7 @@ export function initNav() {
     };
     const next = {
       Home: rows[0], End: rows.at(-1),
-      ArrowUp: rows[row - 1] || toolButton, ArrowDown: rows[row + 1],
+      ArrowUp: rows[row - 1] || toolList.querySelector('.client-link'), ArrowDown: rows[row + 1],
       ArrowLeft: adjacent(-1), ArrowRight: adjacent(1)
     };
     if (Object.hasOwn(next, event.key)) {

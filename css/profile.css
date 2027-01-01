@@ -97,7 +97,10 @@
 #gfoot small { grid-area: copyright; font-size: .75rem; }
 #gfoot small span { margin-left: 16px; letter-spacing: .05em; }
 #gfoot a:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 1100px) {
+@media (min-width: 1025px) and (max-width: 1340px) {
+  #gfoot .foot-meta { padding-right: 36px; }
+}
+@media (max-width: 1200px) {
   #gfoot .foot-inner {
     grid-template-columns: 1fr auto;
     grid-template-areas: "brand worlds" "brand tools" "copyright meta";
@@ -118,4 +121,7 @@
   #gfoot .foot-meta { border-top: 1px solid var(--line); font-size: .75rem; }
   #gfoot small { display: flex; flex-wrap: wrap; justify-content: space-between; }
   #gfoot small span { margin-left: 0; }
+}
+@media (max-width: 391px) {
+  #gfoot .foot-meta, #gfoot .foot-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 }

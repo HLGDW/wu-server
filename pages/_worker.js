@@ -293,11 +293,104 @@ async function edgeStatus(request, db) {
   return reply(request, data)
 }
 
+// Only this static download exceeds the Pages single-file limit. The packer
+// verifies the signed APK and names each asset by the digest of the complete file.
+const APK_CHUNK = 16 * 1024 * 1024
+async function androidAsset(request, env) {
+  const head = request.method === "HEAD"
+  const error = (status, headers = {}) => new Response(null, {
+    status, headers: { "Cache-Control": "no-store", ...headers },
+  })
+  if (!head && request.method !== "GET") return error(405, { Allow: "GET, HEAD" })
+  const asset = name => env.ASSETS.fetch(new Request(new URL("/downloads/" + name, request.url)))
+  const meta = await asset("android.json")
+  if (meta.status !== 200 || !meta.headers.get("Content-Type")?.includes("application/json")) return error(503)
+  const { bytes, sha256, fileName } = await meta.json()
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > APK_CHUNK * 12 ||
+      !/^[a-f0-9]{64}$/.test(sha256) || !/^HLGDW-X-\d+\.\d+\.\d+\.apk$/.test(fileName)) return error(503)
+
+  const etag = '"' + sha256 + '"'
+  let start = 0, end = bytes - 1, status = 200
+  const range = request.headers.get("Range")
+  const match = request.headers.get("If-Range")
+  if (!head && range && (!match || match === etag)) {
+    const spec = /^bytes=(\d*)-(\d*)$/i.exec(range)
+    const invalid = () => error(416, { "Content-Range": "bytes */" + bytes })
+    if (!spec || (!spec[1] && !spec[2])) return invalid()
+    if (spec[1]) {
+      start = Number(spec[1])
+      if (spec[2]) end = Math.min(end, Number(spec[2]))
+    } else {
+      start = Math.max(0, bytes - Number(spec[2]))
+    }
+    if (start > end) return invalid()
+    status = 206
+  }
+  const length = end - start + 1
+  const headers = {
+    "Content-Type": "application/vnd.android.package-archive",
+    "Content-Disposition": 'attachment; filename="' + fileName + '"',
+    "Content-Length": String(length),
+    "Accept-Ranges": "bytes", "ETag": etag,
+    "Cache-Control": "no-store, no-transform", "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  }
+  if (status === 206) headers["Content-Range"] = "bytes " + start + "-" + end + "/" + bytes
+  if (head) return new Response(null, { headers })
+
+  // Validate all responses before sending any bytes. A missing segment may
+  // resolve to the HTML shell with a misleading 200 status on Pages.
+  const parts = []
+  for (let index = Math.floor(start / APK_CHUNK); index <= Math.floor(end / APK_CHUNK); index++) {
+    const pos = index * APK_CHUNK
+    const size = Math.min(APK_CHUNK, bytes - pos)
+    const part = await asset("android-" + sha256 + "-" + index + ".bin")
+    if (part.status !== 200 || !part.body || !part.headers.get("Content-Type")?.startsWith("application/octet-stream") ||
+        (part.headers.has("Content-Length") && Number(part.headers.get("Content-Length")) !== size)) {
+      await part.body?.cancel()
+      for (const prev of parts) await prev.body.cancel()
+      return error(503)
+    }
+    parts.push({ body: part.body, from: Math.max(0, start - pos), to: Math.min(size, end + 1 - pos), size })
+  }
+
+  // Workers derive Content-Length from FixedLengthStream. Pipe full pieces
+  // natively, slicing only for resumed transfers. Never buffer the whole APK.
+  const stream = typeof FixedLengthStream === "function" ? new FixedLengthStream(length) : new TransformStream()
+  async function transfer() {
+    for (const { body, from, to, size } of parts) {
+      if (from === 0 && to === size) {
+        await body.pipeTo(stream.writable, { preventClose: true })
+      } else {
+        const reader = body.getReader()
+        const writer = stream.writable.getWriter()
+        try {
+          for (let offset = 0; offset < to;) {
+            const { done, value } = await reader.read()
+            if (done) throw new Error("APK segment truncated")
+            if (offset + value.length > from) {
+              await writer.write(value.subarray(Math.max(0, from - offset), to - offset))
+            }
+            offset += value.length
+          }
+        } finally {
+          writer.releaseLock()
+          await reader.cancel()
+        }
+      }
+    }
+    await stream.writable.close()
+  }
+  transfer().catch(() => stream.writable.abort()).catch(() => {})
+  return new Response(stream.readable, { status, headers })
+}
+
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url)
     if (!pathname.startsWith("/api/")) {
       try {
+        if (pathname === "/downloads/hlgdw-x.apk") return await androidAsset(request, env)
         return await env.ASSETS.fetch(request)
       } catch {
         return new Response(request.method === "HEAD" ? null : "服务暂时不可用，请稍后重试。", {

@@ -26,3 +26,4 @@
 - 按 README 执行 Python、Node、内容与题库校验、标志和分享页检查、下载检查及四档 Chrome 烟测。增加 `python -B scripts/smoke/x-share.py --output ../landing.json`，覆盖 `routes.py`、`journeys.py`、`studio.py`、`history.py`、`mega.py`、`v1.py`、`current.py`，核对 RSS、静态 MIME、深链强刷、图片、单页脚、横向溢出与控制台。运行 `git diff --check`、`git diff -- data/`。
 - 公开文件使用 UTF-8，JS 用 text/javascript，CSS 用 text/css。同步核对 `scripts/build-pages.py`、`pages/_headers` 与 `offline.js`。嵌套模块统一重新验证，整版上传，禁止单独换入口。只向新建或空目录打包，只发布白名单产物。
 - 在 `js/pages/changelog.js` 维护用户可见版本。正式版按同一提交核对 GitHub、Pages 与 Render，保留上一稳定版本及部署记录。源码推送不能代替 Pages 上传。
+- 官网和 Android 同步发版，见 docs/ANDROID_RELEASE.md。用 scripts/prepare-android.ps1 升版本、生成同快照签名包并刷新 downloads/android.json。原包、签名材料、分段及测试文件不进仓库。scripts/build-pages.py 必须提供 --apk，同批发布 _redirects、静态分段及精确下载路由。预览与正式站各跑 scripts/smoke/android.py，校验固定 /download、真实下载、断点续传和 SHA-256。不允许只推网页或覆盖同版本原件。

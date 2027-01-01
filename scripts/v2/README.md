@@ -46,5 +46,5 @@ GitHub Actions 的本次运行摘要显示北京时间、已刊日期、每个�
 ## 离线核验
 
 - `python -B scripts/v2/daily/run.py --mode check` 校验所有快照、索引、记录来源和对应分享入口。
-- `python -B scripts/build-pages.py <空发布目录>` 按原始白名单构建，随后运行 `python -B scripts/v2/daily/check.py --dist <同一发布目录>` 对照源文件与发布目录。
+- `python -B scripts/build-pages.py <空发布目录> --apk <签名包>` 按白名单和安卓清单构建，随后运行 `python -B scripts/v2/daily/check.py --dist <同一发布目录>` 对照源文件与发布目录。
 - `python -B scripts/v2/daily/check.py --live` 只在所测提交已经上线后执行。只读检查首页、最新一期、日期页、索引、分享页和 RSS。失败不会触发部署。

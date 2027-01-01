@@ -147,6 +147,7 @@
           ai: '.sig-lead .sig-primary[href^="#/ai/item/"]', 'ai-ranking': '#bAA[aria-pressed="true"]',
           'ai/arena': '#bArena[aria-pressed="true"]', 'ai/aa': '#bAA[aria-pressed="true"]',
           trace:'.xt-directory', 'trace/paris':'.xt-race', 'trace/deepseek':'.xt-ai', goods:'.xg-cover',
+          download:'.xd [data-apk][download][href]',
           'ai/people':'.sx-voice', 'ai/companies':'.sx-directory','ai/primer':'.sx-index',
           'ai/latest':'.sig-lines', 'ai/calendar':'.sx-dates', 'ai/pulse':'.sig-lines',
           'ai/models':'.sig-catalog', 'ai/history':'.sx-history', 'ai/insights':'.sig-reading',

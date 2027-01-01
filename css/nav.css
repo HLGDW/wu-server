@@ -223,14 +223,29 @@
 }
 
 :is(#gToolList, #drawer) .nav-group a.on { color: var(--accent); }
+:is(#gToolList, #drawer) .nav-client {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 1080px;
+  margin: 0 auto 18px;
+  border-bottom: 1px solid var(--line);
+}
+:is(#gToolList, #drawer) .client-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+:is(#gToolList, #drawer) .client-link:is(:hover, :focus-visible) { color: var(--accent); }
 :is(#gToolList, #drawer) .nav-status {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 1080px;
-  margin: 12px auto 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  white-space: nowrap;
   font-size: .75rem;
   color: var(--muted);
 }
@@ -340,7 +355,7 @@
   #drawer .nav-group a { min-height: 48px; width: 100%; }
   #drawer .nav-group a:focus-visible { outline-offset: 1px; }
   #drawer .nav-group:first-child a { font-weight: 650; }
-  #drawer .nav-status { margin-top: 4px; padding-top: 10px; }
+  #drawer .nav-client { margin-bottom: 4px; }
   #topBtn {
     position: static;
     z-index: auto;
@@ -395,6 +410,31 @@
 #gnav .brand { width:max-content }
 #gnav .brand span { font:400 22px/1 Anton,Impact,sans-serif; color:white; margin-left:6px }
 #gnav .nav-back { margin-left:133px }
+/* Use the Back control's slot only on the web home page. */
+#gnav .nav-download { display:none }
+#gnav:not(.drawer-open) .nav-back[hidden] + .nav-download {
+  grid-column:1; justify-self:start; display:inline-flex; align-items:center;
+  position:relative; min-height:44px; margin-left:136px; padding:0 13px;
+  font-size:13px; font-weight:600; white-space:nowrap; color:var(--bg0);
+}
+#gnav .nav-download::before {
+  position:absolute; content:''; inset:6px 0; z-index:-1;
+  border-radius:99px; background:var(--text);
+}
+#gnav .nav-download i { margin-left:6px; font:600 16px/1 system-ui }
+#gnav .nav-download:is(:hover,:focus-visible)::before { background:var(--accent) }
+@media (max-width:1024px) {
+  #gnav:not(.drawer-open) .nav-back[hidden] + .nav-download { margin-left:95px; padding:0 9px }
+}
+@media (min-width:370px) and (max-width:767px) {
+  #gnav:not(.drawer-open) .nav-back[hidden] + .nav-download { margin-left:112px }
+}
+@media (max-width:369px) {
+  #gnav:not(.drawer-open) .nav-back[hidden] + .nav-download { margin-left:84px }
+}
+@media (max-width:409px) {
+  #gnav:has(#xDelta:not([hidden])) .nav-download span { display:none }
+}
 #gnav .x-share-caption { display:none }
 #gnav #xDelta {
   grid-column:3; justify-self:end; margin-right:187px; display:inline-flex; align-items:center;

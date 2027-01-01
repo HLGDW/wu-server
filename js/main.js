@@ -10,7 +10,7 @@ import { isGood, essentials } from './x/catalog.js';
 
 // 独立页面所需的样式与模块并行加载，按固定顺序插在 mobile 之前。
 const pageStyles = {
-  trace: 'x/trace', goods: 'x/goods',
+  trace: 'x/trace', goods: 'x/goods', download: 'x/download',
   signal: 'v2/signal', ledger: 'v2/signal', edition: 'v2/edition',
   posters: 'v2/rail', current: 'v2/current', motion: 'v2/track',
   'ai-assistant': 'ai ai-assistant real-test', ai: 'ai real-test', 'real-test': 'ai real-test',
@@ -47,6 +47,7 @@ function styleFor(type) {
 const routes = new Map([
   ['trace', () => import('./x/trace.js')],
   ['goods', () => import('./x/goods.js')],
+  ['download', () => import('./x/download.js')],
   ['current', () => import('./v2/current.js')],
   ['signal', () => import('./v2/ai.js')],
   ['ledger', () => import('./v2/ledger.js')],
@@ -272,8 +273,8 @@ async function render(event) {
   if (returning && screen === url) {
     activateHome(type === 'home');
     document.title = page.querySelector('h1')?.textContent ? page.querySelector('h1').textContent + ' · HLGDW' : defaultTitle;
-    restoreVisit(point || { y: scrollBeforeArticle });
     root.dataset.ready = 'true';
+    restoreVisit(point || { y: scrollBeforeArticle });
     return;
   }
   controller?.abort();
@@ -337,6 +338,8 @@ async function render(event) {
   }
   const anchor = anchors.get(key);
   if (key === 'reaction') document.title = '起跑反应测试 · HLGDW';
+  // The footer must be visible before focus can return to its links.
+  root.dataset.ready = 'true';
   if (point) restoreVisit(point);
   else if (key === 'reaction') view.querySelector('#reactionPad')?.focus({ preventScroll: true });
   else if (anchor) {
@@ -345,7 +348,6 @@ async function render(event) {
     if (key === 'story') destination?.focus({ preventScroll: true });
     if (key === 'now') destination?.querySelector('a')?.focus({ preventScroll: true });
   }
-  root.dataset.ready = 'true';
 }
 
 history.scrollRestoration = 'manual';

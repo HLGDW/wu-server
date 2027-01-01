@@ -33,7 +33,7 @@ RELOAD = {
     "#/ai", "#/sponsor", "#/field-notes", "#/news/0",
     "#/store/slides", "#/workflows", "#/space", "#/pb",
     "#/training", "#/pace", "#/credits", "#/reaction", "#/story", "#/store/mark-8k",
-    "#/trace/paris?at=90m", "#/trace/deepseek?at=paper", "#/goods",
+    "#/download", "#/trace/paris?at=90m", "#/trace/deepseek?at=paper", "#/goods",
     "#/world/cities/hefei", "#/ai/primer", "#/track/calendar", "#/studio/templates",
 }
 SECTIONS = (
@@ -44,7 +44,7 @@ SECTIONS = (
 )
 LEGACY = "home join track ai weekly story reaction contact discuss"
 X_SECTIONS = (
-    "trace trace/paris trace/paris?at=40m&view=share trace/paris?at=90m trace/paris?at=100m "
+    "download trace trace/paris trace/paris?at=40m&view=share trace/paris?at=90m trace/paris?at=100m "
     "trace/paris?at=92.5m&compare=kerley%2Cjacobs&view=share trace/deepseek trace/deepseek?at=paper "
     "trace/deepseek?at=open-r1&view=share goods studio/collection studio/collection/cap studio/posters studio/posters?n=30 "
     "ai/latest ai/people ai/companies ai/calendar ai/models ai/primer ai/history ai/pulse ai/insights "

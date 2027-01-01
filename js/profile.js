@@ -1,4 +1,5 @@
 import { copyText } from './utils.js';
+import { clientLink } from './nav.js';
 
 const letters = [
   ['H', 'Horizon', '视野', '何', '抬起头，看看跑道以外的世界。'],
@@ -57,6 +58,7 @@ export function initFooter() {
       </nav>
       <small>© 2027 HLGDW 个人工作室 <span lang="en">HLGDW X</span></small>
       <nav class="foot-meta" aria-label="联系与来源">
+        ${clientLink('客户端下载')}
         <a href="#/contact" id="footMail" title="复制邮箱并前往联系反馈">联系与投稿<span class="sr-only">，复制邮箱</span></a>
         <a href="#/credits">来源与许可</a><a href="#/privacy">隐私</a>
         <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS</a>
