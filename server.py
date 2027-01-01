@@ -567,6 +567,7 @@ STATIC_FILES = {
     "/css/training.css": ("css/training.css", "text/css; charset=utf-8"),
     "/css/pace.css": ("css/pace.css", "text/css; charset=utf-8"),
     "/css/home.css": ("css/home.css", "text/css; charset=utf-8"),
+    "/css/reaction.css": ("css/reaction.css", "text/css; charset=utf-8"),
     "/css/mobile.css": ("css/mobile.css", "text/css; charset=utf-8"),
     "/css/nav.css": ("css/nav.css", "text/css; charset=utf-8"),
     "/css/pages.css": ("css/pages.css", "text/css; charset=utf-8"),

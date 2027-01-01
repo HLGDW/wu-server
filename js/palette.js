@@ -39,9 +39,9 @@ const v1 = [
 ];
 
 const routes = [
-  ['首页', 'home', '从首页查看工作室精选内容、每周发布和近期项目。'],
+  ['首页', 'home', '浏览五个世界，打开本期期刊。'],
   ['经典版空间', 'space', '回到读过的文章，管理本机收藏、关注与阅读记录。', '最近访问 收藏夹 个人数据 导入 导出'],
-  ['故事', 'story', '认识何刘郭戴吴，查看作品和社交账号。', '关于我们 个人介绍'],
+  ['故事', 'story', '在 V1 导览中点选五个姓氏，读懂 HLGDW。', '关于我们 个人介绍'],
   ['田径', 'track', '读短跑与田赛报道，查看下一场比赛倒计时。', '田径新闻'],
   ['2027 赛历', 'track', '查看赛事日期，下载日历文件。', '日程 ics 田径赛历'],
   ['AI', 'ai', '查看大模型排名、评分和模型信息。', 'ai-ranking'],
@@ -77,7 +77,7 @@ const tools = [
   ['运动员档案', 'track?tab=athletes', '查阅比赛成绩与原始出处。', 'Athletes'],
   ['训练日', 'training', '记录每次训练，查看周跑量和赛季成绩。', '训练日志 训练日记 训练打卡 训练记录 周跑量 training'],
   ['节奏卡', 'pace', '选一张照片，配上成绩、训练记录和个人短句，导出横版或竖版卡片。', '配速卡 节奏卡片 训练卡 运动海报 pace'],
-  ['起跑反应测试', 'reaction', '在首页试试自己的起跑反应。', '起跑反应 反应测试 反应时间 反应速度 reaction'],
+  ['起跑反应测试', 'reaction', '看到 GO 立刻点按，查看最近十次的最佳反应和中位数。', '起跑反应 反应测试 反应时间 反应速度 reaction'],
   ['百米实验室', 'track-lab', '输入百米成绩，比较选手冲线时的身位差。', '百米模拟器 百米赛道实时模拟器 100米 TrackLab 跑步'],
   ['个人 PB 档案', 'pb', '保存短跑成绩、查看趋势，让两次成绩同场回放。', '百米 个人最好成绩 和自己比赛'],
   ['纪念号码布生成器', 'bib', '填写号码和昵称，制作自己的纪念号码布与手机壁纸。', '百米 参赛 跑步'],
@@ -598,7 +598,7 @@ export function openPalette() {
   if (palette.classList.contains('open')) return;
   if (document.querySelector('#drawer.open')) document.getElementById('burger')?.click();
   if (document.querySelector('#posterModal.open')) document.getElementById('posterClose')?.click();
-  trigger = document.activeElement?.closest('#gToolList') ? document.getElementById('gTools') : document.activeElement;
+  trigger = document.activeElement;
   palette.classList.add('open');
   syncLayers();
   fitViewport();
@@ -672,7 +672,7 @@ export function initPalette() {
     closePalette();
     navigateTo('#/search' + (term ? '?' + new URLSearchParams({ q: term }) : ''));
   });
-  bar.append(logo, input, reset, allResults, close);
+  bar.append(logo, input, reset, allResults, document.getElementById('gTools'), close);
   const controls = element('div', 'palette-controls');
   filters = element('div', 'palette-filters');
   filters.setAttribute('role', 'toolbar');

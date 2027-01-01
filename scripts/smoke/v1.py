@@ -27,32 +27,35 @@ else:
 # route: (resolved page type, root marker, minimum entries)
 ROUTES = {
     "home": ("home", "main #home", 1),
-    "v1": ("v1", ".v-tour > section", 5),
+    "v1": ("v1", ".v-tour .v-index a", 5),
+    "story": ("v1", ".v-tour .matrix [data-surname]", 5),
+    "reaction": ("reaction", "#reactionPad[data-state=idle]", 1),
     "arena": ("arena", ".ar-form input[name=time]", 1),
     "arena/race?time=12.00": ("arena", ".ar-visual canvas", 1),
     "arena/baton": ("arena", ".ar-form input[name=nick]", 1),
     "lab": ("lab", "#le-live", 1),
+    "lab/tools": ("lab", ".le-toolgrid a", 12),
     "lab/chrono": ("lab", "[data-action=reset]", 1),
-    "lab/intelligence": ("intelligence", ".iq-list .iq-row", 1),
-    "lab/intelligence/models": ("intelligence", ".iq-list .iq-row", 1),
+    "lab/intelligence": ("intelligence", ".iq-list .iq-row", 10),
+    "lab/intelligence/models": ("intelligence", ".iq-list .iq-row", 10),
     "world": ("world", ".world-stage canvas[width]", 1),
     "world?city=hefei&view=flat": ("world", ".world-stage.is-flat canvas[width]", 1),
     "world/cities": ("world", ".world-index a", 60),
+    "world/cities?tier=guides": ("world", ".world-index a", 16),
     "world/cities/hefei": ("world", "[data-shift]", 1),
     "world/cities/paris?tab=stories": ("world", ".world-story", 1),
     "studio": ("studio", "a[href='#/studio/templates']", 1),
-    "studio/templates": ("press", ".pr-card", 40),
+    "studio/templates": ("press", ".pr-card", 6),
     "studio/templates/w-city-card": ("press", ".pr-editor canvas", 1),
-    "studio/collection": ("collection", ".cl-entry", 1),
+    "studio/collection": ("collection", ".cl-entry", 8),
     "journal": ("journal", ".jn-entry", 3),
     "journal/issues/001": ("journal", ".jn-entry", 3),
     "journal/features/bolt-958": ("journal", ".jn-article", 1),
     "journal/features/photo-finish": ("journal", ".jn-article", 1),
     "journal/features/human-limit": ("journal", ".jn-article", 1),
     "my": ("my", ".my-tabs a[aria-current]", 1),
-    "my?tab=passport": ("my", ".my-tabs a[aria-current][href$=passport]", 1),
-    "my?tab=tape": ("my", ".my-tabs a[aria-current][href$=tape]", 1),
-    "my?tab=data": ("my", ".my-tabs a[aria-current][href$=data]", 1),
+    **{f"my?tab={tab}": ("my", f".my-tabs a[aria-current='page'][href$='?tab={tab}']", 1)
+       for tab in ("overview", "motion", "training", "passport", "works", "saved", "history", "tape", "data")},
 }
 
 CHECK = r"""async ({route, width, type, selector, minimum}) => {
@@ -71,6 +74,34 @@ CHECK = r"""async ({route, width, type, selector, minimum}) => {
   check(type === 'home' || root?.dataset.route === type, 'wrong route type');
   check(visible(heading) && heading.textContent.trim(), 'missing heading');
   check(matches >= minimum, 'expected ' + minimum + ' × ' + selector + ', got ' + matches);
+  const count = selector => root?.querySelectorAll(selector).length || 0;
+  check(count('h1') === 1, 'expected one page heading');
+  if (type === 'home') {
+    check(count(':scope > section') === 3 && count('.home-lane') === 5, 'home sections or lanes');
+    check(heading?.textContent.trim().replace(/\s+/g, ' ') === 'BEYOND THE FINISH.' &&
+      root?.textContent.includes('终点之外，世界才刚刚开始。'), 'brand copy changed');
+  }
+  if (type === 'v1') {
+    check(count('.v-index a') === 5 && count('.matrix [data-surname]') === 5, 'incomplete tour');
+  }
+  if (type === 'my') {
+    check(count('.my-groups a') === 5 && count('.my-groups a[aria-current]') === 1 &&
+      count('.my-tabs a[aria-current="page"]') === 1, 'active group or subview');
+  }
+  if (route === '#/lab') {
+    check(count('.le-entry') === 5 && count('.le-demo a[href^="#/lab/chrono"]') > 0, 'instrument directory');
+  }
+  if (route === '#/world') check(count('.world-guide-list a') === 6, 'featured city count');
+  if (type === 'intelligence') {
+    check(count('.iq nav a') === 7 && count('.iq nav details a') === 3, 'model tabs');
+  }
+  const firstBatch = {
+    '#/studio/templates': width < 768 ? 6 : 12,
+    '#/studio/collection': width < 768 ? 8 : 12,
+    '#/lab/intelligence': 10, '#/lab/intelligence/models': 10,
+    '#/world/cities': 60, '#/world/cities?tier=guides': 16, '#/lab/tools': 12,
+  }[route];
+  if (firstBatch) check(matches === firstBatch, 'expected ' + firstBatch + ' entries, got ' + matches);
   check(footers.length === 1 && footers[0].id === 'gfoot' && visible(footers[0]), 'invalid footer');
   const images = Array.from(document.images);
   const loaded = i => i.complete && i.naturalWidth > 0;

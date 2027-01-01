@@ -147,3 +147,34 @@ export function revealPhotos(root, signal) {
   slots.forEach(slot => observer.observe(slot.parentElement));
   signal?.addEventListener('abort', () => observer.disconnect(), {once:true});
 }
+
+// Each history entry owns its filter and visible rows. Always mount the saved
+// batch synchronously so scroll and focus restoration can find the same link.
+export function catalogBatches({ grid, more, status, unit, step, signal, card, remember, prepare }) {
+  let matches = [];
+  function append(limit) {
+    const start = grid.childElementCount;
+    const next = matches.slice(start, limit);
+    grid.insertAdjacentHTML('beforeend', next.map(card).join(''));
+    const shown = grid.childElementCount;
+    const remaining = matches.length - shown;
+    more.hidden = remaining === 0;
+    more.setAttribute('aria-expanded', String(shown > step));
+    more.textContent = '显示更多（还剩 ' + remaining + ' ' + unit + '）';
+    status.textContent = '已显示 ' + shown + ' / ' + matches.length + ' ' + unit;
+    remember(shown);
+    if (start && next.length) {
+      const first = grid.children[start];
+      const link = first.matches('a') ? first : first.querySelector('a');
+      link.focus({ preventScroll: true });
+      link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    return prepare?.([...grid.children].slice(start));
+  }
+  more.addEventListener('click', () => append(grid.childElementCount + step), { signal });
+  return (rows, saved) => {
+    matches = rows;
+    grid.replaceChildren();
+    return append(Number.isSafeInteger(saved) && saved > step ? saved : step);
+  };
+}

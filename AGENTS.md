@@ -4,10 +4,11 @@
 
 - 先读 README、DESIGN_SYSTEM 和相关源码。保留零构建原生 ESM、模块化 CSS、`index.html` 和唯一 hash 路由 `js/main.js`。页面只注册一次，离开时用 AbortSignal 清理。禁止内联事件、重复页脚和定时轮询 DOM。
 - 五色丝带使用 `assets/hlgdw-logo.svg`，预览可复用 SVG，导出与分享使用透明 `assets/hlgdw-logo.png`。黑底和摄影场景保留原色，V1 主标语为 `BEYOND THE FINISH.`，中文为「终点之外，世界才刚刚开始。」页脚延续 `SET THE PACE.`。复用 `css/base.css` 变量，画布 #0A0A0A，卡片 #111114，抬升层 #141416，文字 #F5F5F7 / #A1A1A6，强调色 #F2C230。版心 1200，导航 64，≤1024 不模糊卡片，底栏仅 ≤767。
-- 首页保留响应式首图，其他轮播图按需加载。支持减少动效、切页暂停、键盘、Esc、滚动及焦点恢复。保留 `#/labs` 和 `#/studio/labs` 的商店实验室页签、`#/ai-ranking`、旧赛事路径、文章 ID、旧数字链接与 RSS GUID。
+- 首页固定响应式冲线摄影，续接五世界与本期期刊，不自动轮播。起跑反应在 `#/reaction`，五姓故事由 `#/story` 直达 V1 导览。支持减少动效、切页暂停、键盘、Esc、滚动及焦点恢复。保留 `#/labs` 和 `#/studio/labs` 的商店实验室页签、`#/ai-ranking`、旧赛事路径、文章 ID、旧数字链接与 RSS GUID。
 
 ## 数据边界
 
+- V1.1 模板库、好物馆和图鉴使用全量搜索与分批显示，筛选时重置数量。使用 `history.replaceState` 时保留已有字段，返回应先还原列表再恢复滚动与焦点。实测站内返回和浏览器前进后退，禁止仅用首页截图代替。
 - V1 主导航为 `#/arena`、`#/lab`、`#/world`、`#/studio`、`#/journal`。保留 `#/my` 和 `#/v1`。沿用零新增支出的方案，避免引入付费依赖。
 - 5.0 经典入口为 `#/race-lab`、`#/track-mode`、`#/region`、`#/studio`、`#/features`、`#/ai/real-test` 和 `#/search`。区分官方成绩、研究拟合和模型插值。稿件、赛历、城市摄影均需来源与日期。运行 `node scripts/review-sources.mjs` 查看复核队列，核对原文后再改核实日期。NEWS 和 ARTICLES 保持可直接解析的 JSON 字面量。
 - 工程盲选使用编辑样例。5.0 初版无已发布的自测模型快照。第三方双榜、个人手填值和练习成绩不能充当自测数据。遵循 `scripts/real-test/README.md`，题目、运行摘要、点评分别维护。原始答卷不进仓库。

@@ -28,11 +28,11 @@ if __name__ == "__main__":
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-HEIGHTS = {390: 844, 768: 1024, 1024: 768, 1440: 900}
+HEIGHTS = {320: 640, 390: 844, 768: 1024, 1024: 768, 1440: 900}
 RELOAD = {
     "#/ai", "#/sponsor", "#/field-notes", "#/news/0",
     "#/store/slides", "#/workflows", "#/space", "#/pb",
-    "#/training", "#/pace", "#/credits", "#/reaction", "#/store/mark-8k",
+    "#/training", "#/pace", "#/credits", "#/reaction", "#/story", "#/store/mark-8k",
 }
 SECTIONS = (
     "home track ai weekly store contact sponsor field-notes changelog track-lab "
@@ -40,7 +40,7 @@ SECTIONS = (
     "track-desk/wind-legal track-desk/news/digest-wind-rounding track/event/doha-diamond-league-2027 "
     "story join poll discuss labs ai/arena ai-ranking space pb tools bib workflows ai-assistant"
 )
-LEGACY = "home join track ai weekly story contact discuss"
+LEGACY = "home join track ai weekly story reaction contact discuss"
 
 
 def all_routes():

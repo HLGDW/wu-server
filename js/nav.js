@@ -11,17 +11,17 @@ const groups = [
   ['V1', [['v1', '版本导览'], ['arena', '数字竞技场'], ['arena/baton', '接力挑战'],
     ['lab', '工程实验室'], ['lab/chrono', '计时链路'], ['lab/intelligence', '模型图鉴']]],
   ['探索', [['world', '世界地图'], ['studio/templates', '模板库'], ['studio/collection', '全部好物'],
-    ['journal', '数字期刊'], ['my', '个人空间'], ['my?tab=tape', '时间胶囊']]],
+    ['journal', '数字期刊'], ['my', '我的空间'], ['my?tab=tape', '时间胶囊']]],
   ['发现', [
-    ['home', '首页'], ['space', '我的空间'], ['store', '好物'],
-    ['weekly', '每周发布'], ['region', '城市'], ['features', '原创专题'], ['labs', '未来实验室']
+    ['home', '首页'], ['story', '名字的由来'], ['space', '经典版空间'], ['store', '经典好物'],
+    ['weekly', '每周发布'], ['region', '经典城市'], ['features', '原创专题'], ['labs', '未来实验室']
   ]],
   ['田径', [
     ['track', '田径频道'], ['race-lab', '第九道'], ['track?tab=athletes', '运动员档案'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
     ['tools', '田径工具箱']
   ]],
   ['训练', [
-    ['training', '训练日'], ['pace', '节奏卡'], ['pb', '个人成绩'], ['bib', '纪念号码布']
+    ['training', '训练日'], ['reaction', '起跑反应'], ['pace', '节奏卡'], ['pb', '个人成绩'], ['bib', '纪念号码布']
   ]],
   ['AI', [
     ['ai', '模型双榜'], ['ai/real-test', '工程 AI 实测'], ['ai/real-test/blind', '解法盲选'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
@@ -34,7 +34,7 @@ const groups = [
 ];
 const sections = {
   'race-lab': 'track', 'track-mode': 'track', athletes: 'track', meets: 'track', features: 'weekly',
-  story: 'home', reaction: 'home', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
+  now: 'home', story: 'v1', reaction: 'arena', 'track-lab': 'track', news: 'track', pb: 'track', bib: 'track', tools: 'track',
   training: 'track', pace: 'track', 'track-desk': 'track', 'track-event': 'track', 'field-notes': 'ai',
   'ai-assistant': 'ai', workflows: 'ai', 'ai-desk': 'ai', 'ai-ranking': 'ai',
   poll: 'weekly', discuss: 'weekly', labs: 'store', join: 'contact'
@@ -42,14 +42,18 @@ const sections = {
 
 let header, menu, burger, drawer, topButton, compact;
 let toolButton, toolList, backLink;
-let home = true, drawerOrigin;
+let home = true, drawerOrigin, checkStatus;
 
 function setTools(open, restoreFocus = false) {
   if (!toolList) return;
   toolList.hidden = !open;
-  header.classList.toggle('tools-open', open);
+  toolList.parentElement.classList.toggle('tools-open', open);
   toolButton.setAttribute('aria-expanded', String(open));
-  if (open) toolList.scrollTop = 0;
+  if (open) {
+    checkStatus?.();
+    toolList.scrollTop = 0;
+    toolList.querySelector('a').focus({ preventScroll: true });
+  }
   if (restoreFocus) toolButton.focus({ preventScroll: true });
 }
 
@@ -132,7 +136,7 @@ export function updateNav(target = '#/home') {
   const active = groups.some(([, items]) => items.some(([id]) => id === exact)) ? exact : current;
   markCurrent(drawer, active);
   markCurrent(toolList, active);
-  toolButton.classList.toggle('on', !menu.querySelector('a.on') && Boolean(toolList.querySelector('a.on')));
+  markCurrent(header.querySelector('.right'), section);
   setTools(false);
   onScroll();
 }
@@ -149,6 +153,7 @@ export function setDrawer(open) {
   burger.setAttribute('aria-label', show ? '关闭菜单' : '打开菜单');
   syncLayers();
   if (show) {
+    checkStatus?.();
     drawer.scrollTop = 0;
     drawer.querySelector('a').focus({ preventScroll: true });
   } else if (restoreFocus || !compact.matches) {
@@ -158,7 +163,7 @@ export function setDrawer(open) {
 }
 
 function bindStatus() {
-  const nodes = document.querySelectorAll('#gnav .nav-status, #drawer .nav-status');
+  const nodes = document.querySelectorAll('#gToolList .nav-status, #drawer .nav-status');
   let lastCheck = 0;
   let request = 0;
   function show(label, online = false, detail = label) {
@@ -194,11 +199,14 @@ function bindStatus() {
     if (id === request) show('暂未确认', false, '暂未确认服务状态');
   }
   addEventListener('offline', check);
-  addEventListener('online', check);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - lastCheck > 60_000) check();
+  addEventListener('online', () => {
+    if (!toolList.hidden || drawer.classList.contains('open')) check();
+    else lastCheck = 0;
   });
-  check();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && (!toolList.hidden || drawer.classList.contains('open'))) checkStatus();
+  });
+  return () => { if (Date.now() - lastCheck > 60_000) check(); };
 }
 
 // First use loads the command index. Navigating away cancels a pending open.
@@ -217,6 +225,7 @@ async function openPalette() {
 export function closePalette() {
   pending = null;
   commands?.closePalette();
+  setTools(false);
 }
 
 export function initNav() {
@@ -244,14 +253,9 @@ export function initNav() {
     <nav aria-label="主导航">${primary.map(([id,label], i) =>
       `<a href="#/${id}" data-r="#/${id}"><span lang="en">${names[i]}</span>${label}</a>`).join('')}</nav>
     <div class="right">
-      <a class="my-space" href="#/my" aria-label="我的空间">我的空间</a>
-      <div class="nav-tools">
-        <button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">全部栏目</button>
-        <div id="gToolList" role="navigation" aria-label="全部栏目" hidden>${directory(status)}</div>
-      </div>
       <button class="nav-search" id="gK" type="button" title="搜索与命令 (${keyboard})" aria-label="搜索与命令" aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" aria-controls="palette"><kbd aria-hidden="true">${keyboard}</kbd></button>
+      <a class="my-space" data-r="#/my" href="#/my" aria-label="我的空间">我的空间</a>
     </div>
-    <a class="mobile-my" href="#/my" aria-label="我的空间">MY</a>
     <button id="msearch" class="nav-search" type="button" aria-label="搜索" aria-haspopup="dialog" aria-controls="palette"></button>
     <button id="burger" type="button" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false"></button>`;
   drawer = document.createElement('nav');
@@ -260,8 +264,15 @@ export function initNav() {
   drawer.innerHTML = directory(status);
   header.querySelector('.nav-skip').addEventListener('click', skipToContent);
   backLink = header.querySelector('[data-route-back]');
-  toolButton = header.querySelector('#gTools');
-  toolList = header.querySelector('#gToolList');
+  const box = document.querySelector('#palette .palette-box');
+  box.insertAdjacentHTML('beforeend', `<button type="button" id="gTools" aria-controls="gToolList" aria-expanded="false">全部栏目</button>
+    <nav id="gToolList" aria-label="全部栏目" hidden>${directory(status)}</nav>`);
+  toolButton = box.querySelector('#gTools');
+  toolList = box.querySelector('#gToolList');
+  box.querySelector('#paletteInput').addEventListener('focus', () => setTools(false));
+  toolList.addEventListener('click', event => {
+    if (event.target.closest('a') && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) closePalette();
+  });
   toolButton.addEventListener('click', () => setTools(toolList.hidden));
   toolButton.addEventListener('keydown', event => {
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
@@ -269,7 +280,7 @@ export function initNav() {
     setTools(true);
     toolList.querySelector(event.key === 'ArrowUp' ? '.nav-group:last-child a:last-child' : 'a').focus();
   });
-  // Keep native Tab order. Arrow keys also work across the five columns.
+  // Tab follows document order. Arrows move within and between groups.
   toolList.addEventListener('keydown', event => {
     const link = event.target.closest('a[data-r]');
     if (!link || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
@@ -291,18 +302,12 @@ export function initNav() {
       next[event.key]?.focus();
     }
   });
-  const tools = toolButton.parentElement;
   document.addEventListener('keydown', event => {
     if (!event.isComposing && event.key === 'Escape' && !toolList.hidden) {
       event.preventDefault();
       setTools(false, true);
     }
   });
-  function dismiss(event) {
-    if (!toolList.hidden && !tools.contains(event.target)) setTools(false);
-  }
-  document.addEventListener('pointerdown', dismiss);
-  document.addEventListener('focusin', dismiss);
   menu = header.querySelector('nav');
   burger = header.querySelector('#burger');
   topButton = document.createElement('button');
@@ -323,7 +328,7 @@ export function initNav() {
   });
 
   burger.addEventListener('click', () => setDrawer(!drawer.classList.contains('open')));
-  for (const button of header.querySelectorAll('#gK, #msearch')) {
+  for (const button of document.querySelectorAll('#gK, #msearch')) {
     button.addEventListener('click', () => {
       setDrawer(false);
       button.focus({ preventScroll: true });
@@ -333,7 +338,6 @@ export function initNav() {
   for (const root of [header, drawer]) {
     root.addEventListener('click', event => {
       if (event.target.closest('a')) {
-        setTools(false, toolList.contains(event.target));
         setDrawer(false);
       }
     });
@@ -346,9 +350,9 @@ export function initNav() {
     const inDirectory = !toolList.hidden;
     setDrawer(false);
     setTools(false);
-    if (inDirectory && compact.matches) burger.focus({ preventScroll: true });
+    if (inDirectory) document.getElementById('paletteInput').focus({ preventScroll: true });
   });
   addEventListener('scroll', onScroll, { passive: true });
   updateNav(location.hash || '#/home');
-  bindStatus();
+  checkStatus = bindStatus();
 }

@@ -14,11 +14,15 @@ const cover = () => `<div class="jn-head">
   <p>一场百米有多长？用秒表、相机与一张分段表，分别作答。</p>
   <a class="btn primary" href="${issue[0].href}">翻开创刊号 ↗</a></div>
   <img src="/assets/hero-finish-960.webp" width="960" height="480" alt="巴黎奥运会百米冲线"></div>
-  <div class="jn-actions"><a href="#/weekly">每周发布</a><a href="#/features">专题档案</a>
-  <a href="#/notes">制作手记</a><a href="#/my?tab=history">划线本</a>
-  <button data-print>打印全刊 / PDF</button><button data-issue>复制本期链接</button></div>
+  <div class="jn-actions"><button data-print>打印全刊 / PDF</button><button data-issue>复制本期链接</button></div>
   ${issue.map(i=>`<a class="jn-entry" href="${i.href}">
-    <b>0${i.index+1}</b><div><p>${i.tag}</p><h2>${i.title}</h2><p>${i.lead}</p></div><em>${i.mark}</em></a>`).join('')}`;
+    <b>0${i.index+1}</b><div><p>${i.tag}</p><h2>${i.title}</h2><p>${i.lead}</p></div><em>${i.mark}</em></a>`).join('')}
+  <details class="jn-more"><summary>更多阅读与划线本</summary>
+    <nav aria-label="更多阅读与划线本" class="jn-actions">
+      <a href="#/weekly">每周发布</a><a href="#/features">专题档案</a>
+      <a href="#/notes">制作手记</a><a href="#/my?tab=history">划线本</a>
+    </nav>
+  </details>`;
 
 const settings = [
   ['末段用时（百分之一秒）',150,190,166],

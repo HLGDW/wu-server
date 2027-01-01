@@ -11,11 +11,11 @@
 .my-wrap a { min-height: 44px; }
 .my-wrap small, .my-note { display: block; color: var(--muted); font-size: .875rem; line-height: 1.7; }
 .my-note + .my-note { margin-top: 10px; }
-.my-top, .my-section > header, .my-tour, .my-issue, .my-stamps article > div {
+.my-top, .my-section > header, .my-issue, .my-stamps article > div {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
 }
 .my-top { margin-bottom: 16px; }
-.my-top h1 { font-size: clamp(1.85rem, 3.8vw, 3rem); font-weight: 650; letter-spacing: -.06em; }
+.my-top h1 { font-size: clamp(2.25rem, 3.8vw, 3rem); font-weight: 650; letter-spacing: -.06em; }
 .my-tag { font: 600 .75rem/1.65 var(--my-mono); letter-spacing: .12em; color: var(--accent); }
 .my-top .my-tag { color: var(--muted); }
 .my-tabs {
@@ -28,12 +28,15 @@
   border-bottom: 2px solid transparent; color: var(--muted); font-size: .94rem; font-weight: 550;
 }
 .my-tabs a[aria-current] { color: var(--text); border-color: var(--accent); }
-.my-heading { margin-block: 36px 10px; letter-spacing: -.045em; }
+.my-groups:has(+ .my-subtabs) { margin-bottom: 6px; }
+.my-subtabs { margin-bottom: 0; gap: 8px; padding-block: 4px 10px; }
+.my-subtabs a { padding: 10px 14px; border: 0; border-radius: 22px; font-size: .875rem; }
+.my-subtabs a[aria-current] { color: var(--accent); background: var(--surface); }
 .my-hero {
-  position: relative; isolation: isolate; min-height: clamp(260px, 26vw, 350px);
+  position: relative; isolation: isolate; min-height: clamp(260px, 24vw, 320px);
   display: grid; gap: 2rem; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); align-items: end;
   background: #0a0a0a url('/assets/hero-lane-start.webp') 54% 77% / cover;
-  padding: clamp(24px, 4.3vw, 64px); border: var(--my-line); border-radius: 14px;
+  padding: clamp(24px, 3.5vw, 48px); border: var(--my-line); border-radius: 14px;
 }
 .my-hero::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
@@ -55,17 +58,21 @@
 .my-actions, .my-count-links, .my-year { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .my-actions:empty { display: none; }
 .my-count-links { column-gap: 22px; }
+.my-kinds { margin-bottom: 12px; }
+.my-kinds summary { padding-block: 10px; font-size: .9rem; }
+.my-kinds a { display: inline-flex; align-items: center; min-width: 44px; font-size: .9rem; color: var(--muted); }
+.my-kinds [aria-current] { color: var(--accent); }
 .my-link, .my-btn, .my-primary { display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   font-size: .9rem; font-weight: 580; min-width: 44px; line-height: 1.4; }
 .my-link { color: var(--accent); }
 .my-primary { background: var(--accent); color: #0a0a0a; border-radius: 8px; padding: 10px 20px; }
 .my-btn { padding: 8px 14px; border: var(--my-line); border-radius: 8px; }
-.my-quick { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); border-bottom: var(--my-line); }
-.my-quick a { display: flex; align-items: center; gap: 10px; font-size: .98rem; font-weight: 580; padding: 20px 8px; }
-.my-quick small { color: var(--muted); font: .75rem var(--my-mono); }
-.my-quick span { color: var(--muted); font-size: .8rem; }
-.my-tour { margin-block: 18px; padding: 16px var(--my-space); border-left: 2px solid var(--accent); background: var(--card); }
-.my-tour p { max-width: 49ch; color: #d4d4d8; font-size: .93rem; }
+.my-notice summary { line-height: 1.5; padding-block: 11px; font-size: .9rem; color: var(--muted); }
+.my-notice summary span { margin-inline-start: 8px; color: var(--text); }
+.my-annual summary { font-weight: 600; padding-block: 16px; border-bottom: var(--my-line); }
+.my-hero + .my-split .my-section { padding-block: 18px; }
+.my-hero + .my-split .my-section header { margin-bottom: 0; }
+.my-hero + .my-split .my-section > .my-note { padding-block: 10px; }
 .my-section { padding-block: var(--my-space); border-bottom: var(--my-line); min-width: 0; }
 .my-section > header { margin-bottom: 12px; }
 .my-section h3 { font-size: clamp(1.1rem,1.7vw,1.4rem); letter-spacing: -.035em; }
@@ -120,24 +127,26 @@
   .my-wrap .my-primary:hover { background: #ffda64; color: var(--bg0); }
 }
 @media (max-width: 920px) {
-  .my-quick { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .my-quick a { padding: 12px 4px; }
   .my-hero { grid-template-columns: minmax(0,1fr) minmax(220px,.82fr); gap: 20px; }
-  .my-tour p { max-width: none; }
 }
 @media (max-width: 740px) {
   .my-split, .my-hero { grid-template-columns: minmax(0,1fr); }
   .my-hero { background-position: 65% 50%; padding: 24px 18px; gap: 30px; }
   .my-hero h2 { margin: 10px 0 18px; }
-  .my-quick { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .my-wrap :is(td,th) { padding-inline: 3px; }
-  .my-tabs { margin-bottom: 16px; }
+  .my-tabs:not(.my-subtabs) { margin-bottom: 16px; }
+  .my-groups { gap: 8px; justify-content: space-between; }
+  .my-groups a { font-size: clamp(.8rem, 3.45vw, .94rem); padding-inline: 0; }
+  .my-hero + .my-split .my-section { padding-block: 12px; }
   .my-top { margin-bottom: 8px; }
   .my-note { font-size: .94rem; }
 }
 @media (max-width: 380px) {
   .my-two { grid-template-columns: minmax(0,1fr); }
-  .my-quick a { font-size: .9rem; gap: 6px; }
+  .my-subtabs a { padding-inline: 10px; }
   .my-actions { gap: 6px; }
   .my-wrap table small { font-size: .75rem; }
+}
+@media (max-width: 345px) {
+  .my-groups a { font-size: .75rem; letter-spacing: -.05em; }
 }

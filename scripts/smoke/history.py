@@ -1,4 +1,4 @@
-"""HLGDW 5.0 return navigation and brand intro. Python 3.10+, Playwright, Chrome.
+"""HLGDW V1.1 return navigation and brand intro. Python 3.10+, Playwright, Chrome.
 
     python -B scripts/smoke/history.py
     python -B scripts/smoke/history.py --widths 390,1440 --output ../history.json
@@ -45,13 +45,11 @@ def check_home(page, count=0):
     require(page.locator(".studio-intro").count() == 0, "intro still mounted")
 
 
-def check_color(image, *, logo=True):
-    # The feature photo and mark are lazy-loaded. Inspect CSS and the declared
-    # source without scrolling or requiring those images to have decoded.
+def check_color(image, expected="/assets/hlgdw-logo.svg"):
+    # Check the actual responsive image source whenever Chrome has selected one.
     path, filters = image.evaluate("""img =>
-      [new URL(img.src).pathname, getComputedStyle(img).filter]""")
-    if logo:
-        require(path == "/assets/hlgdw-logo.svg", f"unexpected brand asset {path}")
+      [new URL(img.currentSrc || img.src).pathname, getComputedStyle(img).filter]""")
+    require(path == expected, f"expected {expected}, got {path}")
     monochrome = ("grayscale(1)", "saturate(0)", "brightness(0)")
     require(not any(rule in filters for rule in monochrome), f"{path} loses color: {filters}")
 
@@ -72,8 +70,15 @@ def first_visit(page):
     intro.wait_for(state="detached", timeout=450)
     check_home(page, 1)
     check_color(page.locator("#gnav .brand img"))
-    check_color(page.locator(".case-visual img + img"))
-    check_color(page.locator(".case-visual img").first, logo=False)
+    check_color(page.locator("#gfoot img[src='/assets/hlgdw-logo.svg']"))
+    hero = "/assets/hero-lane-relay.webp" if page.viewport_size["width"] <= 1360 else "/hero-relay.jpg"
+    check_color(page.locator("#home picture img"), hero)
+    # The issue photo is held inside a template until its section is near the
+    # viewport. A scan of document.images on initial load misses this asset.
+    page.locator("#now").scroll_into_view_if_needed()
+    photo = page.locator("#now img")
+    photo.evaluate("img => img.decode()")
+    check_color(photo, "/assets/hero-finish-960.webp")
     page.reload()
     check_home(page)
 
@@ -109,14 +114,14 @@ def home_history(page):
     rendered(page, "main #home")
     page.locator(".studio-intro").wait_for(state="detached")
     check_home(page, 1)
-    link = page.locator('.home-lane-links a[href="#/notes"]')
+    link = page.locator('.home-lane[href="#/world"]')
     y = position(page, link)
     for method in ("browser", "return", "brand", "reload"):
         link.click()
-        rendered(page, '#page[data-route="notes"] h1')
+        rendered(page, '#page[data-route="world"] h1')
         if method == "reload":
             page.reload()
-            rendered(page, '#page[data-route="notes"] h1')
+            rendered(page, '#page[data-route="world"] h1')
             page.go_back()
         elif method == "brand":
             page.locator("#gnav .brand").click()
@@ -131,11 +136,11 @@ def home_history(page):
 def rapid_history(page):
     open_page(page, motion="reduce")
     check_home(page)
-    link = page.locator('.home-lane-links a[href="#/notes"]')
+    link = page.locator('.home-lane[href="#/world"]')
     y = position(page, link)
     link.focus()
     page.keyboard.press("Enter")
-    rendered(page, '#page[data-route="notes"] h1')
+    rendered(page, '#page[data-route="world"] h1')
     # Trigger the next traversal on popstate, before stale hashchange events run.
     page.evaluate("""() => {
       let steps = 0;
@@ -218,14 +223,147 @@ def expanded_shop(page):
     check_position(page, link, y)
 
 
+def check_returns(page, selector, back):
+    """Back, Forward and the explicit parent link must restore the same visit."""
+    links = page.locator(selector)
+    hrefs = "els => els.map(a => a.hash)"
+    expected = links.evaluate_all(hrefs)
+    parent = page.url
+    link = links.last
+    y = position(page, link)
+    link.focus()
+    page.keyboard.press("Enter")
+    rendered(page, back)
+    for method in ("browser", "parent"):
+        if method == "browser":
+            page.go_back()
+        else:
+            page.locator(back).click()
+        rendered(page, selector)
+        require(page.url == parent, f"{method}: lost filter URL {parent} -> {page.url}")
+        require(links.evaluate_all(hrefs) == expected, f"{method}: changed visible items")
+        check_position(page, link, y)
+        if method == "browser":
+            page.go_forward()
+            rendered(page, back)
+
+
+def check_batches(page, selector, more, step, total):
+    links, button = page.locator(selector), page.locator(f"button[{more}]")
+    rendered(page, selector)
+    button.scroll_into_view_if_needed()
+    require(links.count() == step, f"{more}: wrong first batch")
+    for shown in range(step, total, step):
+        require(button.is_visible() and str(total - shown) in button.inner_text().split(),
+                f"{more}: missing remaining count {total - shown}")
+        require(button.get_attribute("aria-expanded") == str(shown > step).lower(), f"{more}: aria")
+        button.press("Enter")
+        require(links.count() == min(shown + step, total), f"{more}: wrong batch after {shown}")
+        require(links.nth(shown).evaluate("a => a === document.activeElement"),
+                f"{more}: keyboard focus skipped first new item")
+    require(not button.is_visible(), f"{more}: stale control at end of list")
+    paths = links.evaluate_all("els => els.map(a => a.hash)")
+    require(len(set(paths)) == total and all(paths), f"{more}: repeated or missing links")
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{more}: overflow")
+    return paths
+
+
+def check_search(page, selector, step, search, clear, query, target):
+    """Search beyond the initial batch and clear the empty state."""
+    links, field = page.locator(selector), page.locator(search)
+    field.fill(query)
+    require(target in links.evaluate_all("els => els.map(a => a.hash)"), "missing search result " + target)
+    field.fill("zz-no-such-entry-9999")
+    require(links.count() == 0, "empty search still shows rows")
+    page.locator(clear).click()
+    require(field.input_value() == "" and links.count() == step, "clear did not restore first batch")
+
+
+def templates(page):
+    step = 6 if page.viewport_size["width"] < 768 else 12
+    selector = ".pr-card a"
+    open_page(page, "/#/studio/templates", motion="reduce")
+    paths = check_batches(page, selector, "data-pr-more", step, 40)
+    check_returns(page, selector, ".pr-nav [data-return-list]")
+    check_search(page, selector, step, ".pr-tools input[type=search]", ".pr-empty [data-reset]",
+                 paths[-1].split("/")[-1], paths[-1])
+    page.locator('[data-series="W"]').click()
+    require(page.locator(selector).count() == min(step, 8), "wrong template series")
+    if step < 8:
+        page.locator("[data-pr-more]").click()
+    check_returns(page, selector, ".pr-nav [data-return-list]")
+    require(page.locator('[data-series="W"]').get_attribute("aria-pressed") == "true", "lost W series")
+
+
+def collection(page):
+    step = 8 if page.viewport_size["width"] < 768 else 12
+    selector = ".cl-preview"
+    open_page(page, "/#/studio/collection", motion="reduce")
+    paths = check_batches(page, selector, "data-cl-more", step, 102)
+    check_search(page, selector, step, "[data-cl-query]", "[data-cl-clear]",
+                 paths[-1].split("/")[-1], paths[-1])
+    page.locator('[data-cl-mode="download"]').click()
+    require(page.locator(selector).count() == step, "wrong download batch")
+    page.locator("[data-cl-more]").press("Space")
+    require(page.locator(selector).count() == 2 * step, "failed to expand downloads")
+    check_returns(page, selector, ".cl-back [data-return-list]")
+    require(page.locator('[data-cl-mode="download"]').get_attribute("aria-pressed") == "true",
+            "lost download filter")
+    page.locator("[data-cl-filter]").click()
+    page.locator("dialog[open] [data-cl-format]").wait_for()
+    page.keyboard.press("Escape")
+    page.locator("[data-cl-filter]:focus").wait_for()
+    page.locator("[data-cl-filter]").click()
+    page.locator("[data-cl-format]").select_option(index=1)
+    page.locator("[data-cl-apply]").click()
+    require(0 < page.locator(selector).count() <= step, "format did not reset batches")
+    page.locator("[data-cl-filter]").click()
+    page.locator("[data-cl-reset]").click()
+    require(page.locator(selector).count() == step and page.url.endswith("#/studio/collection"),
+            "clearing format did not restore the full collection")
+
+
+def intelligence(page):
+    selector = ".iq-list .iq-row"
+    open_page(page, "/#/lab/intelligence", motion="reduce")
+    rendered(page, selector)
+    # The Monday update changes names and overlap, so compare stable IDs from
+    # both source boards rather than baking this week's model count into CI.
+    expected = page.evaluate("""async () => {
+        const {modelId} = await import('/js/ranks.js');
+        const {boards} = await (await fetch('/data/llm-top20.json')).json();
+        return [...new Set([ ...boards.aa.models, ...boards.arena.models ].map(modelId))]
+          .map(id => '#/lab/intelligence/models/' + encodeURIComponent(id));
+    }""")
+    paths = check_batches(page, selector, "data-iq-more", 10, len(expected))
+    require(set(paths) == set(expected), "models differ from merged boards")
+    check_returns(page, selector, ".iq [data-return-list]")
+    name = page.locator(selector).last.locator("b").text_content().replace("↗", "").strip()
+    check_search(page, selector, 10, ".iq-view input[type=search]", ".iq-view [data-clear]", name, paths[-1])
+    page.locator(".iq nav details summary").press("Enter")
+    require(page.locator(".iq nav details a:visible").count() == 3, "missing secondary intelligence tabs")
+
+
+def city_guides(page):
+    selector = ".world-index a"
+    open_page(page, "/#/world/cities", motion="reduce")
+    rendered(page, selector)
+    page.locator('.world-filters [name=tier]').select_option("guides")
+    require(page.locator(selector).count() == 16, "wrong guide count")
+    check_returns(page, selector, ".world-nav [data-return-list]")
+    require(page.locator('.world-filters [name=tier]').input_value() == "guides", "lost guide filter")
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
     tests = (first_visit, reduced_motion, share_entry, home_history, rapid_history, filtered_shop,
-             city_history, feature_history, expanded_shop)
+             city_history, feature_history, expanded_shop, templates, collection, intelligence, city_guides)
+    names = {test.__name__: test for test in tests}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--widths", default="390,768,1024,1440")
     parser.add_argument("--channel", default="chrome")
+    parser.add_argument("--only", help="Comma-separated: " + ", ".join(names))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
@@ -234,6 +372,12 @@ def main():
             raise ValueError
     except ValueError:
         parser.error(f"select widths from {list(HEIGHTS)}")
+
+    if args.only is not None:
+        try:
+            tests = [names[key] for key in args.only.split(",")]
+        except KeyError as exc:
+            parser.error(f"unknown case {exc}")
 
     with local_site() as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True)

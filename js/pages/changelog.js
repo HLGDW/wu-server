@@ -1,6 +1,16 @@
 import { getData } from '../api.js';
 import { esc } from '../utils.js';
 
+const refinement = {
+  version: 'V1.1', date: '2027-01-01', title: '一眼找到下一站',
+  changes: [
+    '首页定格在冲线一刻。向下滑，选一个世界，或直接翻开创刊号。',
+    '模板、好物和模型分批展示，搜索覆盖完整目录。从详情返回，继续看刚才那一项。',
+    '起跑反应有了独立练习页。到 V1 导览，点选五个姓氏，看看工作室名字的由来。',
+    '竞技场和计时实验收起次要参数。城市指南、期刊和个人空间的常用入口更集中。'
+  ]
+};
+
 const v1 = {
   version: 'V1', date: '2027-01-01', title: 'BEYOND THE FINISH.',
   changes: [
@@ -77,7 +87,7 @@ const earlier = {
   ]
 };
 
-const fixed = [v1, current, fourth, studio, third, previous, earlier];
+const fixed = [refinement, v1, current, fourth, studio, third, previous, earlier];
 
 export default async function render(page) {
   const { releases } = await getData('changelog');

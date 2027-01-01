@@ -1,5 +1,5 @@
 import { getData } from '../api.js';
-import { esc, copyText, publicLink, toast } from '../utils.js';
+import { esc, copyText, publicLink, toast, catalogBatches } from '../utils.js';
 import { makeCatalog, modelNotes, followButton, sourceCredit, modelHref } from './ai.js';
 import { modelId, movement, recordRanks } from '../ranks.js';
 import { loadGroup, saveGroup } from '../local-records.js';
@@ -109,9 +109,30 @@ async function detail(box,m,rows,notes,signal) {
 export default async function render(page,{key,signal,params}) {
   const [,,mode='models',id]=key.split('/');
   const title=calculators[mode]?.title||({benchmark:'工程实测',news:'AI 动态',workflows:'工作流',compare:'并排对比'})[mode]||'模型图鉴';
-  page.innerHTML=`<div class="iq"><a class="iq-label" href="#/lab">LAB &nbsp; / &nbsp; INTELLIGENCE</a><h1>${title}</h1>
-    <nav>${tabs.map(([k,v])=>`<a href="${base}/${k}" ${mode===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>
-    <div class="iq-view" role="region" aria-label="${title}"></div><aside></aside></div>`;
+  const tab=([key,label])=>`<a href="${base}/${key}" ${mode===key?'aria-current="page"':''}>${label}</a>`;
+  const extra=tabs.slice(4);
+  const selected=extra.find(([key])=>key===mode);
+  page.innerHTML=`<div class="iq">
+    ${id?`<a class="iq-label" href="${base}" data-return-list>← 返回图鉴</a>`:'<a class="iq-label" href="#/lab">← 实验室</a>'}
+    <h1>${esc(title)}</h1>
+    <nav aria-label="模型工具">${tabs.slice(0,4).map(tab).join('')}
+      <details><summary>${selected?selected[1]:'更多'}</summary>
+        <div>${extra.map(tab).join('')}</div></details>
+    </nav>
+    <div class="iq-view" role="region" aria-label="${esc(title)}"></div><aside></aside></div>`;
+  const menu=page.querySelector('.iq nav details');
+  menu.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && menu.open) {
+      menu.open=false;
+      menu.querySelector('summary').focus();
+    }
+  },{signal});
+  document.addEventListener('click',event=>{
+    if (!menu.contains(event.target)) menu.open=false;
+  },{signal});
+  menu.addEventListener('focusout',event=>{
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open=false;
+  },{signal});
   const box=page.querySelector('.iq-view');
   if(calculators[mode]) return instrument(page,mode,params);
   if(stations[mode]) {
@@ -119,15 +140,18 @@ export default async function render(page,{key,signal,params}) {
     return;
   }
   box.innerHTML='<p role="status">正在合并两份榜单…</p>';
-  const [data,notes]=await Promise.all([getData('llm-top20'),modelNotes(signal)]);
+  const [data,notes]=await Promise.all([getData('llm-top20'),(mode==='compare'||id)?modelNotes(signal):null]);
   if(signal.aborted) return;
   const catalog=makeCatalog(data.boards);
   if(!catalog.size) throw Error('本期暂无模型条目。');
   const all=[...catalog.values()];
   const {rows,message}=recordRanks(data,modelId);
-  page.querySelector('.iq aside').innerHTML=`<p>站内快照 · ${esc(data.updatedAt)} · ${all.length} 个型号</p>
-    <p>横线表示未见于本期前 20。分榜查看，名次不相加。变化取最近两次本机记录，首次访问采用榜单附带的上次名次。${esc(message)}</p>
-    ${sourceCredit('aa',data.boards.aa)} · ${sourceCredit('arena',data.boards.arena)}`;
+  page.querySelector('.iq aside').innerHTML=`<p>双榜快照 · ${esc(data.updatedAt)}　<a href="#/ai">完整双榜 ↗</a></p>
+    <p>— 表示未进入本期前 20，两榜独立排名。${esc(message)}</p>
+    <details><summary>数据来源与排名变化</summary>
+      ${sourceCredit('aa',data.boards.aa)} · ${sourceCredit('arena',data.boards.arena)}
+      <p>排名变化取本机最近两次快照，首次访问采用榜单附带的上次名次。</p>
+    </details>`;
   if(mode==='compare') return compare(box,all,catalog,params,rows,notes);
   if(id) {
     const model=catalog.get(id);
@@ -135,20 +159,31 @@ export default async function render(page,{key,signal,params}) {
     page.querySelector('h1').textContent=model.name;
     return detail(box,model,rows,notes,signal);
   }
-  box.innerHTML=`<div class="iq-tools"><input type="search" placeholder="按型号、厂商或标签筛选" aria-label="筛选模型">
-    <span role="status"></span><a href="#/ai">完整双榜 ↗</a></div>
-    <div class="iq-list"></div>`;
-  const search=box.querySelector('input');
-  const draw=()=>{
+  box.innerHTML=`<div class="iq-tools iq-search">
+      <input type="search" maxlength="80" placeholder="型号、厂商或标签" aria-label="筛选模型" autocomplete="off">
+      <output aria-live="polite"></output></div>
+    <div class="iq-list" id="iq-list"></div>
+    <button data-clear hidden>没有匹配项，清除筛选</button>
+    <button data-iq-more aria-controls="iq-list" hidden></button>`;
+  const previous=history.state?.intelligenceView;
+  const search=box.querySelector('input'),clear=box.querySelector('[data-clear]');
+  search.value=typeof previous?.query==='string'?previous.query.slice(0,80):'';
+  const display=catalogBatches({
+    grid:box.querySelector('.iq-list'),more:box.querySelector('[data-iq-more]'),status:box.querySelector('output'),
+    step:10,unit:'款',signal,
+    card:m=>`<a href="${link(m.id)}" class="iq-row"><span>${esc(m.provider||'—')}</span>
+      <b>${esc(m.name)}</b><span class="iq-ranks"><span>综合 ${esc(rank(m,'aa'))}</span><span>盲测 ${esc(rank(m,'arena'))}</span></span></a>`,
+    remember(shown) {
+      history.replaceState({...history.state,intelligenceView:{query:search.value,shown}},'');
+    }
+  });
+  function filter(shown) {
     const q=search.value.trim().toLowerCase();
-    const matches=all.filter(m=>[m.name,m.provider,...m.tags].join(' ').toLowerCase().includes(q));
-    box.querySelector('[role=status]').textContent=matches.length+' 个型号 · '+data.updatedAt;
-    box.querySelector('.iq-list').innerHTML=matches.map(m=>`<a href="${link(m.id)}" class="iq-row"><span>${esc(m.provider||'—')}</span>
-      <b>${esc(m.name)} ↗</b><span>综合 ${esc(rank(m,'aa'))}　盲测 ${esc(rank(m,'arena'))}</span></a>`).join('')||
-      '<button data-clear>没有匹配项，清除筛选</button>';
-    const clear=box.querySelector('[data-clear]');
-    if(clear) clear.onclick=()=>{search.value='';draw();search.focus();};
-  };
-  search.oninput=draw;
-  draw();
+    const matches=all.filter(m=>[m.name,m.provider,m.id,...m.tags].join(' ').toLowerCase().includes(q));
+    clear.hidden=!!matches.length;
+    display(matches,shown);
+  }
+  search.addEventListener('input',()=>filter(),{signal});
+  clear.addEventListener('click',()=>{ search.value=''; filter(); search.focus(); },{signal});
+  filter(previous?.shown);
 }

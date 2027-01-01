@@ -38,7 +38,7 @@ export function resume(data) {
   if (draft) return ['继续创作', draftTitle(draft), draft.href];
   const lab = [...data.lab.items].sort(newest)[0];
   if (lab) return ['回到实验', lab.title, lab.href];
-  return ['从训练开始', data.training.length ? '记下今天的训练' : '记录第一次训练', '#/arena/training'];
+  return [data.training.length ? '继续训练' : '开始记录', data.training.length ? '记下今天的训练' : '记录第一次训练', '#/arena/training'];
 }
 
 function week({ data, issues }) {
@@ -59,7 +59,7 @@ function review({ data, issues }, year) {
   const canPrint = year === now && (metrics.trainingDays || metrics.citiesCount ||
     data.duels.some(r => new Date(r.at).getFullYear() === now && r.at <= Date.now()));
   const snaps = data.annual.snaps;
-  return section('年度回顾', `${overview}
+  return section(year + ' 年记录', `${overview}
     <div class="my-actions">${filled.length ? button('snapshot','保存年度快照') : ''}
       ${canPrint ? link('#/studio/annual', '制作今年的训练与足迹海报 ↗') : ''}</div>
     ${note('按本地日期汇总已发生的记录，草稿按最近修改年份计算。快照最多 6 份。')}
@@ -73,25 +73,18 @@ function review({ data, issues }, year) {
 function overview(state, { year }) {
   const { data, issues } = state;
   const [action, title, href] = resume(data);
-  const quick = [['训练','#/arena/training'],['个人成绩','#/arena/pb'],['创作台','#/studio/templates'],
-    ['百米对决','#/arena/race'],['接力','#/arena/baton'],['世界城市','#/world']];
-  const summary = [['motion','pb'],['passport','passport'],['works','works', 'studio'],['saved','saved'],['history','lab']];
   const ready = data.tape.items.filter(r => !r.openedAt && canOpen(r, data.pb)).length;
-  const guide = data.settings.tourSeen || issues.settings ? '' : `<aside class="my-tour">
-    <p>记录只保存在此浏览器，不上传，也没有账号。更换设备、关闭无痕窗口或清理站点前，请导出备份。</p>
-    <div class="my-actions">${button('dismiss','开始记录','#/arena/training')}${button('dismiss','导出备份','#/my?tab=data')}
-      ${button('dismiss','知道了')}</div></aside>`;
-  return `<div class="my-hero"><div><p class="my-tag">ON THIS DEVICE &nbsp; / &nbsp; ${dateLabel(today())}</p>
-    <h2 tabindex="-1">${esc(title)}</h2>${link(href, action + ' ↗', 'my-primary')}</div>${week(state)}</div>
-    <div class="my-quick">${quick.map(([t,u], i) => `<a href="${u}"><small>0${i+1}</small>${t}<span>↗</span></a>`).join('')}</div>
-    ${guide}
-    <div class="my-split">${section('本机记录', `<div class="my-count-links">${summary.map(([tab,...keys]) =>
-      link('#/my?tab=' + tab, (tab === 'history' ? '实验' : tabs[tab]) + ' · ' +
-      (keys.some(k => issues[k]) ? unable : keys.reduce((sum,k) => sum + rows(data[k]).length, 0)))).join('')}</div>`)}
-    ${section('时间胶囊', note(issues.tape ? unable : ready ? '有 ' + ready + ' 封信可以拆开。' :
+  return `<div class="my-hero"><div><p class="my-tag">${dateLabel(today())}</p>
+    <h2 tabindex="-1">${esc(title)}</h2><div class="my-actions">${link(href, action + ' ↗', 'my-primary')}
+    ${href !== '#/arena/training' ? link('#/arena/training','继续训练') : ''}</div></div>${week(state)}</div>
+    <div class="my-split">${section('时间胶囊', note(issues.tape ? unable : ready ? '有 ' + ready + ' 封信可以拆开。' :
       data.tape.items.length ? '保存了 ' + data.tape.items.length + ' 封信。' : '给下一次出发的自己写一封信。'),
-      link('#/my?tab=tape', ready ? '去拆信 ↗' : '写一封 ↗'))}</div>${review(state, year)}
-    ${link('#/space', '打开经典个人空间 ↗')}`;
+      link('#/my?tab=tape', ready ? '去拆信 ↗' : '写一封 ↗'))}
+    ${section('数据备份', `<details class="my-notice">
+      <summary>仅存本机，换设备前请导出。<span>了解</span></summary>
+      ${note('记录只保存在此浏览器，不上传。清理站点或关闭无痕窗口前，请另存备份。v4 包含 21 组记录，恢复后需重选照片。')}
+      ${link('#/space','经典个人空间 ↗')}</details>`,link('#/my?tab=data','导出备份','my-btn'))}</div>
+    <details class="my-annual"><summary>年度回顾</summary>${review(state, year)}</details>`;
 }
 
 async function motion({ data, issues }) {
@@ -153,8 +146,9 @@ function saved({ data }, { params }) {
   const pages = Math.max(1, Math.ceil(filtered.length / 20));
   const page = Math.max(1, Math.min(pages, parseInt(params.get('page'),10) || 1));
   const url = (k, p = 1) => '#/my?tab=saved' + (k ? '&kind=' + encodeURIComponent(k) : '') + (p > 1 ? '&page=' + p : '');
-  const filters = `<div class="my-tabs">${['',...kinds].map(k =>
-    `<a href="${esc(url(k))}"${k === kind ? ' aria-current="true"' : ''}>${esc(k || '全部')}</a>`).join('')}</div>`;
+  const filters = `<details class="my-kinds"><summary>收藏类型 · ${esc(kind || '全部')}</summary>
+    <div class="my-count-links">${['',...kinds].map(k =>
+      `<a href="${esc(url(k))}"${k === kind ? ' aria-current="true"' : ''}>${esc(k || '全部')}</a>`).join('')}</div></details>`;
   const paging = pages > 1 ? `<div class="my-actions">${page > 1 ? link(url(kind,page-1),'上一页') : ''}
     ${page} / ${pages}${page < pages ? link(url(kind,page+1),'下一页') : ''}</div>` : '';
   const models = data.saved.filter(r => r.kind === '模型');

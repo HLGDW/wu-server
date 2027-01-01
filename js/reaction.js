@@ -1,10 +1,10 @@
 import { activeLayer } from './utils.js';
 
 export function reactionPanel() {
-  return `<section id="reaction" class="wrap gal" aria-labelledby="reactionTitle">
+  return `<section id="reaction" aria-labelledby="reactionTitle">
     <div class="start-copy">
       <p class="home-kicker" lang="en">STARTING BLOCKS</p>
-      <h2 id="reactionTitle">你的起跑反应<br>有多快？</h2>
+      <h1 id="reactionTitle">你的起跑反应<br>有多快？</h1>
       <p>点一次准备。看到 <strong lang="en">GO</strong>，立刻再点一次。<br>也可以选中计时区，按空格或回车。</p>
       <a class="home-more" href="#/track-lab">去百米实验室跑一场 ↗</a>
     </div>
@@ -23,7 +23,7 @@ export function reactionPanel() {
         <span>中位数 <b id="reactionMedian">—</b></span>
         <button id="reactionReset" type="button">重置</button>
       </div>
-      <p id="reactionNote">屏幕测试含设备延迟，仅供体验。统计最近 10 次有效反应，刷新即清空。</p>
+      <p id="reactionNote">屏幕测试含设备延迟，仅供体验。统计最近 10 次有效反应，离开页面或刷新即清空。</p>
     </div>
   </section>`;
 }
@@ -35,8 +35,7 @@ export function reactionStats(rounds) {
   return { count: n, best: sorted[0] ?? null, median };
 }
 
-// The home view is mounted once. Cancel the pending signal on any interruption.
-export function bindReaction(section) {
+export function bindReaction(section, lifetime) {
   const find = name => section.querySelector('#reaction' + name);
   const pad = find('Pad');
   const rounds = [];
@@ -103,17 +102,27 @@ export function bindReaction(section) {
     display('idle', 'READY', '点按准备');
     updateStats();
   });
-  window.addEventListener('blur', cancel);
-  window.addEventListener('hashchange', cancel);
-  window.addEventListener('pagehide', cancel);
-  document.addEventListener('visibilitychange', cancel);
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') cancel(); });
-  new MutationObserver(() => {
+  const options = { signal: lifetime };
+  window.addEventListener('blur', cancel, options);
+  window.addEventListener('pagehide', cancel, options);
+  document.addEventListener('visibilitychange', cancel, options);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') cancel(); }, options);
+  const layer = new MutationObserver(() => {
     if (running() && !available()) cancel();
-  }).observe(section.closest('main'), { attributeFilter: ['inert', 'hidden'] });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio < 0.3) cancel();
-    }, { threshold: [0, 0.3] }).observe(pad);
-  }
+  });
+  layer.observe(section.closest('#page'), { attributeFilter: ['inert', 'hidden'] });
+  const observer = 'IntersectionObserver' in window ? new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < 0.3) cancel();
+  }, { threshold: [0, 0.3] }) : null;
+  observer?.observe(pad);
+  lifetime.addEventListener('abort', () => {
+    cancel();
+    layer.disconnect();
+    observer?.disconnect();
+  }, { once: true });
+}
+
+export default function render(page, { signal }) {
+  page.innerHTML = reactionPanel();
+  bindReaction(page.querySelector('#reaction'), signal);
 }

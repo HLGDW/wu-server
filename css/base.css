@@ -21,6 +21,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* 折叠时仅标题可见，避免隐藏的表单和目录链接仍参与布局测量。 */
+#page:is([data-route="arena"], [data-route="lab"], [data-route="intelligence"],
+  [data-route="world"], [data-route="my"], [data-route="journal"]) details:not([open]) > :not(summary) {
+  display: none;
+}
 html {
   background: var(--bg1);
   scrollbar-color: #505054 var(--bg1);

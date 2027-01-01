@@ -45,24 +45,22 @@ export function initFooter() {
       <a class="foot-brand" href="#/home" aria-label="HLGDW 个人工作室首页">
         <img src="/assets/hlgdw-logo.svg" width="1521" height="534"
           alt="HLGDW" loading="lazy" decoding="async">
-        <span lang="en">SET THE PACE.</span>
+        <span><b lang="en">BEYOND THE FINISH.</b>终点之外，世界才刚刚开始。</span>
       </a>
-      <nav aria-label="页脚导航">
-        <a href="#/changelog">更新日志</a>
-        <a href="#/notes">制作手记</a>
-        <a href="#/standards">内容准则</a>
-        <a href="#/credits">来源与许可</a>
-        <a href="#/privacy">隐私与数据</a>
-        <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS 订阅</a>
-        <a href="#/sponsor">赞助与合作</a>
+      <nav class="foot-worlds" aria-label="五个世界">
+        <a href="#/arena">竞技场</a><a href="#/lab">实验室</a><a href="#/world">世界</a>
+        <a href="#/studio">创作</a><a href="#/journal">期刊</a>
+      </nav>
+      <nav class="foot-tools" aria-label="工作室">
+        <a href="#/search">搜索</a><a href="#/my">我的空间</a><a href="#/changelog">更新日志</a>
+      </nav>
+      <small>© 2027 HLGDW 个人工作室 <span lang="en">SET THE PACE.</span></small>
+      <nav class="foot-meta" aria-label="联系与来源">
+        <a href="#/contact" id="footMail" title="复制邮箱并前往联系反馈">联系与投稿<span class="sr-only">，复制邮箱</span></a>
+        <a href="#/credits">来源与许可</a><a href="#/privacy">隐私</a>
+        <a href="/rss.html" target="_blank" rel="noopener noreferrer">RSS</a>
         <a href="https://github.com/HLGDW" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
-      <a href="#/contact" id="footMail" title="复制邮箱并前往联系反馈">
-        <span>联系与投稿</span>
-        <span>${mail}</span>
-        <span class="sr-only">复制邮箱并前往联系反馈</span>
-      </a>
-      <small>© 2026 HLGDW 个人工作室</small>
     </div>`;
   footer.querySelector('#footMail').addEventListener('click', () => copyText(mail));
 }

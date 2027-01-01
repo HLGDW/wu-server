@@ -1,4 +1,4 @@
-import { esc, navigateTo, toast } from '../utils.js';
+import { esc, navigateTo, toast, catalogBatches } from '../utils.js';
 import { templates,series,formats,byId } from '../press/catalog.js';
 import { cityPhotos } from '../data/city-photos.js';
 import {
@@ -25,9 +25,9 @@ const setSize = (canvas,d,max) => {
 
 function shell(active) {
   return `<nav class="pr-nav" aria-label="创作台导航"><a href="#/studio">← 创作台</a>
-    <div><a href="#/studio/templates" ${active==='templates'?'aria-current="page"':''}>模板库</a>
+    <div>${active==='templates'?'':`<a href="#/studio/templates" ${active==='editor'?'data-return-list':''}>${active==='editor'?'返回模板库':'模板库'}</a>`}
       <a href="#/studio/works" ${active==='works'?'aria-current="page"':''}>我的作品</a>
-      <a href="#/studio/collection">好物馆</a></div>${importer}</nav>`;
+      <a href="#/studio/collection">好物馆</a></div>${active==='templates'?'':importer}</nav>`;
 }
 function message(e) {
   if (e.name==='AbortError') return '';
@@ -61,87 +61,115 @@ async function catalogue(page,works,signal,params) {
     const lead=['city','pb','l-circuit','h-review','d-launch','duel','w-passport','l-chrono'];
     list=[...lead.map(byId),...templates.filter(t=>!lead.includes(t.id))].map(t=>createDesign(t.id));
   }
-  page.innerHTML=`<section class="pr pr-gallery">${shell(works?'works':'templates')}
-    <header class="pr-head"><div><p class="pr-kicker">HLGDW　/　${works?'MY ARCHIVE':'STUDIO PRESS'}</p>
-      <h1>${works?'我的作品':'模板库'}</h1></div>
-      <p>${works?'这台设备最多保存 24 份排版。导出 .hgf 可在其他浏览器继续编辑，个人照片请另存。':'选一套版式，填上自己的文字和数据。<br>从第一笔到导出，全程在浏览器内完成。'}</p></header>
+  const logo=await loadMark(signal);
+  if (signal.aborted) return;
+  page.innerHTML=`<section class="pr pr-gallery ${works?'pr-archive':'pr-templates'}">${shell(works?'works':'templates')}
+    <header class="pr-head"><h1>${works?'我的作品':'模板库'}</h1>
+      <p>${works?'这台设备最多保存 24 份排版。导出 .hgf 可在其他浏览器继续编辑，个人照片请另存。':'用文字、照片或数据制作海报。'}</p></header>
     ${works?'<div class="pr-tools"><a href="#/studio/templates">＋ 新建作品</a><a href="#/studio?tab=drafts">经典版草稿 ↗</a></div>':
-      `<div class="pr-tools"><div role="group" aria-label="筛选系列">${['all',...Object.keys(series)].map(s=>`<button data-series="${s}">${series[s]?.[0]||'全部'}</button>`).join('')}</div>
-      <label><input type="search" maxlength="40" aria-label="查找模板" placeholder="搜索模板或用途"><output aria-live="polite"></output></label></div>`}
-    <div class="pr-grid">${list.map((d,i)=>{
-      const t=byId(d.template);
-      const [w,h]=formats[d.size];
-      return `<article class="pr-card" style="--swatch:${series[t.series][2]}">
-        <a href="${path(d.template)}${works?'?draft='+d.id:''}" data-focus-key="press:${d.id||d.template}">
-          <figure class="${d.transparent?'pr-alpha':''}"><canvas width="${w/10|0}" height="${h/10|0}" style="aspect-ratio:${w}/${h}" data-art="${i}" aria-hidden="true"></canvas>
-          ${works&&d.requiresPhoto?'<span>需重选照片</span>':''}</figure>
-          <div><strong>${esc(works?d.fields.title||t.name:t.name)}</strong>
-          <span>${works?dateLabel(d.updatedAt):t.series+' / '+String(templates.indexOf(t)%8+1).padStart(2,'0')}</span></div>
-          <small>${works?t.name:esc(t.description)}${t.batch?' · 可批量':''}</small>
-        </a>${works?`<button data-remove="${d.id}" aria-label="删除草稿 ${esc(d.fields.title||t.name)}">删除</button>`:''}</article>`;
-      }).join('')}</div>
-    <div class="pr-empty" ${list.length?'hidden':''}>${esc(warning)||(works?'还没有保存的作品。':'没有找到匹配的版式。')}
+      `<div class="pr-tools">
+        <label><input type="search" maxlength="40" aria-label="查找模板" placeholder="搜索模板或用途" autocomplete="off"></label>
+        <output aria-live="polite"></output>
+        <div role="group" aria-label="筛选系列">${['all',...Object.keys(series)].map(s=>`<button data-series="${s}">${series[s]?.[0]||'全部'}</button>`).join('')}</div>
+      </div>`}
+    <div class="pr-grid" id="pr-grid"></div>
+    <div class="pr-empty" hidden>${esc(warning)||(works?'还没有保存的作品。':'没有找到匹配的版式。')}
       ${works?'<a href="#/studio/templates">去选一个模板 →</a>':'<button data-reset>清除筛选</button>'}</div>
+    ${works?'':'<button class="pr-more" data-pr-more aria-controls="pr-grid" hidden></button>'}
     <p class="pr-fine">${works?'个人照片只在当前编辑页面的内存中使用，重新打开工程时请重新选取。':'示例仅供排版参考。手机与平板提供基础画幅，大尺寸导出适用于通过能力检测的桌面设备。'}</p>
   </section>`;
   attachImporter(page,signal);
-  const cards=[...page.querySelectorAll('.pr-card')], empty=page.querySelector('.pr-empty');
-  if (!works) {
-    const input=page.querySelector('input[type=search]'), buttons=[...page.querySelectorAll('[data-series]')];
-    const previous=history.state?.pressSearch;
-    const choice=params.get('series')||previous?.series;
-    let current=Object.hasOwn(series,choice)?choice:'all';
-    input.value=typeof previous?.query==='string'?previous.query.slice(0,40):'';
-    function filter(save=true) {
-      const query=input.value.trim().toLowerCase();
-      let count=0;
-      for (const button of buttons) button.setAttribute('aria-pressed',String(current===button.dataset.series));
-      cards.forEach((card,i)=>{
-        const t=byId(list[i].template);
-        card.hidden=(current!=='all'&&current!==t.series)||![t.name,t.id,t.description,...series[t.series].slice(0,2),t.sample.detail].join(' ').toLowerCase().includes(query);
-        if (!card.hidden) count++;
-      });
-      empty.hidden=count!==0;
-      page.querySelector('output').textContent=count+' 套';
-      if (save) history.replaceState({...history.state,pressSearch:{series:current,query:input.value}},'');
-    }
-    input.addEventListener('input',()=>filter(),{signal});
-    buttons.forEach(b=>b.addEventListener('click',()=>{ current=b.dataset.series; filter(); },{signal}));
-    page.querySelector('[data-reset]').addEventListener('click',()=>{ current='all';input.value='';filter();input.focus(); },{signal});
-    filter(false);
-  } else for (const b of page.querySelectorAll('[data-remove]')) b.addEventListener('click',()=>{
-    if (!confirm('删除这份本机排版？已导出的文件不受影响。')) return;
-    try {
-      replaceWorks(readWorks().filter(r=>r.id!==b.dataset.remove));
-      b.closest('article').remove();
-      empty.hidden=!!page.querySelector('.pr-card');
-      page.querySelector('.pr-tools a').focus();
-    } catch (e) { toast(message(e)); }
-  },{signal});
-  const logo=await loadMark(signal);
-  if (signal.aborted) return;
+  const grid=page.querySelector('.pr-grid'), empty=page.querySelector('.pr-empty');
+  function card(d) {
+    const t=byId(d.template), [w,h]=formats[d.size];
+    const seriesName=series[t.series][0]+' / '+String(templates.indexOf(t)%8+1).padStart(2,'0');
+    return `<article class="pr-card" style="--swatch:${series[t.series][2]}">
+      <a href="${path(d.template)}${works?'?draft='+d.id:''}" data-focus-key="press:${d.id||d.template}">
+        <figure class="${d.transparent?'pr-alpha':''}"><canvas width="${w/10|0}" height="${h/10|0}" style="aspect-ratio:${w}/${h}" data-art="${list.indexOf(d)}" aria-hidden="true"></canvas>
+        ${works&&d.requiresPhoto?'<span>需重选照片</span>':''}</figure>
+        <div><strong>${esc(works?d.fields.title||t.name:t.name)}</strong>
+        <span>${works?dateLabel(d.updatedAt):seriesName}</span></div>
+        ${works?`<small>${esc(t.name)}${t.batch?' · 可批量':''}</small>`:''}
+      </a>${works?`<button data-remove="${d.id}" aria-label="删除草稿 ${esc(d.fields.title||t.name)}">删除</button>`:''}</article>`;
+  }
+
   const photos=new Map();
   async function show(canvas) {
     const d=list[Number(canvas.dataset.art)];
     if (d.city && !photos.has(d.city)) photos.set(d.city,loadCity(d.city,signal,'thumb').catch(()=>null));
     const photo=await photos.get(d.city);
-    if (signal.aborted) return;
+    if (signal.aborted || !canvas.isConnected) return;
     setSize(canvas,d,Math.min(680,Math.max(390,canvas.clientHeight*(devicePixelRatio||1))));
     draw(canvas,d,{logo,photo});
   }
   const watcher=new IntersectionObserver(records=>{
     for (const {target,isIntersecting} of records) if (isIntersecting) {
-      watcher.unobserve(target); show(target).catch(()=>{target.hidden=true;});
+      watcher.unobserve(target); show(target).catch(()=>{target.replaceWith('打开模板查看');});
     }
   },{rootMargin:'180px'});
   signal.addEventListener('abort',()=>{ watcher.disconnect(); photos.clear(); },{once:true});
-  const immediate=[];
-  for (const canvas of page.querySelectorAll('canvas')) {
-    const r=canvas.getBoundingClientRect();
-    if (r.height && r.bottom>0 && r.top<innerHeight) immediate.push(show(canvas));
-    else watcher.observe(canvas);
+  function prepare(cards) {
+    const immediate=[];
+    for (const item of cards) {
+      const canvas=item.querySelector('canvas');
+      const r=canvas.getBoundingClientRect();
+      if (r.height && r.bottom>0 && r.top<innerHeight) immediate.push(show(canvas).catch(()=>canvas.replaceWith('打开模板查看')));
+      else watcher.observe(canvas);
+    }
+    return Promise.all(immediate);
   }
-  await Promise.all(immediate);
+  if (works) {
+    grid.innerHTML=list.map(card).join('');
+    empty.hidden=!!list.length;
+    for (const b of page.querySelectorAll('[data-remove]')) b.addEventListener('click',()=>{
+      if (!confirm('删除这份本机排版？已导出的文件不受影响。')) return;
+      try {
+        replaceWorks(readWorks().filter(r=>r.id!==b.dataset.remove));
+        b.closest('article').remove();
+        empty.hidden=!!page.querySelector('.pr-card');
+        page.querySelector('.pr-tools a').focus();
+      } catch (e) { toast(message(e)); }
+    },{signal});
+    return prepare(grid.children);
+  }
+
+  const input=page.querySelector('input[type=search]'), buttons=[...page.querySelectorAll('[data-series]')];
+  const previous=history.state?.pressSearch;
+  const choice=previous?.series??params.get('series');
+  let current=Object.hasOwn(series,choice)?choice:'all';
+  input.value=typeof previous?.query==='string'?previous.query.slice(0,40):'';
+  const display=catalogBatches({
+    grid,more:page.querySelector('[data-pr-more]'),status:page.querySelector('output'),
+    step:matchMedia('(max-width:767px)').matches?6:12,unit:'套',signal,card,prepare,
+    remember(shown) {
+      if (current==='all') params.delete('series'); else params.set('series',current);
+      const url='#/studio/templates'+(params.size?'?'+params:'');
+      history.replaceState({...history.state,pressSearch:{series:current,query:input.value,shown}},'',url);
+    }
+  });
+  function filter(saved) {
+    watcher.disconnect();
+    const query=input.value.trim().toLowerCase();
+    for (const button of buttons) {
+      const selected=current===button.dataset.series;
+      button.setAttribute('aria-pressed',String(selected));
+      if (selected) {
+        const strip=button.parentElement;
+        strip.scrollLeft=button.offsetLeft-(strip.clientWidth-button.offsetWidth)/2;
+      }
+    }
+    const matches=list.filter(d=>{
+      const t=byId(d.template);
+      return (current==='all'||current===t.series)&&
+        [t.name,t.id,t.description,...series[t.series].slice(0,2),...Object.values(t.sample)].join(' ').toLowerCase().includes(query);
+    });
+    empty.hidden=!!matches.length;
+    return display(matches,saved);
+  }
+  input.addEventListener('input',()=>filter(),{signal});
+  buttons.forEach(b=>b.addEventListener('click',()=>{ current=b.dataset.series; filter(); },{signal}));
+  page.querySelector('[data-reset]').addEventListener('click',()=>{ current='all';input.value='';filter();input.focus(); },{signal});
+  return filter(previous?.shown);
 }
 
 function propertyPanel() {
@@ -168,7 +196,7 @@ function propertyPanel() {
 }
 
 function markup(t) {
-  return `<section class="pr pr-editor" style="--swatch:${series[t.series][2]}">${shell('templates')}
+  return `<section class="pr pr-editor" style="--swatch:${series[t.series][2]}">${shell('editor')}
     <header class="pr-actions"><div><h1>${t.name}</h1><small id="pr-state" role="status">本机编辑</small></div>
       <div>
         <button data-do="undo" title="撤销 Ctrl / ⌘ Z">撤销</button><button data-do="redo">重做</button>
@@ -205,7 +233,7 @@ function markup(t) {
         <span id="pr-progress" role="status"></span></div>
       <div id="pr-files"></div>
     </div>
-    <p class="pr-fine">只保存文字与排版。非本机图片导出时附带摄影署名。<a href="#/studio?tab=drafts">打开经典版草稿 →</a></p>
+    <p class="pr-fine">${esc(t.description)}${t.batch?' · 可批量':''}。只保存文字与排版。非本机图片导出时附带摄影署名。<a href="#/studio?tab=drafts">打开经典版草稿 →</a></p>
   </section>`;
 }
 function saveLink(url,name) {

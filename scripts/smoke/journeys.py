@@ -352,14 +352,21 @@ def palette(page):
         "track", "race-lab", "track?tab=athletes", "track-desk", "track-lab", "tools",
         "training", "pace", "pb", "bib", "ai", "ai/real-test", "ai/real-test/blind",
         "ai-desk", "ai-assistant", "workflows", "field-notes", "studio", "notes",
-        "contact", "sponsor", "changelog", "standards", "credits", "privacy",
+        "contact", "sponsor", "changelog", "standards", "credits", "privacy", "story", "reaction",
     )
-    button, menu = ("#burger", "#drawer.open") if page.viewport_size["width"] <= 1024 else ("#gTools", "#gToolList")
+    mobile = page.viewport_size["width"] <= 1024
+    button, menu = ("#burger", "#drawer.open") if mobile else ("#gTools", "#gToolList")
+    if not mobile:
+        page.locator("#gK").click()
+        page.locator("#paletteInput:focus").wait_for()
     page.locator(button).click()
     page.locator(menu).wait_for()
     check_links(page.locator(menu + " .nav-directory a:visible"), ("#/" + d for d in destinations), menu)
     page.keyboard.press("Escape")
     page.locator(button + ":focus").wait_for()
+    if not mobile:
+        page.keyboard.press("Escape")
+        page.locator("#gK:focus").wait_for()
     page.keyboard.press("Control+k")
     page.locator("#paletteInput").fill("号码布")
     page.locator("#paletteList [role=option]").filter(has_text="号码布").first.wait_for()
@@ -377,6 +384,52 @@ def palette(page):
     page.locator('.palette-history [data-clear]').click()
     page.locator('.palette-history [data-query]').first.wait_for(state="detached")
     page.keyboard.press("Escape")
+
+
+def brand_story(page):
+    visit(page, "story", ".matrix [data-surname]")
+    for key, word in zip("何刘郭戴吴", ("Horizon", "Logic", "Growth", "Drive", "World")):
+        button = page.locator(f'.matrix [data-surname="{key}"]')
+        button.press("Enter")
+        require(button.get_attribute("aria-pressed") == "true" and
+                word in page.locator("#matrixNote").inner_text(), f"wrong story for {key}")
+    page.locator(".v-tour [data-release]").click()
+    require(page.evaluate("window.testClipboard?.endsWith('#/v1')"), "wrong release link")
+
+
+def chrono_race(page):
+    visit(page, "lab/chrono", "#le-time")
+    params = page.locator(".le-knobs > details")
+    require(params.count() == 2 and not page.locator(".le-knobs > details[open]").count(),
+            "expected two closed parameter groups")
+    page.locator("#le-time").fill("12.34")
+    params.last.locator("summary").press("Enter")
+    page.locator("#le-ppm").fill("75")
+    page.locator(".le-budget summary").press("Enter")
+    page.locator(".le-budget .le-readings dd").first.wait_for()
+    page.locator(".le-export summary").press("Enter")
+    report = json.loads(download(page, '.le-export [data-action="json"]'))
+    require(report["schema"] == "chrono-report@1" and report["sources"] and report["metrics"] and
+            report["inputs"]["time"] == 12.34 and report["inputs"]["ppm"] == 75, "wrong timing export")
+    page.locator(".le-race").click()
+    rendered(page, ".ar-form input[name=time]")
+    field = page.locator(".ar-form input[name=time]")
+    require(field.input_value() == "12.34", "timing handoff lost original time")
+    field.fill("12.00")
+    page.locator(".ar-form .ar-primary").click()
+    page.locator(".ar-finish").filter(has_text="模拟结果").wait_for()
+    require("time=12.00" in page.url and "示例" not in page.locator(".ar-finish small").first.inner_text(),
+            "race did not replace the demo")
+    page.locator('[data-angle="photo"]').press("Enter")
+    page.locator('[data-angle="photo"][aria-pressed="true"]').wait_for()
+    page.locator(".ar-playback summary").press("Enter")
+    page.locator(".ar-speed").select_option("0.25")
+    page.locator(".ar-replay").click()
+    page.locator(".ar-play").filter(has_text="暂停").wait_for()
+    page.locator(".ar-freeze").click()
+    page.locator(".ar-play").filter(has_text="播放").wait_for()
+    page.locator('.ar-related [href="#/reaction"]').click()
+    rendered(page, '#reactionPad[data-state="idle"]:focus')
 
 
 def bib(page):
@@ -633,7 +686,7 @@ def case(browser, base, width, test):
 
 def main():
     tests = (shop, files, space, training, reading, records, models, palette, bib, workflows,
-             pb_bib, assistant, content_pages, features, tools)
+             pb_bib, assistant, content_pages, features, tools, brand_story, chrono_race)
     names = {test.__name__: test for test in tests}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", default="chrome")

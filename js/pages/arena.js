@@ -16,22 +16,24 @@ const field = (name, label, placeholder, mode = 'decimal') => `<label>${label}
   <input name="${name}" type="text" autocomplete="off" inputmode="${mode}" placeholder="${placeholder}" aria-describedby="ar-error"></label>`;
 function entry(baton, chain) {
   return `<form class="ar-form" novalidate>
-    <h2>${baton ? chain ? '接第 ' + (ordinal(chain) + 1) + ' 棒' : '发起接力' : '第五道 · 个人赛'}</h2>
+    ${baton ? `<h2>${chain ? '接第 ' + (ordinal(chain) + 1) + ' 棒' : '发起接力'}</h2>` : ''}
     <label class="ar-entry">我的百米成绩<span><input type="text" inputmode="decimal" name="time" autocomplete="off" required placeholder="12.00" aria-describedby="ar-error ar-hint"> s</span></label>
     ${chain ? '' : `<label>${baton ? '接力节奏参照' : '对手 / 节奏参照'}<select name="perf" aria-describedby="ar-error">${options}</select></label>`}
-    ${baton ? field('nick', '昵称 · 可匿名', '最多 12 个字符', 'text') + (chain ? '' : field('challenge', '挑战 · 可选', '给下一棒留一句话', 'text')) : ''}
+    <div class="ar-note">
+      <p id="ar-hint"><span hidden>来自 CHRONO 的基准用时。<br></span>5.00–60.00 秒，含起跑反应</p>
+      <button class="ar-local" type="button" aria-expanded="false" aria-controls="ar-history" aria-label="带入成绩，来自训练日或个人成绩">带入成绩</button>
+    </div>
+    <div class="ar-history" id="ar-history" hidden></div>
+    ${baton ? `<div class="ar-baton-fields">${field('nick', '昵称 · 可匿名', '最多 12 字', 'text')}${chain ? '' : field('challenge', '挑战 · 可选', '给下一棒留言', 'text')}</div>` : ''}
     <details class="ar-options"><summary>${baton ? '反应时' : '反应时、分段与更多对手'}</summary>
       <p>从发令开始计时，单位为秒。反应时留空按 0.150 秒模拟。</p>
       <div>${field('reaction', '反应时', '0.150')}${baton ? '' : [30, 60, 80].map(d => field('s' + d, d + ' 米累计', '可选')).join('')}</div>
       ${baton ? '' : `<label>第二参照 · 仅同屏显示<select name="extra" aria-describedby="ar-error"><option value="">不添加</option>${options}</select></label>
        ${field('ghost', '与过去的我对比 · 替换主对手', '填入过去的百米用时')}`}
     </details>
+    ${baton ? '<p>接力者自填，链接持有人可查看。请勿填写真实身份信息。</p>' : ''}
     <p id="ar-error" role="alert" hidden></p>
     <button class="ar-primary" type="submit">${baton ? chain ? '接棒并生成新链接' : '生成第一棒链接' : '计算我的位置'} <span aria-hidden="true">↗</span></button>
-    <button class="ar-local" type="button">从训练日或个人成绩带入</button>
-    <div class="ar-history" hidden></div>
-    <p id="ar-hint">${baton ? '接力者自填，链接持有人可查看。请勿填写真实身份信息。' : '成绩含起跑反应，支持 5.00 至 60.00 秒。'}</p>
-    ${baton ? '' : '<a class="ar-pass" href="#/arena/baton">BATON　和朋友跑一场接力 ↗</a>'}
   </form>`;
 }
 function stage(race) {
@@ -50,11 +52,14 @@ function stage(race) {
       <span class="ar-distance"><i></i></span><span class="ar-pos"></span>
     </div>`).join('')}</div>
     <div class="ar-controls">
+      <button class="ar-play">播放</button>
       <input type="range" aria-label="模拟时间，左右键步进 0.05 秒，按住 Shift 步进 0.01 秒" min="0" step="0.001" class="ar-scrub">
-      <div><button class="ar-replay">从头跑</button><button class="ar-play">播放</button><button class="ar-freeze">冲线定格</button>
-        <select class="ar-speed" aria-label="回放倍速">${[.1, .25, .5, 1, 2].map(n => `<option value="${n}"${n === 1 ? ' selected' : ''}>${n}×</option>`).join('')}</select>
-        <span class="ar-gap"></span>
-      </div>
+      <span class="ar-gap"></span>
+      <details class="ar-playback"><summary>播放选项</summary>
+        <div><button class="ar-replay">从头跑</button><button class="ar-freeze">冲线定格</button>
+          <select class="ar-speed" aria-label="回放倍速">${[.1, .25, .5, 1, 2].map(n => `<option value="${n}"${n === 1 ? ' selected' : ''}>${n}×</option>`).join('')}</select>
+        </div>
+      </details>
       <small class="ar-light" hidden>已切换轻量画面</small>
     </div>
   </section>`;
@@ -111,7 +116,7 @@ function results(race, chain, sample) {
       ${typeof navigator.share === 'function' ? '<button class="ar-share">分享</button>' : ''}
       <button class="ar-save">保存到 MY</button>
       <a href="${esc(studioLink(race, !!chain))}">制作海报 ↗</a>
-      ${chain ? '<button class="ar-compat" hidden>复制兼容链接</button>' : `<a href="#/arena/baton?time=${format(race.you.finish)}&amp;perf=${race.ref.id}">发起接力 ↗</a>`}
+      ${chain ? '<button class="ar-compat" hidden>复制兼容链接</button>' : ''}
     </div>
     <label class="ar-manual" hidden>长按或全选复制<input readonly type="text" value="${esc(publicLink(url))}"></label></div>
   </div>
@@ -121,25 +126,27 @@ function results(race, chain, sample) {
 const demo = () => simulate(parseRace(new URLSearchParams({ time: '12.00' })));
 const shortcuts = [
   ['#/arena/race', '第五道', '模拟百米对决'],
-  ['#/arena/baton', '接力', '把这一棒传给朋友'],
   ['#/arena/track-mode', '跑道模式', '训练、赛历与赛果'],
   ['#/arena/training', '训练日', '记录每次训练'],
   ['#/arena/pb', '个人成绩', '查看我的最佳成绩'],
-  ['#/lab/chrono', '计时实验', '把成绩带回第五道']
+  ['#/lab/chrono', '计时实验', '把成绩带回第五道'],
+  ['#/track', '田径频道', '赛历与深度报道']
 ];
 function hub(hash) {
   return `<nav class="ar-hub" aria-label="场内导航">
     ${shortcuts.filter(([path]) => path !== hash).map(([path, title, desc]) =>
-      `<a href="${path}"><strong>${title} ↗</strong><span>${desc}</span></a>`).join('')}
-    <a href="#/track"><strong>田径频道 ↗</strong><span>赛历与深度报道</span></a></nav>
-    <div class="ar-footer"><span>${archive}</span><a href="#/race-lab">经典第九道 ↗</a><a href="#/track-lab">百米实验室 ↗</a></div>`;
+      `<a href="${path}" title="${desc}">${title}<span aria-hidden="true">↗</span></a>`).join('')}
+    </nav>
+    <details class="ar-detail"><summary>经典工具</summary>
+      <a href="#/race-lab">经典第九道 ↗</a><a href="#/track-lab">百米实验室 ↗</a>
+    </details>`;
 }
 function header(hash, chain) {
   const baton = hash === '#/arena/baton', home = hash === '#/arena';
   return `<header class="ar-header">
-    <div><a href="${home ? '#/track' : '#/arena'}">← ${home ? '田径' : '数字田径场'}</a><span>100 M　/　模拟</span></div>
+    ${home ? '' : '<a href="#/arena" data-return-list>← 竞技场</a>'}
     <h1>${baton ? 'BATON' : home ? 'ARENA' : 'THE FIFTH LANE'} <span>${baton ? '传下一棒' : home ? '数字田径场' : '第五道'}</span></h1>
-    <p>${chain ? `第 ${ordinal(chain)} 棒 · <bdi>${esc(chain.e.at(-1)[0] || '匿名跑者')}</bdi> · ${format(chain.e.at(-1)[1] / 100)} 秒${chain.c ? `<br><bdi>${esc(chain.c)}</bdi>` : ''}` : baton ? '每人跑一次百米。接住朋友的成绩，再把你的传下去。' : '和世界级短跑选手同场，冲线那一刻，你在哪里？'}</p>
+    <p>${chain ? `第 ${ordinal(chain)} 棒 · <bdi>${esc(chain.e.at(-1)[0] || '匿名跑者')}</bdi> · ${format(chain.e.at(-1)[1] / 100)} 秒${chain.c ? `<br><bdi>${esc(chain.c)}</bdi>` : ''}` : baton ? '每人跑一次百米。接住朋友的成绩，再把你的传下去。' : '百米模拟 · 并肩起跑，冲线时相差几米？'}</p>
   </header>`;
 }
 function renderError(form, error, focus = true) {
@@ -159,6 +166,7 @@ function clearError(form) {
 
 async function localTimes(form, signal, baton) {
   const area = form.querySelector('.ar-history');
+  form.querySelector('.ar-local').setAttribute('aria-expanded', String(area.hidden));
   if (!area.hidden) { area.hidden = true; return; }
   area.hidden = false;
   area.textContent = '正在读取本机成绩…';
@@ -208,9 +216,15 @@ export default async function render(page, { hash = '#/arena', params = new URLS
     }
   }
   if (signal.aborted) return;
+  const visual = '<div class="ar-visual"></div>', inputs = entry(baton, chain);
   page.innerHTML = `<article class="ar">${header(hash, chain)}
-    <div class="ar-board"><div class="ar-visual"></div>${entry(baton, chain)}</div>
-    <div class="ar-status" role="status"></div><div class="ar-results"></div>${hub(hash)}</article>`;
+    <div class="ar-board">${baton ? inputs + visual : visual + inputs}</div>
+    <div class="ar-status" role="status"></div>
+    <nav class="ar-related" aria-label="更多挑战">
+      ${baton ? '' : '<a class="ar-pass" href="#/arena/baton">和朋友跑接力 ↗</a>'}
+      <a href="#/reaction">练起跑反应 ↗</a>
+    </nav>
+    <div class="ar-results"></div>${hub(hash)}</article>`;
   const $ = selector => page.querySelector(selector);
   const form = $('.ar-form'), field = k => form.elements.namedItem(k), status = $('.ar-status');
   let active = null, track, current, compatible, preferred;
@@ -257,7 +271,7 @@ export default async function render(page, { hash = '#/arena', params = new URLS
         if (!input.has('time')) input.set('time', '12.00');
         const parsed = parseRace(input);
         show(simulate(parsed), !params.has('time'));
-        if (parsed.row.from === 'chrono') $('#ar-hint').textContent = '来自 CHRONO · 带入手动输入的原始时间。';
+        if (parsed.row.from === 'chrono') $('#ar-hint span').hidden = false;
       } catch (error) {
         show(demo(), true);
         renderError(form, error, false);
@@ -267,7 +281,10 @@ export default async function render(page, { hash = '#/arena', params = new URLS
   }
 
   field('time').addEventListener('focus', event => event.target.select(), { signal });
-  form.addEventListener('input', () => clearError(form), { signal });
+  form.addEventListener('input', event => {
+    clearError(form);
+    if (event.target === field('time')) $('#ar-hint span').hidden = true;
+  }, { signal });
   form.addEventListener('submit', event => {
     event.preventDefault();
     clearError(form);
@@ -285,7 +302,7 @@ export default async function render(page, { hash = '#/arena', params = new URLS
       show(simulate(input), false);
       history.replaceState(history.state, '', input.link);
       status.textContent = current.caption + ' ' + current.value + '。' + current.summary;
-      $('#ar-hint').textContent = '已按输入成绩计算，回放停在率先冲线的一刻。';
+      $('#ar-hint span').hidden = current.row.from !== 'chrono';
       if (matchMedia('(max-width: 850px)').matches) $('.ar-finish').focus();
     } catch (error) { renderError(form, error); }
   }, { signal });
@@ -297,8 +314,10 @@ export default async function render(page, { hash = '#/arena', params = new URLS
     if (button.dataset.fill) {
       const input = field(button.dataset.fill);
       input.value = $('.ar-history select').value;
+      if (button.dataset.fill === 'time') $('#ar-hint span').hidden = true;
       if (button.dataset.fill === 'ghost') { $('.ar-options').open = true; field('extra').value = ''; }
       $('.ar-history').hidden = true;
+      $('.ar-local').setAttribute('aria-expanded', 'false');
       clearError(form);
       input.focus();
     }

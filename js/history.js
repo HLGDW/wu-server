@@ -39,10 +39,13 @@ export function needsVisit(event) {
   return event.newURL === location.href && history.state?.hlgdwVisit !== visits[index]?.id;
 }
 
-export function beginVisit({ url, type }) {
+export function beginVisit({ url, type }, oldURL) {
   const leaving = visits[index];
   const incoming = visits.findIndex(v => v.id === history.state?.hlgdwVisit);
   if (leaving && incoming !== index && document.documentElement.dataset.ready === 'true') {
+    // Filters can update the current entry via replaceState without a hashchange.
+    // Read the departing URL, never the incoming detail's query.
+    if (oldURL) leaving.url = new URL(oldURL).hash || '#/home';
     leaving.point = snapshot();
     if (leaving.home) lastHome = leaving.point;
   }
@@ -51,6 +54,7 @@ export function beginVisit({ url, type }) {
     // Synthetic hashchange on a repeated link intentionally goes to the start.
     const same = incoming === index;
     index = incoming;
+    visits[index].url = url;
     return same ? null : visits[index].point;
   }
 
@@ -80,6 +84,10 @@ export function restoreVisit(point) {
     target = (field.id && document.getElementById(field.id)) || [...document.querySelectorAll(actions)]
       .filter(a => (a.hash || a.dataset.to) === field.href)[field.order];
   }
+  // Reopen only the groups containing the restored link, e.g. 期刊 → 更多阅读.
+  for (let group = target?.closest('details'); group; group = group.parentElement?.closest('details')) {
+    if (!group.querySelector(':scope > summary')?.contains(target)) group.open = true;
+  }
   const rect = target?.getBoundingClientRect();
   // Ignore entry animation and hover offsets. Re-anchor after a real reflow,
   // e.g. when the user turned their phone while viewing the detail page.
@@ -102,14 +110,25 @@ export function followReturn(link) {
   const parent = link.hash;
   const current = visits[index].url;
   const event = parent === '#/track-desk' && current.startsWith('#/track/event/');
-  const filteredList = ['#/store', '#/features', '#/region', '#/studio', '#/ai/real-test'].includes(parent);
-  const detail = url => url.startsWith(parent + '/') || (!filteredList && url.startsWith(parent + '?'));
+  const listBack = link.hasAttribute('data-return-list');
+  const models = listBack && ['#/lab/intelligence', '#/lab/intelligence/models'].includes(parent);
+  const cities = listBack && parent === '#/world/cities';
+  const filtered = ['#/store', '#/features', '#/region', '#/studio', '#/ai/real-test',
+    '#/studio/templates', '#/studio/collection', '#/world/cities', '#/lab/intelligence', '#/lab/intelligence/models'].includes(parent);
+  const isParent = url => {
+    const path = url.split('?')[0];
+    if (models) return path === '#/lab/intelligence' || path === '#/lab/intelligence/models';
+    if (cities && path === '#/world') return true;
+    return url === parent || (filtered && path === parent);
+  };
+  const detail = url => models ? url.startsWith('#/lab/intelligence/models/')
+    : url.startsWith(parent + '/') || (!filtered && url.startsWith(parent + '?'));
   if (!event && !detail(current)) return false;
   let before = index - 1;
-  if (link.hasAttribute('data-return-list')) {
+  if (listBack) {
     while (before > 0 && detail(visits[before].url)) before--;
   }
-  if (visits[before].url !== parent && !(filteredList && visits[before].url.startsWith(parent + '?'))) return false;
+  if (!isParent(visits[before].url)) return false;
   history.go(before - index);
   return true;
 }

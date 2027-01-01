@@ -1,9 +1,8 @@
 import { collection, groups, filterItems, root, recordDownload } from '../collection.js';
 import { formats, byId } from '../press/catalog.js';
-import { esc, copyText, toast } from '../utils.js';
+import { esc, copyText, toast, catalogBatches } from '../utils.js';
 
-const pageSize = 12;
-const count = n => String(n).padStart(2, '0');
+const compactGroups = { all:'全部',download:'下载',press:'模板',tool:'计算',online:'套组',interest:'概念' };
 const titleFor = row => row.mode === 'interest' ? '概念 · 不售卖' : groups[row.mode];
 const save = row => `<button type="button" class="save-item" data-save="${esc(row.item?.href || row.target)}"
   data-kind="${esc(row.kind)}" data-title="${esc(row.title)}">收藏</button>`;
@@ -30,12 +29,11 @@ function cover(row, large = false) {
   }
   return `<span class="cl-art cl-${row.mode}" data-cl-source="${esc(row.source)}">${content}</span>`;
 }
-function card(row, index) {
+function card(row) {
+  const tag = ['download','press'].includes(row.mode) ? ' · ' + row.tag : '';
   return `<article class="cl-entry">
     <a class="cl-preview" href="${esc(row.href)}">${cover(row)}
-      <span class="cl-meta"><span>${count(index + 1)} &nbsp; / &nbsp; ${esc(titleFor(row))}</span><span>${esc(row.tag)}</span></span>
-      <h2>${esc(row.title)}</h2></a>
-    <p>${esc(row.summary)}</p><div class="cl-buttons">${action(row)}${save(row)}</div>
+      <h2>${esc(row.title)}</h2><span class="cl-meta">${esc(titleFor(row) + tag)}</span></a>
   </article>`;
 }
 
@@ -113,7 +111,7 @@ function detail(row) {
       ${row.item && row.mode !== 'interest' ? `<a class="cl-more" href="${esc(row.item.href)}">原好物页与使用说明 ↗</a>` : ''}</div></div></div>`;
 }
 
-async function list(page, items, signal, paint, params) {
+function list(page, items, signal, paint, params) {
   const saved = history.state?.collectionView;
   const formats = [...new Set(items.filter(r=>r.mode === 'download').map(r=>r.item.format))].sort();
   const choice = saved?.mode ?? params.get('mode');
@@ -124,68 +122,93 @@ async function list(page, items, signal, paint, params) {
     format:formats.includes(selected) ? selected : ''
   };
   if (filter.format) filter.mode='download';
-  let current = Number.isInteger(saved?.page) ? saved.page : 1;
-  const amount = k => k === 'all' ? items.length : items.filter(r=>r.mode === k).length;
+  const amount = k => items.filter(r=>r.mode === k).length;
   page.innerHTML = `<div class="cl-wrap">
-    <header class="cl-lead"><div><p class="cl-kicker">HLGDW &nbsp; / &nbsp; COLLECTION</p>
-      <h1>好物馆<sup>${items.length}</sup></h1></div>
-      <p>${amount('download')} 件免费下载，${items.length - amount('download') - amount('interest')} 种在线创作与计算。
-        <br>${amount('interest')} 件概念周边只作展示，不售卖。</p></header>
-    <div class="cl-tools"><label>搜索好物<input type="search" data-cl-query maxlength="80" placeholder="搜壁纸、信号、海报或城市" autocomplete="off"></label>
-      <label>下载格式<select data-cl-format><option value="">不限格式</option>${formats.map(f =>
+    <header class="cl-lead"><h1>好物馆</h1>
+      <p>${amount('download')} 件免费下载，${amount('interest')} 件概念周边不售卖。</p></header>
+    <div class="cl-tools">
+      <input type="search" aria-label="搜索好物" data-cl-query maxlength="80" placeholder="搜索好物" autocomplete="off">
+      <button type="button" aria-haspopup="dialog" aria-controls="cl-filters" data-cl-filter>筛选</button>
+      <output aria-live="polite" data-cl-count></output>
+    </div>
+    <dialog id="cl-filters" aria-labelledby="cl-heading">
+      <form method="dialog"><header><h2 id="cl-heading">筛选好物</h2>
+        <button type="button" data-cl-close>关闭</button></header>
+        <label>下载格式<select data-cl-format autofocus><option value="">不限格式</option>${formats.map(f =>
         `<option value="${esc(f)}">${esc(f)}</option>`).join('')}</select></label>
-      <a href="#/my?tab=saved">我的收藏 ↗</a></div>
+        <p>指定格式时，仅显示可下载的文件。</p>
+        <a href="#/my?tab=saved">我的收藏 ↗</a>
+        <div><button type="button" data-cl-reset>清除筛选</button>
+          <button type="submit" class="btn primary" data-cl-apply>应用筛选</button></div>
+      </form>
+    </dialog>
     <div class="cl-tabs" role="group" aria-label="好物分类">${Object.entries(groups).map(([id,name])=>
-      `<button type="button" data-cl-mode="${id}">${name} <small>${amount(id)}</small></button>`).join('')}</div>
-    <p class="sr-only" role="status" data-cl-count></p>
-    <div class="cl-grid" tabindex="-1"></div>
-    <nav aria-label="好物翻页" class="cl-paging"></nav>
+      `<button type="button" data-cl-mode="${id}" aria-label="${name}"><span>${name}</span><span>${compactGroups[id]}</span></button>`).join('')}</div>
+    <div class="cl-grid" id="cl-grid"></div>
+    <div class="cl-empty" hidden><h2>没有匹配的好物</h2><button type="button" data-cl-clear>清除筛选</button></div>
+    <button type="button" data-cl-more aria-controls="cl-grid" hidden></button>
     <nav class="cl-back"><a href="#/store">经典好物与多件对比 ↗</a><a href="#/credits">来源与许可 ↗</a></nav></div>`;
   const input=page.querySelector('[data-cl-query]'), select=page.querySelector('[data-cl-format]');
-  const grid=page.querySelector('.cl-grid'), bar=page.querySelector('.cl-paging');
+  const dialog=page.querySelector('dialog'), toggle=page.querySelector('[data-cl-filter]');
   const buttons=[...page.querySelectorAll('[data-cl-mode]')];
   input.value=filter.query;
-  function update(move=false) {
-    select.value=filter.format;
-    for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.clMode === filter.mode));
-    const matches = filterItems(items,filter);
-    const pages = Math.max(1,Math.ceil(matches.length / pageSize));
-    current = Math.max(1,Math.min(current,pages));
-    const offset = (current-1) * pageSize;
-    grid.innerHTML = matches.length ? matches.slice(offset,offset + pageSize).map((r,i)=>card(r,offset+i)).join('') :
-      '<div class="cl-empty"><h2>没有匹配的好物</h2><button type="button" data-cl-reset>清除筛选</button></div>';
-    bar.innerHTML = pages > 1 ? `<button data-cl-step="-1"${current===1?' disabled':''}>← 上一页</button>
-      <span>${current} / ${pages}</span><button data-cl-step="1"${current===pages?' disabled':''}>下一页 →</button>` : '';
-    page.querySelector('[data-cl-count]').textContent = '共 ' + matches.length + ' 项，第 ' + current + ' 页。';
-    history.replaceState({...history.state,collectionView:{...filter,page:current}},'');
-    if (move) {
-      grid.focus({ preventScroll:true });
-      grid.scrollIntoView({ block:'start', behavior:'instant' });
+  const display=catalogBatches({
+    grid:page.querySelector('.cl-grid'),more:page.querySelector('[data-cl-more]'),status:page.querySelector('[data-cl-count]'),
+    step:matchMedia('(max-width:767px)').matches?8:12,unit:'件',signal,card,
+    prepare:cards=>Promise.all(cards.map(paint)),
+    remember(shown) {
+      if (filter.mode==='all') params.delete('mode'); else params.set('mode',filter.mode);
+      if (filter.format) params.set('format',filter.format); else params.delete('format');
+      const url=root+(params.size?'?'+params:'');
+      history.replaceState({...history.state,collectionView:{...filter,shown}},'',url);
     }
-    return paint(grid);
+  });
+  function update(shown) {
+    toggle.textContent=filter.format||'筛选';
+    toggle.setAttribute('aria-label',filter.format?'筛选下载格式，当前 '+filter.format:'筛选');
+    for (const button of buttons) {
+      const active=button.dataset.clMode===filter.mode;
+      button.setAttribute('aria-pressed',String(active));
+      if (active) {
+        const strip=button.parentElement;
+        strip.scrollLeft=button.offsetLeft-(strip.clientWidth-button.offsetWidth)/2;
+      }
+    }
+    const matches=filterItems(items,filter);
+    page.querySelector('.cl-empty').hidden=!!matches.length;
+    return display(matches,shown);
   }
-  input.addEventListener('input',()=>{filter.query=input.value; current=1; update();},{signal});
-  select.addEventListener('change',()=>{
+  function reset() {
+    filter.mode='all'; filter.query=input.value=filter.format='';
+    update();
+    if (dialog.open) dialog.close(); else input.focus();
+  }
+  input.addEventListener('input',()=>{ filter.query=input.value; update(); },{signal});
+  for (const button of buttons) button.addEventListener('click',()=>{
+    filter.mode=button.dataset.clMode;
+    filter.format='';
+    update();
+  },{signal});
+  toggle.addEventListener('click',()=>{
+    select.value=filter.format;
+    dialog.showModal();
+  },{signal});
+  dialog.querySelector('form').addEventListener('submit',()=>{
     filter.format=select.value;
     if (filter.format) filter.mode='download';
-    current=1; update();
+    update();
   },{signal});
-  page.addEventListener('click',event=>{
-    const b=event.target.closest('button');
-    if (!b) return;
-    if (b.hasAttribute('data-cl-step')) {
-      current+=Number(b.dataset.clStep);
-      update(true);
-    } else if (b.hasAttribute('data-cl-mode')) {
-      filter.mode=b.dataset.clMode;
-      filter.format='';
-      current=1; update();
-    } else if (b.hasAttribute('data-cl-reset')) {
-      filter.mode='all';filter.query=input.value=filter.format='';
-      current=1;update();input.focus();
-    }
+  dialog.addEventListener('close',()=>toggle.focus({preventScroll:true}),{signal});
+  dialog.addEventListener('keydown',event=>{
+    if ((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k') dialog.close();
   },{signal});
-  await update();
+  dialog.addEventListener('click',event=>{
+    if (event.target===dialog || event.target.closest('[data-cl-close]')) dialog.close();
+  },{signal});
+  page.querySelector('[data-cl-reset]').addEventListener('click',reset,{signal});
+  page.querySelector('[data-cl-clear]').addEventListener('click',reset,{signal});
+  signal.addEventListener('abort',()=>dialog.close(),{once:true});
+  return update(saved?.shown);
 }
 export default async function render(page,{hash,params,signal}) {
   const items = await collection();

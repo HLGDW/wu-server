@@ -57,6 +57,13 @@
 }
 #matrixNote strong { color: var(--text); white-space: nowrap; font-weight: 600; }
 
+@media (max-width: 700px) {
+  .matrix { grid-template-columns: minmax(0, 1fr); }
+  .matrix-heading p { margin-top: 14px; max-width: 26em; text-wrap: pretty; }
+  #matrixNote { display: block; font-size: .875rem; }
+  #matrixNote strong { display: block; margin-bottom: 4px; }
+}
+
 #gfoot {
   background: var(--bg0);
   border-top: 1px solid var(--line);
@@ -65,71 +72,50 @@
 }
 #gfoot .foot-inner {
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "brand mail" "copyright links";
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "brand worlds tools" "copyright meta meta";
   align-items: center;
-  gap: 32px 16px;
-  padding-block: clamp(36px, 4vw, 64px) calc(24px + env(safe-area-inset-bottom));
+  gap: 20px clamp(24px, 4vw, 60px);
+  padding-block: 32px calc(14px + env(safe-area-inset-bottom));
 }
 #gfoot .foot-brand {
   grid-area: brand;
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-  justify-self: start;
-  color: var(--text);
-  font: 900 italic clamp(1.125rem, 1.8vw, 1.5rem)/1 Arial, sans-serif;
-  letter-spacing: -.04em;
+  display: inline-flex; align-items: center; gap: 18px;
+  justify-self: start; font-size: .8125rem;
 }
-#gfoot img {
-  width: clamp(126px, 12vw, 160px);
-  height: auto;
+#gfoot .foot-brand b {
+  display: block; margin-bottom: 4px;
+  color: var(--text); font: 400 1.32rem/1.15 Anton, sans-serif;
+  letter-spacing: .025em;
 }
-#gfoot nav {
-  grid-area: links;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 clamp(16px, 2vw, 32px);
-}
-#gfoot nav a { display: inline-flex; align-items: center; min-height: 44px; }
-#gfoot small { grid-area: copyright; font-size: .8125rem; }
-#gfoot #footMail {
-  grid-area: mail;
-  justify-self: end;
-  display: grid;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-#footMail span:nth-child(2) {
-  color: var(--text);
-  font-size: clamp(1rem, 2vw, 1.25rem);
-}
-#gfoot :is(nav a, #footMail):is(:hover, :focus-visible) {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (max-width: 900px) {
+#gfoot img { width: clamp(96px, 9vw, 132px); height: auto; }
+#gfoot nav { display: flex; gap: 0 clamp(12px, 1.3vw, 24px); }
+#gfoot nav a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; justify-content: center; }
+#gfoot .foot-worlds { grid-area: worlds; color: var(--text); }
+#gfoot .foot-tools { grid-area: tools; }
+#gfoot .foot-meta { grid-area: meta; justify-content: flex-end; font-size: .8125rem; }
+#gfoot small { grid-area: copyright; font-size: .75rem; }
+#gfoot small span { margin-left: 16px; letter-spacing: .05em; }
+#gfoot a:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1024px) {
   #gfoot .foot-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand mail" "links links" "copyright copyright";
-    gap: 20px;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "brand worlds" "brand tools" "copyright meta";
+    gap: 0 16px; padding-block: 16px;
   }
-  #gfoot small { padding-top: 20px; border-top: 1px solid var(--line); }
-  #gfoot nav { justify-content: space-between; }
+  #gfoot .foot-tools { justify-content: flex-end; }
 }
-@media (max-width: 700px) {
-  .matrix { grid-template-columns: minmax(0, 1fr); }
-  .matrix-heading p { margin-top: 14px; max-width: 26em; text-wrap: pretty; }
-  #matrixNote { display: block; font-size: .875rem; }
-  #matrixNote strong { display: block; margin-bottom: 4px; }
-}
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   #gfoot .foot-inner {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "brand" "mail" "links" "copyright";
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "brand" "tools" "meta" "copyright";
+    row-gap: 4px;
+    padding-block: 22px;
   }
-  #gfoot #footMail { justify-self: start; text-align: left; }
-  #gfoot nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #gfoot .foot-brand { margin-bottom: 8px; gap: 14px; font-size: .75rem; }
+  #gfoot .foot-worlds { display: none; }
+  #gfoot .foot-meta, #gfoot .foot-tools { justify-content: space-between; gap: 0; flex-wrap: wrap; }
+  #gfoot .foot-meta { border-top: 1px solid var(--line); font-size: .75rem; }
+  #gfoot small { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  #gfoot small span { margin-left: 0; }
 }

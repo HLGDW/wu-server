@@ -6,6 +6,27 @@ import { seal, unseal, lockBackup } from '../my/tape.js';
 import { readSpace, commit, backupV4, prepareImport, maxFile } from '../my/backup.js';
 import { tabs, panels, preview } from '../my/panels.js';
 
+const groups = [
+  ['总览', ['overview']],
+  ['运动档案', ['motion', 'training']],
+  ['创作与收藏', ['works', 'saved']],
+  ['历史与实验', ['history', 'passport', 'tape']],
+  ['数据', ['data']]
+];
+// When a group's title matches its landing tab, name the contents of that tab.
+const shortTitles = { motion: '成绩与对决', history: '阅读与实验记录' };
+
+function navigation(tab) {
+  const [name, children] = groups.find(([, keys]) => keys.includes(tab));
+  const primary = groups.map(([title, keys]) => {
+    const current = keys.includes(tab) ? (keys.length > 1 ? ' aria-current="true"' : ' aria-current="page"') : '';
+    return `<a href="#/my?tab=${keys[0]}"${current}>${title}</a>`;
+  }).join('');
+  const secondary = children.length > 1 ? `<nav class="my-tabs my-subtabs" aria-label="${name}子页">
+    ${children.map(k => `<a href="#/my?tab=${k}"${k === tab ? ' aria-current="page"' : ''}>${shortTitles[k] || tabs[k]}</a>`).join('')}</nav>` : '';
+  return `<nav class="my-tabs my-groups" aria-label="我的空间">${primary}</nav>${secondary}`;
+}
+
 function download(value, name) {
   const a = document.createElement('a');
   a.download = 'HLGDW-' + name + '.json';
@@ -43,15 +64,16 @@ export default async function render(page, { params, signal }) {
     const problem = issues.length === names.length || issues.length >= names.length - 1 && state.issues.settings
       ? '本地存储不可用，无法保存或导出。请检查浏览器权限。'
       : issues.map(k => labels[k] + ' · ' + state.issues[k]).join(' ');
+    const reviewOpen = find('.my-annual')?.open;
     page.innerHTML = `<div class="my-wrap">
       <div class="my-top"><h1>我的空间</h1><span class="my-tag">MY / LOCAL</span></div>
-      <nav class="my-tabs" aria-label="我的空间">${Object.entries(tabs).map(([k,t]) =>
-        `<a href="#/my?tab=${k}"${tab === k ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+      ${navigation(tab)}
       <p role="status" data-my-status></p>
       ${issues.length ? `<div class="my-issue" role="alert">${esc(problem)}
         <button type="button" data-my="retry" class="my-btn">重新读取</button></div>` : ''}
-      ${tab !== 'overview' ? `<h2 class="my-heading" tabindex="-1">${esc(tabs[tab])}</h2>` : ''}
+      ${tab !== 'overview' ? `<h2 class="sr-only" tabindex="-1">${esc(tabs[tab])}</h2>` : ''}
       ${panel}</div>`;
+    if (reviewOpen && find('.my-annual')) find('.my-annual').open = true;
     for (const active of page.querySelectorAll('.my-tabs [aria-current]')) {
       const bar = active.parentNode;
       bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
@@ -181,10 +203,6 @@ export default async function render(page, { params, signal }) {
     };
     switch (action) {
       case 'retry': return refresh('已重新读取');
-      case 'dismiss':
-        await save({ settings: { ...data.settings, tourSeen:true } });
-        if (val && !signal.aborted) location.hash = val;
-        break;
       case 'snapshot': {
         const { year } = view;
         const snaps = data.annual.snaps;
@@ -269,5 +287,5 @@ export default async function render(page, { params, signal }) {
     }
   });
   await refresh();
-  if (!signal.aborted && params.has('tab')) find('h2')?.focus({preventScroll:true});
+  if (!signal.aborted && params.has('tab')) find('nav.my-tabs a[aria-current="page"]')?.focus({preventScroll:true});
 }

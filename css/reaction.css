@@ -1,0 +1,64 @@
+.start-copy .home-kicker { font: 400 1rem/1.4 Anton, sans-serif; color: var(--accent); letter-spacing: .09em; margin-bottom: 18px; }
+.start-copy .home-more { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; font-size: .92rem; font-weight: 550; }
+.start-copy .home-more:is(:hover,:focus-visible) { color: var(--accent); }
+/* A signal, a single target and a stable readout, even as the label changes. */
+#reaction {
+  display: grid; grid-template-columns: 5fr 7fr; gap: clamp(28px, 4vw, 70px);
+  align-items: center; scroll-margin-top: 64px;
+}
+.start-copy h1 { font-size: clamp(2.4rem, 4.6vw, 4.7rem); line-height: 1.12; letter-spacing: -.045em; }
+.start-copy h1 + p { margin: 23px 0 12px; color: #bcbcc2; line-height: 1.8; }
+.start-copy strong { color: var(--text); }
+.start-console { min-width: 0; }
+#reactionPad {
+  position: relative; display: grid; place-items: center;
+  width: 100%; min-height: clamp(256px, 24vw, 345px); overflow: hidden;
+  background: var(--surface); color: white; border: 1px solid #ffffff2e; border-radius: 5px;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+#reactionPad:focus-visible { outline-offset: 5px; }
+#reactionLight {
+  position: absolute; display: inline-flex; align-items: center; gap: 8px;
+  top: 20px; left: 22px; font: 600 .75rem/1 ui-monospace,Consolas,monospace; letter-spacing: .1em;
+}
+#reactionLight::before { content: ''; width: 8px; height: 8px; background: currentColor; border-radius: 50%; }
+#reactionPad[data-state="idle"] #reactionLight::before { background: var(--accent); }
+.start-display { display: block; text-align: center; margin-top: 5px; }
+#reactionTime { font: 400 clamp(5.6rem, 8.3vw, 9rem)/1.1 Anton,Impact,sans-serif; letter-spacing: .015em; }
+.start-display small { font: 400 1.65rem/1 Anton,sans-serif; }
+#reactionPrompt { display: block; font-size: 1rem; font-weight: 650; margin-top: 12px; }
+.start-scale {
+  position: absolute; bottom: 0; left: 22px; right: 22px; height: 19px; opacity: .65;
+  background: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 60px) left bottom/100% 100% no-repeat,
+    repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 12px) left bottom/100% 42% no-repeat;
+}
+#reactionPad[data-state="waiting"] { background: #302815; color: #ffcf46; }
+#reactionPad[data-state="go"] { background: #3ee1bf; color: #031c18; }
+#reactionPad[data-state="go"] small { display: none; }
+#reactionPad[data-state="early"] { color: #ff8484; background: #301416; }
+#reactionPad[data-state="result"] #reactionTime { color: var(--accent); }
+.start-stats {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px clamp(15px, 2vw, 38px);
+  border-bottom: 1px solid var(--line); color: #bcbcc2; padding-block: 8px; font-size: .85rem;
+}
+.start-stats b { color: white; padding-left: 4px; white-space: nowrap; }
+#reactionReset { margin-left: auto; min-height: 44px; min-width: 44px; color: white; text-decoration: underline; text-underline-offset: 4px; }
+#reactionNote { margin-top: 12px; font-size: .78rem; color: var(--muted); }
+@media (max-width: 830px) {
+  #reaction { grid-template-columns: 1fr; gap: 18px; }
+  .start-copy h1 { font-size: clamp(1.8rem,7.8vw,2.5rem); }
+  .start-copy h1 br { display: none; }
+  .start-copy .home-kicker { margin-bottom: 9px; font-size: .86rem; }
+  .start-copy h1 + p { margin: 13px 0 1px; font-size: .88rem; }
+  .start-copy .home-more { font-size: .86rem; }
+}
+@media (max-width: 500px) {
+  .start-stats { font-size: .76rem; gap: 4px 12px; }
+  .start-stats b { display: block; padding: 0; }
+  #reactionPad { min-height: clamp(209px, 31svh, 280px); }
+  #reactionTime { font-size: 4.7rem; }
+  .start-display small { font-size: 1.35rem; }
+  #reactionLight { font-size: .75rem; top: 15px; left: 16px; }
+  #reactionPrompt { margin-top: 8px; }
+}

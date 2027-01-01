@@ -32,33 +32,42 @@
       requireVisible('#detailPage.open #dTitle');
       requireVisible('#dBody .article-copy p');
       check(text('#dTitle') === article, 'incorrect article title');
-    } else if (['home', 'story', 'reaction'].includes(section)) {
+    } else if (section === 'story') {
+      requireVisible('#page.show[data-route="v1"] h1');
+      requireVisible('.v-tour .matrix [data-surname]');
+      const story = one('.v-tour .matrix');
+      check(story?.contains(document.activeElement), 'story link did not transfer focus');
+      const box = story?.getBoundingClientRect();
+      check(box && box.bottom > 64 && box.top < innerHeight, 'story outside viewport');
+    } else if (section === 'reaction') {
+      requireVisible('#page.show h1');
+      requireVisible('#page #reaction #reactionPad[data-state="idle"]');
+      check(text('#reactionCount') === '0', 'reaction session should start empty');
+      const box = one('#reactionPad')?.getBoundingClientRect();
+      check(box && box.bottom > 64 && box.top < innerHeight, 'reaction pad outside viewport');
+    } else if (section === 'home') {
       requireVisible('main #home');
-      if (section === 'story') requireVisible('main .matrix [data-surname]');
-      if (section === 'reaction') {
-        requireVisible('main #reaction #reactionPad[data-state="idle"]');
-        check(text('#reactionCount') === '0', 'reaction session should start empty');
-        const box = one('main #reaction')?.getBoundingClientRect();
-        check(box && box.bottom > 64 && box.top < innerHeight, 'reaction anchor outside viewport');
-      }
-      if (section === 'home') {
-        requireVisible('main a[href="#/race-lab"]');
-        requireVisible('main #lanePreview');
-        const destinations = [
-          'v1', 'arena', 'arena/baton', 'lab', 'lab/chrono', 'lab/intelligence',
-          'world', 'studio/templates', 'studio/collection', 'journal', 'my', 'my?tab=tape',
-          'race-lab', 'features', 'studio', 'ai/real-test', 'ai/real-test/blind', 'track?tab=athletes',
-          'home', 'space', 'store', 'weekly', 'region', 'labs', 'track', 'track-desk', 'track-lab', 'tools',
-          'training', 'pace', 'pb', 'bib', 'ai', 'ai-desk', 'ai-assistant', 'workflows', 'field-notes',
-          'notes', 'contact', 'sponsor', 'changelog', 'standards', 'credits', 'privacy',
-        ].map(id => '#/' + id);
-        for (const menu of ['#drawer', '#gToolList']) {
-          const links = all(menu + ' .nav-directory a[data-r]');
-          check(links.length === destinations.length, menu + ' expected ' + destinations.length + ' destinations');
-          for (const href of destinations) {
-            check(links.some(link => link.hash === href && link.dataset.r === href && link.textContent.trim()),
-              menu + ' missing destination ' + href);
-          }
+      requireVisible('#home .btn.primary[href="#/arena"]');
+      requireVisible('#home a[href="#/v1"]');
+      requireVisible('#now a[href="#/journal/issues/001"]');
+      const lanes = all('.home-lanes a.home-lane').filter(visible);
+      check(lanes.map(a => a.hash).join() === '#/arena,#/lab,#/world,#/studio,#/journal',
+        'home world list missing or out of order');
+      check(!one('#lanePreview, main #reaction, main .matrix'), 'stale home module');
+      const destinations = [
+        'v1', 'arena', 'arena/baton', 'lab', 'lab/chrono', 'lab/intelligence',
+        'world', 'studio/templates', 'studio/collection', 'journal', 'my', 'my?tab=tape',
+        'race-lab', 'features', 'studio', 'ai/real-test', 'ai/real-test/blind', 'track?tab=athletes',
+        'home', 'space', 'store', 'weekly', 'region', 'labs', 'track', 'track-desk', 'track-lab', 'tools',
+        'training', 'pace', 'pb', 'bib', 'ai', 'ai-desk', 'ai-assistant', 'workflows', 'field-notes',
+        'notes', 'contact', 'sponsor', 'changelog', 'standards', 'credits', 'privacy', 'story', 'reaction',
+      ].map(id => '#/' + id);
+      for (const menu of ['#drawer', '#gToolList']) {
+        const links = all(menu + ' .nav-directory a[data-r]');
+        check(links.length === destinations.length, menu + ' expected ' + destinations.length + ' destinations');
+        for (const href of destinations) {
+          check(links.some(link => link.hash === href && link.dataset.r === href && link.textContent.trim()),
+            menu + ' missing destination ' + href);
         }
       }
     } else {
@@ -158,13 +167,6 @@
       check(!!img.src, 'store thumbnail was never requested: ' + pending);
     }
     if (!loaded(img)) await Promise.race([img.decode().catch(() => {}), delay(1500)]);
-  }
-  // The anchor routes share home. Let the preview import finish before the
-  // hard reload, which would otherwise abort the request during image checks.
-  if (['home', 'reaction', 'story'].includes(section) && !rss && !article) {
-    one('#lanePreview')?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    for (let i=0; i<100 && !text('#homeMeters'); i++) await delay(50);
-    check(text('#homeMeters') === '76.7 m' && text('#homeEstimate')?.includes('模拟'), 'invalid ninth lane preview');
   }
   check(!/\b(?:undefined|NaN)\b/.test(document.body.innerText), 'unresolved value in visible text');
   const hidden = [];

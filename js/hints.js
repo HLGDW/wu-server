@@ -12,11 +12,15 @@
     document.head.append(node);
   }
   const mobile = matchMedia('(max-width:600px)').matches;
-  if (['','home','reaction','story'].includes(path)) {
+  if (['','home','now'].includes(path)) {
     const image = matchMedia('(max-width:1360px)').matches ? '/assets/hero-lane-relay.webp' : '/hero-relay.jpg';
     hint(image,'image');
     hint('/css/home.css','style');
-    for (const mod of ['home','reaction','ranks','data/calendar','motion']) hint('/js/' + mod + '.js');
+    for (const mod of ['home','motion']) hint('/js/' + mod + '.js');
+  } else if (['story','v1','reaction'].includes(path)) {
+    const reaction = path === 'reaction';
+    hint(reaction ? '/css/reaction.css' : '/css/v1.css', 'style');
+    hint(reaction ? '/js/reaction.js' : '/js/pages/v1.js');
   } else if (['race-lab','ai/real-test','studio','region','track-mode','track','ai','region/hefei','pace'].includes(path)) {
     const name = path === 'ai/real-test' ? 'real-test' : path.split('/')[0];
     const deps = {

@@ -1,4 +1,4 @@
-import { esc, safeURL, copyText, publicLink, toast, revealPhotos } from '../utils.js';
+import { esc, safeURL, copyText, publicLink, toast } from '../utils.js';
 import { readPassport, toggleStamp } from '../space/passport.js';
 import { CALENDAR_2027 } from '../data/calendar.js';
 import { nodes } from '../world/nodes.js';
@@ -16,17 +16,21 @@ const eventCities = new Map([
   ['Diamond League Final Zurich', 'zurich'], ['World Athletics Championships Beijing 27', 'beijing']
 ]);
 const schedule = CALENDAR_2027.map((event, id) => ({ event, id, city: bySlug(eventCities.get(event.englishName)) }));
-const clocks = ['hefei', 'tokyo', 'nairobi', 'london', 'new-york', 'eugene'].map(bySlug);
+const featured = ['hefei', 'fuyang', 'tokyo', 'berlin', 'eugene', 'nairobi'].map(bySlug);
 const guides = nodes.filter(c => c.guide);
+const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s’'_-]/g, '');
+function searchCities(query) {
+  const q = normalize(query);
+  return q ? nodes.filter(c => [c.slug, c.name, c.en, c.zone].some(s => normalize(s).includes(q))) : nodes;
+}
 const coords = c => `${Math.abs(c.lat).toFixed(2)}°${c.lat < 0 ? 'S' : 'N'}  ${Math.abs(c.lon).toFixed(2)}°${c.lon < 0 ? 'W' : 'E'}`;
 const point = c => `#/world/cities/${c.slug}`;
 const atlas = (c, flat) => `#/world?city=${c.slug}${flat ? '&view=flat' : ''}`;
 const external = (url, name) => `<a target="_blank" rel="noopener noreferrer" href="${esc(safeURL(url))}">${esc(name)} ↗</a>`;
 const option = (id, name, active) => `<option value="${esc(id)}"${active === id ? ' selected' : ''}>${esc(name)}</option>`;
-const caption = (en, title, action = '') => `<header class="world-head"><div><p class="world-eye">${en}</p><h2>${title}</h2></div>${action}</header>`;
+const caption = (en, title) => `<header class="world-head"><div><p class="world-eye">${en}</p><h2>${title}</h2></div></header>`;
 const credit = photo => `<span class="world-credit">摄影 ${external(photo.url, photo.author)} · ${external(photo.licenseUrl, photo.license)}</span>`;
-const picture = (photo, eager = false) => `<img src="${esc(photo.hero)}" srcset="${esc(photo.srcset)}" sizes="${eager ? '100vw' : '(max-width: 760px) 100vw, 45vw'}" alt="${esc(photo.alt)}" width="1200" height="675" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
-const cityLink = c => `<a href="${point(c)}" class="world-go">打开${c.name}${c.guide ? '指南' : '时钟'} <span aria-hidden="true">↗</span></a>`;
+const picture = photo => `<img src="${esc(photo.hero)}" srcset="${esc(photo.srcset)}" sizes="(max-width: 1200px) 100vw, 1200px" alt="${esc(photo.alt)}" width="1200" height="675" loading="eager" decoding="async">`;
 const stamp = c => `<button class="world-soft" data-stamp="${c.slug}" aria-pressed="false">收集城市印章</button>`;
 const dateLine = t => t ? `${t.date.replaceAll('-', '.')}　${utcOffset(t.offset)}` : '设备暂不支持该时区';
 const delta = minutes => minutes === 0 ? '与合肥同一时刻' :
@@ -37,8 +41,11 @@ const edit = (c, template, value, detail, rows = '') => {
   return `#/studio/templates/${template}?${esc(query.toString())}`;
 };
 
-function metadata() {
-  return `<details class="world-meta"><summary>数据、地图与时间说明</summary>
+function metadata(city) {
+  const g = city && guideFor(city.slug);
+  return `<details class="world-meta"><summary>数据说明${g ? '与' + city.name + '资料来源' : ''}</summary>
+    ${g ? `<p>资料核对 ${esc(g.verifiedAt)}</p>
+      ${g.sources.map(item => `<div>${external(item.url, item.name)} ${esc(item.publishedAt || '')}</div>`).join('')}` : ''}
     <p>城市点位为近似位置。点阵陆地只作浏览示意，不显示国界和行政界线。平面图在高纬度有变形。距合肥按两城坐标间的大圆距离估算，不代表实际路程。</p>
     <p>${external('https://www.naturalearthdata.com/about/terms-of-use/', 'Natural Earth · 公有领域')}　陆地 1:110m v4.1.0，城市 1:10m v5.1.2。2027-01-01 整理。</p>
     <p>各地时间按设备时区数据库推算，夏令时随日期变化。日出和日落按太阳中心低于地平线 0.833° 估算，实际光照受地形和天气影响。${external('https://gml.noaa.gov/grad/solcalc/calcdetails.html', 'NOAA 日照计算说明')}</p>
@@ -46,35 +53,54 @@ function metadata() {
 }
 
 function meetRows(rows) {
-  return `<div class="world-meets">${rows.map(({ event, id, city }) => {
+  return `<div class="world-meets">${rows.map(({ event, id }) => {
     const short = event.startDate.slice(5).replace('-', '.') +
       (event.startDate === event.endDate ? '' : ' – ' + event.endDate.slice(5).replace('-', '.'));
     return `<div><a href="#/track?event=${id}"><time datetime="${event.startDate}">${short}</time>
-      <span>${esc(event.name)}</span></a>${city ? `<a href="${point(city)}">${city.name} ↗</a>` : ''}</div>`;
+      <span>${esc(event.name)}</span></a></div>`;
   }).join('')}</div>`;
 }
 
-function origins() {
-  return `<section class="world-section">${caption('ORIGINS　/　01 + 02', '从安徽出发', '<a href="#/world/cities?tier=guides">全部城市指南 →</a>')}
-    <div class="world-origins">${nodes.slice(0, 2).map(c => {
-      const g = guideFor(c.slug);
-      return `<figure><a href="${point(c)}"><template data-photo>${picture(g.photo)}</template>
-        <div><span class="world-eye">${c.en.toUpperCase()}　/　${coords(c)}</span><h3>${c.name}</h3><p>${esc(g.tagline)} ↗</p></div></a>
-        <figcaption>${credit(g.photo)}</figcaption></figure>`;
-    }).join('')}</div></section>`;
+function bindGuides(page, signal) {
+  const input = page.querySelector('[data-city-query]');
+  const results = page.querySelector('.world-guide-list');
+  const status = page.querySelector('[data-guide-status]');
+  const more = page.querySelector('[data-all-cities]');
+  const saved = history.state?.worldSearch;
+  if (typeof saved === 'string') input.value = saved.slice(0, 60);
+  function filter() {
+    const query = input.value.trim();
+    const matches = query ? searchCities(query) : featured;
+    const rows = matches.slice(0, featured.length);
+    status.textContent = !query ? '编辑选读 · 从安徽到世界，六座城市的跑道故事。' :
+      !matches.length ? '没有匹配的城市，请换个关键词。' :
+      matches.length > rows.length ? `找到 ${matches.length} 座城市，显示前 ${rows.length} 座。` : `找到 ${matches.length} 座城市。`;
+    results.innerHTML = rows.map(c =>
+      `<a href="${point(c)}"><span><strong>${c.name}</strong> <small>${c.en}</small></span>
+        <span>${esc(guideFor(c.slug)?.tagline || c.zone)}</span>
+        <time data-clock="${c.slug}">${local(c.zone)?.time || '—'}</time></a>`).join('');
+    const filtered = query && matches.length > rows.length;
+    more.href = '#/world/cities' + (filtered ? '?' + new URLSearchParams({q: query}) : '');
+    more.textContent = filtered ? `查看全部 ${matches.length} 个结果 →` : `全部 ${nodes.length} 城 →`;
+  }
+  input.addEventListener('input', () => {
+    history.replaceState({ ...history.state, worldSearch: input.value }, '');
+    filter();
+  }, { signal });
+  filter();
 }
 
 function hub(city, flat) {
   return `<header class="world-nav"><h1 class="world-eye">WORLD ATLAS<span>全球城市</span></h1>
       <nav aria-label="地图视图"><a data-mode="globe" href="${atlas(city)}" ${!flat ? 'aria-current="page"' : ''}>地球</a>
-      <a data-mode="flat" href="${atlas(city, true)}" ${flat ? 'aria-current="page"' : ''}>平面</a>
-      <a href="#/world/cities">${nodes.length} 城列表</a></nav></header>
+      <a data-mode="flat" href="${atlas(city, true)}" ${flat ? 'aria-current="page"' : ''}>平面</a></nav></header>
     <section class="world-hero">
       <div class="world-readout">
         <div class="world-choose"><h2 aria-live="polite">${city.name}</h2><span>切换城市 ↓</span>
           <select aria-label="切换城市">${nodes.map(c => option(c.slug, c.name + ' · ' + c.en, city.slug)).join('')}</select></div>
         <div data-dial></div>
-        <div class="world-actions" data-links></div>
+        <div class="world-actions"><a class="world-go" data-depart href="${point(city)}">从${city.name}出发</a>
+          <a class="world-guides" href="#/world/cities?tier=guides">${guides.length} 份城市指南</a></div>
       </div>
       <div class="world-stage${flat ? ' is-flat' : ''}">
         <canvas aria-hidden="true"></canvas>
@@ -86,16 +112,19 @@ function hub(city, flat) {
         <p class="world-fallback" hidden>地图暂不可用。<a href="#/world/cities">浏览城市列表 →</a></p>
       </div>
     </section>
-    <div class="world-clocks" role="group" aria-label="常用城市，点击切换">${clocks.map(c => `<button data-switch="${c.slug}">${c.name}<time data-clock="${c.slug}"></time></button>`).join('')}</div>
     <div class="world-hint"><span>${flat ? '点选城市，或用城市菜单切换。' : '横向拖动地球，点选城市。'} 图示不含国界。</span><a href="#/my?tab=passport">我的城市护照 →</a></div>
-    ${origins()}
-    <section class="world-section">${caption('2027　/　LOCAL DATES', '赛历里的城市', '<a href="#/track">前往田径赛历 →</a>')}
-    <p class="world-note">以下日期均为比赛举办地的当地日期。</p>${meetRows(schedule)}</section>`;
+    <section class="world-section" aria-labelledby="guide-title">
+      <header class="world-head"><div><h2 id="guide-title">城市指南</h2>
+        <p class="world-note" data-guide-status role="status"></p></div>
+        <input type="search" data-city-query maxlength="60" aria-label="搜索全部城市" placeholder="搜索 ${nodes.length} 城、英文名或时区"></header>
+      <div class="world-guide-list"></div>
+      <nav class="world-hint" aria-label="更多城市与赛事"><a href="#/world/cities" data-all-cities>全部 ${nodes.length} 城 →</a><a href="#/track">2027 田径赛历 →</a></nav>
+    </section>`;
 }
 
-function dial(c, now) {
+function dial(c, now, isHub) {
   const here = local(c.zone, now), hefei = local(origin.zone, now), sun = daylight(c, now);
-  return `<p class="world-eye">${c.en.toUpperCase()}　/　${coords(c)}</p>
+  return `<p class="world-eye">${isHub ? c.en.toUpperCase() + '　/　' + coords(c) : '当地时间　/　' + c.zone}</p>
     <time class="world-time">${here?.time || '—'}</time>
     <p class="world-date">${dateLine(here)}${sun ? '　·　' + sun.state : ''}</p>
     <p class="world-sun">${sun ? `日出约 ${sun.sunrise}　日落约 ${sun.sunset}` : ''}${here && hefei && c !== origin ? '　' + delta(here.offset - hefei.offset) : ''}</p>`;
@@ -118,10 +147,8 @@ function indexPage(params) {
 
 function bindIndex(page, signal) {
   const search = page.querySelector('input'), region = page.querySelector('[name=region]'), tier = page.querySelector('[name=tier]');
-  const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s’'_-]/g, '');
   function filter(save = true) {
-    const q = normalize(search.value.trim());
-    const results = nodes.filter(c => (!q || [c.slug, c.name, c.en, c.zone].some(s => normalize(s).includes(q))) &&
+    const results = searchCities(search.value).filter(c =>
       (!region.value || c.area === region.value) &&
       (!tier.value || (tier.value === 'guides' ? c.guide : c.tier === tier.value)));
     const count = results.filter(c => c.guide).length;
@@ -186,8 +213,7 @@ function detailBody(c, g, tab, now) {
       <a class="world-soft" href="#/arena">前往竞技场 →</a>`;
   }
   return `<div class="world-overview">
-    <section><p class="world-eye">LOCAL TIME　/　${c.zone}</p>
-      <div data-dial></div><div class="world-note" data-day></div>
+    <section><div data-dial></div><div class="world-note" data-day></div>
       <p class="world-note">${c === origin ? '合肥 · HLGDW 城市原点' : '距合肥约 ' + distance(origin, c).toLocaleString('zh-CN') + ' 公里'}</p></section>
     <section class="world-plan"><h2>观赛对时</h2><p class="world-note">沿时间轴向前或向后，查看同一刻的本地时间。</p>
       <label>对照城市<select data-against>${nodes.filter(other => other !== c).map(other =>
@@ -197,27 +223,24 @@ function detailBody(c, g, tab, now) {
       <div class="world-reset"><output data-delay></output><button data-now>回到现在</button></div>
     </section></div>
     ${g ? `<a class="world-tease" href="${point(c)}?tab=stories"><span>阅读城市故事</span><strong>${esc(g.tagline)} ↗</strong></a>` : ''}
-    ${cityEvents.length ? `<p class="world-note">2027 年 · 比赛当地日期</p>${meetRows(cityEvents)}` : ''}
-    <div class="world-actions"><a class="world-go" href="${point(c)}?tab=works">制作城市作品 ↗</a><a class="world-soft" href="#/arena/race">百米竞速 →</a></div>`;
+    ${cityEvents.length ? `<p class="world-note">2027 年 · 比赛当地日期</p>${meetRows(cityEvents)}` : ''}`;
 }
 
 function detail(c, params, now) {
   const g = guideFor(c.slug);
   const allowed = g ? Object.keys(tabs) : ['overview', ...(schedule.some(e => e.city === c) ? ['events'] : []), 'works'];
   const active = allowed.includes(params.get('tab')) ? params.get('tab') : 'overview';
-  return `<header class="world-nav"><a class="world-eye" href="#/world/cities">← 城市索引</a>
+  return `<header class="world-nav"><a class="world-eye" data-return-list href="#/world/cities">← 返回城市列表</a>
       <nav aria-label="城市操作"><a href="${atlas(c)}">在地球上看</a><a href="#/my?tab=passport">我的护照</a></nav></header>
     <div class="world-cover ${g?.photo ? 'has-photo' : ''}">
-      ${g?.photo ? picture(g.photo, true) : `<span aria-hidden="true" class="world-letter">${c.en.toUpperCase()}</span>`}
+      ${g?.photo ? picture(g.photo) : `<span aria-hidden="true" class="world-letter">${c.en.toUpperCase()}</span>`}
       <div><p class="world-eye">${c.en.toUpperCase()}　/　${coords(c)}</p><h1>${c.name}</h1>
         <p>${esc(g?.tagline || c.area + '　/　' + c.zone)}</p></div>
       <div class="world-actions">${stamp(c)}<button class="world-soft" data-copy>复制链接</button></div>
     </div>
     ${g?.photo ? credit(g.photo) : ''}
     <nav class="world-tabs" aria-label="${c.name}内容">${allowed.map(t => `<a href="${point(c)}?tab=${t}" ${t === active ? 'aria-current="page"' : ''}>${tabs[t]}</a>`).join('')}</nav>
-    <section class="world-panel">${detailBody(c, g, active, now)}</section>
-    ${g ? `<details class="world-meta"><summary>${c.name}资料来源　·　核对于 ${esc(g.verifiedAt)}</summary>
-      ${g.sources.map(item => `<div>${external(item.url, item.name)} ${esc(item.publishedAt || '')}</div>`).join('')}</details>` : ''}`;
+    <section class="world-panel">${detailBody(c, g, active, now)}</section>`;
 }
 
 function updateShift(page, city, now) {
@@ -255,13 +278,13 @@ export default async function render(page, { hash, params, signal }) {
     return;
   }
   const content = isHub ? hub(city, flat) : isIndex ? indexPage(params) : detail(city, params, Date.now());
-  page.innerHTML = `<div class="world">${content}${metadata()}</div>`;
+  page.innerHTML = `<div class="world">${content}${metadata(isHub || isIndex ? null : city)}</div>`;
   if (isIndex) bindIndex(page, signal);
 
   function refresh() {
     const now = Date.now();
     const clock = page.querySelector('[data-dial]');
-    if (clock) clock.innerHTML = dial(city, now);
+    if (clock) clock.innerHTML = dial(city, now, isHub);
     const day = page.querySelector('[data-day]');
     if (day) {
       const sun = daylight(city, now);
@@ -307,8 +330,7 @@ export default async function render(page, { hash, params, signal }) {
   page.querySelectorAll('img').forEach(img => {
     const hide = () => {
       img.hidden = true;
-      const group = img.closest('figure') || page;
-      const author = group.querySelector('.world-credit');
+      const author = page.querySelector('.world-credit');
       if (author) author.hidden = true;
     };
     if (img.complete && !img.naturalWidth && img.loading === 'eager') hide();
@@ -328,16 +350,15 @@ export default async function render(page, { hash, params, signal }) {
       }
       selector.value = city.slug;
       page.querySelector('.world-choose h2').textContent = city.name;
-      page.querySelector('[data-links]').innerHTML = cityLink(city) + stamp(city);
+      const departure = page.querySelector('[data-depart]');
+      departure.href = point(city);
+      departure.textContent = '从' + city.name + '出发';
       page.querySelector('[data-mode=globe]').href = atlas(city);
       page.querySelector('[data-mode=flat]').href = atlas(city, true);
-      page.querySelectorAll('[data-switch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.switch === city.slug)));
-      updateStamps(page);
     }
-    revealPhotos(page, signal);
+    bindGuides(page, signal);
     choose(city, false);
     selector.addEventListener('change', () => choose(bySlug(selector.value)), { signal });
-    page.querySelectorAll('[data-switch]').forEach(b => b.addEventListener('click', () => choose(bySlug(b.dataset.switch)), { signal }));
     import('../world/atlas.js').then(({ mountAtlas }) => {
       if (!signal.aborted) center = mountAtlas(stage, city, flat, choose, signal);
     }).catch(() => {

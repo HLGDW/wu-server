@@ -27,18 +27,17 @@ function landing(page,signal,toolsOnly,unknown) {
   document.title = (toolsOnly ? '快捷计算' : '工程实验室') + ' · HLGDW'
   page.innerHTML = `<div class="le">
     <header class="le-intro">
-      <div><span class="le-code">HLGDW / ENGINEERING</span>
-        <h1>${toolsOnly?'TOOLS':'LAB'}<span>.</span></h1></div>
-      <div><p>${toolsOnly?'12 个快捷计算器':'工程实验室'}</p>
-        <nav>${toolsOnly?'<a href="#/lab">← 返回实验室</a>':'<a href="#/lab/tools">快捷计算</a><a href="#/lab/intelligence">AI 情报站 ↗</a>'}</nav></div>
+      <h1>${toolsOnly?'TOOLS':'LAB'}<span>.</span> <small>${toolsOnly?'快捷计算':'工程实验室'}</small></h1>
+      <nav aria-label="实验室导航">${toolsOnly?'<a href="#/lab" data-return-list>← 返回实验室</a>':
+        `<a href="#/lab/tools">${shortcuts.length} 个计算器 ↗</a><a href="#/lab/intelligence">AI 图鉴 ↗</a>`}</nav>
     </header>
     ${unknown?'<p role="alert">此计算器暂不可用，请从下方选择。</p>':''}
-    ${toolsOnly?'':`<section class="le-demo">
+    ${toolsOnly?tools():`<section class="le-demo">
       <div>
-        <span class="le-code">01 / CHRONO</span>
+        <span class="le-code">计时链路</span>
         <h2>跑完百米，<br>时钟偏了多少？</h2>
         <p>以 10 秒为基准，改变晶振频偏，看误差怎样累积。</p>
-        <a class="le-primary" href="#/lab/chrono">拆解计时链路 <span aria-hidden="true">↗</span></a>
+        <a class="le-primary" href="#/lab/chrono">进入 CHRONO <span aria-hidden="true">↗</span></a>
       </div>
       <figure>
         <figcaption>时钟偏差 <output for="le-live"></output></figcaption>
@@ -48,12 +47,11 @@ function landing(page,signal,toolsOnly,unknown) {
       </figure>
     </section>
     <section class="le-directory">
-      <div class="le-heading"><h2>仪器台</h2><span>06 / INSTRUMENTS</span></div>
-      ${each(instruments,([id,name,summary],i)=>`<a class="le-entry" href="#/lab/${id}">
-        <span>${no(i)}</span><b>${id.toUpperCase()}</b><strong>${name}</strong>
+      <div class="le-heading"><h2>其他仪器</h2></div>
+      ${each(instruments.filter(([id])=>id!=='chrono'),([id,name,summary])=>`<a class="le-entry" href="#/lab/${id}">
+        <b>${id.toUpperCase()}</b><strong>${name}</strong>
         <p>${summary}</p><i aria-hidden="true">↗</i></a>`)}
     </section>`}
-    ${tools()}
   </div>`
   if (toolsOnly) return
   const canvas = page.querySelector('canvas'), slider = page.querySelector('#le-live')
@@ -91,6 +89,19 @@ function field(f,x) {
 }
 
 function controls(dev,x) {
+  if (dev===devices.chrono.budget) {
+    // 只重排台面。输入约束、默认值、计算顺序始终以 devices 中的定义为准。
+    const {fields}=dev
+    const signal = new Set(['mode','supply','pull','cap','threshold','tolerance','noise','hyst','debounce','prop','bits','ref','rate'])
+    const grouped = [
+      ['信号与采样',fields.filter(f=>signal.has(f.key))],
+      ['时钟与判读',fields.filter(f=>f.key!=='time' && !signal.has(f.key))]
+    ]
+    return field(fields.find(f=>f.key==='time'),x)+each(grouped,([name,list])=>`
+      <details><summary>${name}<small></small></summary>
+        <div class="le-fields">${each(list,f=>field(f,x))}</div>
+      </details>`)
+  }
   const groups = [...new Set(dev.fields.map(f=>f.group||'参数设置'))]
   return each(groups,(name,i)=>{
     const list=dev.fields.filter(f=>(f.group||'参数设置')===name)
@@ -98,13 +109,18 @@ function controls(dev,x) {
   })
 }
 
-function readings(r) {
-  return `<dl class="le-readings">${each(r.metrics,([name,v,u])=>`<div><dt>${esc(name)}</dt>
-    <dd>${esc(format(v,10))} <small>${esc(u)}</small></dd></div>`)}</dl>
-    ${r.note?`<p class="le-note">${esc(r.note)}</p>`:''}
-    ${r.table?`<table><thead><tr>${each(r.table[0],v=>`<th scope="col">${esc(v)}</th>`)}</tr></thead>
-       <tbody>${each(r.table.slice(1),row=>`<tr>${each(row,v=>`<td>${esc(format(v))}</td>`)}</tr>`)}</tbody></table>`:''}
-    ${r.explanation?`<p class="le-explain">${esc(r.explanation)}</p>`:''}`
+function readings(r,chrono,open) {
+  const values = list=>`<dl class="le-readings">${each(list,([name,v,u])=>`<div><dt>${esc(name)}</dt>
+    <dd>${esc(format(v,10))} <small>${esc(u)}</small></dd></div>`)}</dl>`
+  const note = r.note?`<p class="le-note">${esc(r.note)}</p>`:''
+  const table = r.table?`<table><thead><tr>${each(r.table[0],v=>`<th scope="col">${esc(v)}</th>`)}</tr></thead>
+       <tbody>${each(r.table.slice(1),row=>`<tr>${each(row,v=>`<td>${esc(format(v))}</td>`)}</tr>`)}</tbody></table>`:''
+  if (!chrono) return values(r.metrics)+note+table+(r.explanation?`<p class="le-explain">${esc(r.explanation)}</p>`:'')
+  return values(r.metrics.slice(0,6))+note+`
+    <details class="le-budget" ${open?'open':''}>
+      <summary>信号链读数与误差分量</summary>
+      ${values(r.metrics.slice(6))}${table}
+    </details>`
 }
 
 function link(hash,tab,dev,x,plotIndex) {
@@ -122,26 +138,30 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
   const list = devices[id], tabs = Object.keys(list)
   const tab = quick ? tool : tabs.includes(params.get('tab')) ? params.get('tab') : tabs[0]
   const dev = list[tab], visit = history.state?.hlgdwVisit
+  const chrono = id==='chrono'
   const cached = snapshots.get(visit)
   const previous = cached?.dev === dev && cached?.hash === hash ? cached : null
   const raw = previous?.values || fieldsOf(dev,params)
   const heading = quick?'TOOLS':id.toUpperCase()
   const title = heading + ' · ' + dev.title
   document.title = title + ' · HLGDW'
-  page.innerHTML = `<div class="le">
+  const reset = '<button type="button" data-action="reset">恢复默认</button>'
+  const presets = dev.presets.length?`<div class="le-chips">${each(dev.presets,([name],i)=>`<button type="button" data-preset="${i}">${name}</button>`)}${chrono?reset:''}</div>`:''
+  page.innerHTML = `<div class="le${chrono?' le-chrono':''}">
     <header class="le-head">
-      <a class="le-back" href="${quick?'#/lab/tools':'#/lab'}">← ${quick?'快捷计算':'工程实验室'}</a>
+      <a class="le-back" href="${quick?'#/lab/tools':'#/lab'}" data-return-list>← ${quick?'快捷计算':'工程实验室'}</a>
       <h1>${heading}<span>.</span> <small>${dev.title}</small></h1>
-      <div class="le-code">HLGDW / LAB</div>
+      ${chrono?'<div class="le-code">教学模拟</div>':''}
     </header>
     ${quick||tabs.length<2?'':`<nav class="le-tabs" aria-label="选择实验">${each(tabs,t=>`<a href="${hash}?tab=${t}" ${t===tab?'aria-current="page"':''}>${list[t].title}</a>`)}</nav>`}
     <div class="le-bench">
       <form class="le-console" autocomplete="off" novalidate>
-        <div class="le-top"><h2>输入</h2><button type="button" data-action="reset">恢复默认</button></div>
-        ${dev.presets.length?`<div class="le-chips">${each(dev.presets,([name],i)=>`<button type="button" data-preset="${i}">${name}</button>`)}</div>`:''}
+        <div class="le-top"><h2>输入</h2>${chrono?'<span>调整后自动计算</span>':reset}</div>
+        ${chrono?'':presets}
         <div class="le-live" hidden><span></span><output></output></div>
         <div class="le-knobs">${controls(dev,raw)}</div>
         <div id="le-error" role="alert" hidden></div>
+        ${chrono?`<details class="le-presets"><summary>实验预设与重置</summary>${presets}</details>`:''}
       </form>
       <div class="le-result">
         <figure class="le-display">
@@ -152,7 +172,9 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
         </figure>
         <div class="le-values"></div>
         <p class="le-status" role="status"></p>
-        <details class="le-theory"><summary>公式与假设</summary><p>${esc(dev.formula)}</p><small>${esc(dev.source)}</small></details>
+        <details class="le-theory"><summary>${chrono?'说明与依据':'公式与假设'}</summary>
+          <p>${esc(dev.formula)}</p>${chrono?'<p class="le-explain"></p>':''}<small>${esc(dev.source)}</small>
+        </details>
         <section class="le-report">
           <div class="le-heading"><h2>实验记录</h2><span>LOCAL / 仅保存在本机</span></div>
           <label for="le-note">备注</label><input id="le-note" type="text" maxlength="280" placeholder="可选，随记录保存">
@@ -160,11 +182,13 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
             <button class="le-primary" data-action="save">保存到我的实验</button>
             <button data-action="copy">复制参数链接</button>
             <a class="le-studio">去 STUDIO 制图 ↗</a>
-            <a class="le-race" hidden>带基准用时回竞技场 ↗</a>
+            <a class="le-race" hidden>带基准用时去第五道 ↗</a>
           </div>
-          <div class="le-actions"><span>导出</span>
+          ${chrono?'<details class="le-export"><summary>导出报告与数据</summary>':''}
+          <div class="le-actions">${chrono?'':'<span>导出</span>'}
             <button data-action="png">PNG 报告</button><button data-action="csv">CSV 数据</button><button data-action="json">JSON 参数</button>
           </div>
+          ${chrono?'</details>':''}
         </section>
       </div>
     </div>
@@ -176,13 +200,10 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
   let current = null, preset = previous?.preset || 'custom'
   let selected = previous?.selected ?? (params.get('tab')==='spectrum' ? 1 : Number(params.get('plot') || 0))
   const live=find('.le-live')
-  if (previous) {
-    note.value=previous.note
-    knobs.querySelectorAll('details').forEach((section,i)=>{ section.open=previous.sections[i] })
-  }
+  if (previous) note.value=previous.note
   signal.addEventListener('abort',()=>{
     if (current) remember(visit,{dev,hash,preset,selected,values:current.values,note:note.value,probe:probe.value,
-      sections:[...knobs.querySelectorAll('details')].map(section=>section.open)})
+      sections:[...page.querySelectorAll('.le-bench details')].map(section=>section.open)})
   },{once:true})
   function redraw() {
     if (!current) return
@@ -220,7 +241,13 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
       current={id,tab,dev,title,values,result,preset}
       error.hidden=true; error.textContent=''
       resultArea.hidden=false
-      output.innerHTML=readings(result)
+      output.innerHTML=readings(result,chrono,find('.le-budget')?.open)
+      if (chrono) {
+        const [signalSummary,clockSummary]=knobs.querySelectorAll('summary small')
+        signalSummary.textContent=values.mode==='sample'?`ADC · ${values.rate} kHz · ${values.bits} bit`:`时钟计数 · 阈值 ${values.threshold}%`
+        clockSummary.textContent=`${values.mhz} MHz · ${values.ppm} ppm · ${values.finish==='line'?'线阵相机':'光电门'}`
+        find('.le-explain').textContent=result.explanation
+      }
       live.hidden=false
       const primary=result.metrics[0]
       live.querySelector('span').textContent=primary[0]
@@ -232,11 +259,13 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
     } catch (err) {
       current=null
       live.hidden=true
+      if (chrono) knobs.querySelectorAll('summary small').forEach(el=>{el.textContent=''})
       resultArea.hidden=true; error.hidden=false; error.textContent=err.message
       if (err.key) {
         const invalid=form.elements.namedItem(err.key)
         invalid?.setAttribute('aria-invalid','true')
-        if (invalid) invalid.closest('details').open=true
+        const section=invalid?.closest('details')
+        if (section) section.open=true
       }
     }
   }
@@ -260,8 +289,10 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
     if (action==='reset'||btn.hasAttribute('data-preset')) {
       const [label,data]=dev.presets[btn.dataset.preset] || ['default',{}]
       const values=validate(dev,data)
-      if (id==='chrono' && action!=='reset' && current) values.time=current.values.time
+      if (chrono && action!=='reset' && current) values.time=current.values.time
+      const expanded=[...knobs.querySelectorAll('details')].map(section=>section.open)
       knobs.innerHTML=controls(dev,values)
+      knobs.querySelectorAll('details').forEach((section,i)=>{section.open=expanded[i]})
       preset=label
       solve()
       return
@@ -285,6 +316,9 @@ export default async function render(page,{ hash,params = new URLSearchParams(),
     }
   },{signal})
   solve()
-  if (previous) probe.value=previous.probe
+  if (previous) {
+    probe.value=previous.probe
+    page.querySelectorAll('.le-bench details').forEach((section,i)=>{section.open=previous.sections[i]})
+  }
   observe(canvas,redraw,signal)
 }

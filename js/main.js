@@ -1,7 +1,7 @@
 import { beginVisit, restoreVisit, followReturn, needsVisit } from './history.js';
 import { initLibrary, remember } from './library.js';
 import { initNav, setDrawer, updateNav, closePalette } from './nav.js';
-let homeScreen, motion, reader;
+let motion, reader;
 import { initFooter } from './profile.js';
 import { initPoster, closePoster } from './poster.js';
 import { activeLayer, syncLayers, trapFocus, reducedMotion, navigateTo } from './utils.js';
@@ -41,6 +41,7 @@ function styleFor(type) {
 }
 
 const routes = new Map([
+  ['reaction', () => import('./reaction.js')],
   ['arena', () => import('./pages/arena.js')],
   ['lab', () => import('./pages/lab.js')],
   ['world', () => import('./pages/world.js')],
@@ -83,8 +84,8 @@ const routes = new Map([
   ['standards', () => import('./pages/trust.js')],
   ['notes', () => import('./pages/trust.js')]
 ]);
-const landing = new Map([['reaction','home'], ['story','home'], ['join','contact'], ['discuss','weekly'], ['poll','weekly'], ['labs','store']]);
-const anchors = new Map([['reaction','#reaction'],['story','.matrix'],['discuss','#discuss'],['poll','#pollBox']]);
+const landing = new Map([['now','home'], ['story','v1'], ['join','contact'], ['discuss','weekly'], ['poll','weekly'], ['labs','store']]);
+const anchors = new Map([['now','#now'],['story','.matrix'],['discuss','#discuss'],['poll','#pollBox']]);
 // A public share page has its own social metadata. Normalise the address once
 // so subsequent history, relative links and hash routing stay at the site root.
 const entry = document.body.dataset.entry;
@@ -129,6 +130,7 @@ function resolve() {
   const [path, query = ''] = raw.split('?');
   const hash = path === '#/ai-ranking' ? '#/ai' : path.replace(/^#(?!\/)/, '#/');
   const canonical = hash.replace(/^#\/city(?=\/|$)/, '#/region')
+    .replace(/^#\/laneNine$/, '#/arena')
     .replace(/^#\/athletics$/, '#/track').replace(/^#\/collection$/, '#/store')
     .replace(/^#\/arena\/(track-mode|training|pb|athletes|meets)(?=\/|$)/, '#/$1')
     .replace(/^#\/arena\/rules\//, '#/track-desk/')
@@ -144,7 +146,6 @@ function resolve() {
 }
 
 function activateHome(active) {
-  homeScreen?.setHomeActive(active);
   motion?.setMotionActive(active);
 }
 
@@ -191,9 +192,9 @@ function loadError() {
   root.dataset.ready = 'true';
 }
 
-async function render() {
+async function render(event) {
   const route = resolve();
-  const point = beginVisit(route);
+  const point = beginVisit(route, event?.oldURL);
   const { hash, key, type, url } = route;
   const old = previous;
   previous = url;
@@ -237,20 +238,13 @@ async function render() {
   page = view;
   home.hidden = type !== 'home';
   if (!home.hidden && !home.childElementCount) {
-    if (point) {
-      // After a full reload, keep late-loading cards from moving the saved
-      // offset while the home page fills its initial placeholders.
-      home.style.overflowAnchor = 'none';
-      setTimeout(() => home.style.removeProperty('overflow-anchor'), 1000);
-    }
     try {
       const [screenModule, motionModule] = await Promise.all([
         import('./home.js'), import('./motion.js'), styleFor('home')
       ]);
       if (signal.aborted || previous !== url) return;
-      homeScreen = screenModule;
       motion = motionModule;
-      homeScreen.initHome(home, landingPage);
+      screenModule.initHome(home, landingPage);
       motion.initMotion(home);
     } catch {
       if (!signal.aborted && previous === url) loadError();
@@ -288,12 +282,12 @@ async function render() {
   const anchor = anchors.get(key);
   if (key === 'reaction') document.title = '起跑反应测试 · HLGDW';
   if (point) restoreVisit(point);
+  else if (key === 'reaction') view.querySelector('#reactionPad')?.focus({ preventScroll: true });
   else if (anchor) {
     const destination = document.querySelector(anchor);
     destination?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    if (key === 'reaction') {
-      destination?.querySelector('#reactionPad')?.focus({ preventScroll: true });
-    }
+    if (key === 'story') destination?.focus({ preventScroll: true });
+    if (key === 'now') destination?.querySelector('a')?.focus({ preventScroll: true });
   }
   root.dataset.ready = 'true';
 }
@@ -305,11 +299,11 @@ initFooter();
 initPoster();
 syncLayers();
 addEventListener('hashchange', event => {
-  if (needsVisit(event)) render();
+  if (needsVisit(event)) render(event);
 });
 document.addEventListener('keydown', event => {
   trapFocus(event);
-  if (event.key !== 'Escape' || event.isComposing) return;
+  if (event.defaultPrevented || event.key !== 'Escape' || event.isComposing) return;
   const layer = activeLayer();
   if (!layer) return;
   event.preventDefault();
