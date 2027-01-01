@@ -30,7 +30,7 @@ function radar(data, rows) {
       </section>`;
     }).join('')}</div>
     <p class="sig-disclaimer">变化依据${rows.length > 1 ? `本机最近两期记录（${rows.at(-2).date} 与 ${rows.at(-1).date}）` : '榜单提供的上期名次'}。未提供对照时留空。</p>
-    <nav class="sig-actions"><a href="#/ai/models">模型中心</a><a href="#/ai/timeline">AI 时间机</a></nav>`;
+    <nav class="sig-actions"><a href="#/ai/models">模型中心</a><a href="#/ai/history">榜单历史</a><a href="#/ai/timeline">AI 时间机</a></nav>`;
 }
 
 const sessions = new Map();
@@ -46,9 +46,10 @@ function models(view, data, signal) {
   const facets = [['provider','厂商'],['region','地区'],['license','许可']];
   view.innerHTML = `${pageTitle('模型中心',`${data.updatedAt} 双榜共收录 ${list.length} 款模型。`)}
     <nav aria-label="模型工具" class="sig-tools">
+      <a href="#/ai/models?view=releases">模型发布史</a><a href="#/ai/history">榜单历史</a>
       <a href="#/lab/intelligence/compare">模型对比</a><a href="#/lab/intelligence/cost">费用估算</a>
-      <a href="#/lab/intelligence/hardware">显存估算</a><a href="#/ai/real-test">工程实测</a>
-      <a href="#/ai/real-test/blind">解法盲选</a><a href="#/ai/timeline">AI 时间机</a></nav>
+      <a href="#/lab/intelligence/hardware">显存估算</a>
+      <a href="#/ai/companies">公司档案</a><a href="#/ai/timeline">AI 时间机</a></nav>
     <form role="search" class="sig-filters">
       <input class="sig-search" type="search" name="q" value="${esc(state.q)}" placeholder="搜索模型或标签" maxlength="100" aria-label="搜索模型或标签">
       ${facets.map(([key, label]) => `<select name="${key}" aria-label="按${label}筛选">

@@ -1,0 +1,179 @@
+[
+  {
+    "id": "slav-petrov",
+    "name": "Slav Petrov",
+    "company": "google",
+    "role": "Google DeepMind 研究副总裁",
+    "focus": [
+      "实时语音",
+      "多模态"
+    ],
+    "statements": [
+      {
+        "id": "gemini-duplex",
+        "date": "2026-12-16",
+        "title": "对话要等对方说完才接话吗？",
+        "summary": "佩特罗夫与 Tara Sainath 在联署文章中区分两种目标。Live 1 关注多语言服务规模，Duplex 1 尝试边看、边听、边说，让交谈双方可以随时接话。",
+        "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+        "type": "联署文章",
+        "itemId": "ai-426d0015ac991523"
+      }
+    ]
+  },
+  {
+    "id": "josh-woodward",
+    "name": "Josh Woodward",
+    "company": "google",
+    "role": "Gemini 应用与 Google Labs 副总裁",
+    "focus": [
+      "智能体",
+      "个人助理"
+    ],
+    "statements": [
+      {
+        "id": "gemini-agent",
+        "date": "2026-12-14",
+        "title": "Gemini 把待办事项放进同一段对话",
+        "summary": "伍德沃德介绍，用户可以在同一个对话里安排日程、处理邮件，把未完成的事交给智能体。首批开放地区包括美国、加拿大、澳大利亚和韩国。",
+        "url": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/",
+        "type": "产品发布"
+      },
+      {
+        "id": "gemini-io",
+        "date": "2025-05-20",
+        "title": "手机镜头也成了 Gemini 的输入",
+        "summary": "他在 Google I/O 期间宣布，Gemini Live 的摄像头和屏幕共享向 Android 与 iOS 用户免费开放。",
+        "url": "https://blog.google/products-and-platforms/products/gemini/gemini-app-updates-io-2025/",
+        "type": "发布会"
+      }
+    ]
+  },
+  {
+    "id": "eddie-wu",
+    "name": "吴泳铭",
+    "company": "qwen",
+    "role": "阿里巴巴集团 CEO",
+    "focus": [
+      "云基础设施",
+      "开放模型"
+    ],
+    "statements": [
+      {
+        "id": "apsara-2026",
+        "date": "2026-09-22",
+        "title": "大模型之外，下一个产品会长什么样？",
+        "summary": "吴泳铭在云栖大会判断，机器参与思考让智能可以大规模供应，真正突破性的产品形态仍有待探索。",
+        "url": "https://www.alibabacloud.com/en/press-room/alibaba-unveils-roadmap-on-full-stack-ai-strategy?_p_lc=1",
+        "type": "大会演讲"
+      },
+      {
+        "id": "apsara-2024",
+        "date": "2024-09-19",
+        "title": "模型训练的基础设施要跟着变",
+        "summary": "时任阿里云智能集团董事长兼 CEO 的吴泳铭将支持客户开发 AI 应用列为基础设施建设目标。现场同步发布通义千问 2.5 系列。",
+        "url": "https://www.alibabacloud.com/en/press-room/alibaba-cloud-unveils-new-ai-models-and-revamped?_p_lc=1",
+        "type": "大会演讲"
+      }
+    ]
+  },
+  {
+    "id": "dario-amodei",
+    "name": "Dario Amodei",
+    "company": "anthropic",
+    "role": "Anthropic CEO",
+    "focus": [
+      "开放权重",
+      "安全评估"
+    ],
+    "statements": [
+      {
+        "id": "open-weights-policy",
+        "date": "2026-07-27",
+        "title": "开放权重的边界画在哪里？",
+        "summary": "阿莫迪表示，Anthropic 没有主张一律禁止开放权重。他认可低风险模型给企业和研究者带来的价值，也主张评估特定能力的风险。",
+        "url": "https://www.anthropic.com/news/position-open-weights-models",
+        "type": "署名文章"
+      }
+    ]
+  },
+  {
+    "id": "demis-hassabis",
+    "name": "Demis Hassabis",
+    "company": "google",
+    "role": "Google DeepMind CEO",
+    "focus": [
+      "多模态",
+      "模型推理"
+    ],
+    "statements": [
+      {
+        "id": "gemini-three",
+        "date": "2025-11-18",
+        "title": "Gemini 3 把多模态理解和推理放在一起",
+        "summary": "哈萨比斯与 Koray Kavukcuoglu 代表团队介绍 Gemini 3，把跨文本、图像和视频理解问题列为这一代模型的重点。文中评测来自发布团队。",
+        "url": "https://blog.google/products-and-platforms/products/gemini/gemini-3/",
+        "type": "联署文章"
+      }
+    ]
+  },
+  {
+    "id": "mark-zuckerberg",
+    "name": "Mark Zuckerberg",
+    "company": "meta",
+    "role": "Meta 创始人兼 CEO",
+    "focus": [
+      "个人智能",
+      "产品愿景"
+    ],
+    "statements": [
+      {
+        "id": "personal-ai",
+        "date": "2025-07-30",
+        "title": "个人超级智能应该为谁服务？",
+        "summary": "扎克伯格在公开信中主张，让人们决定 AI 要帮自己达成哪些生活目标。这封信阐述产品方向，没有给出交付时间。",
+        "url": "https://about.fb.com/news/2025/07/personal-superintelligence-for-everyone/",
+        "type": "公开信"
+      }
+    ]
+  },
+  {
+    "id": "fidji-simo",
+    "name": "Fidji Simo",
+    "company": "openai",
+    "role": "OpenAI 应用业务 CEO 被任命人选",
+    "focus": [
+      "产品方向",
+      "人事变动"
+    ],
+    "statements": [
+      {
+        "id": "applications",
+        "date": "2025-05-07",
+        "title": "OpenAI 为应用业务任命负责人",
+        "summary": "OpenAI 宣布西莫将出任应用业务 CEO。她在公告中表示，希望把研究成果转化为能服务公众的产品。该日期为任命公告日。",
+        "url": "https://openai.com/index/leadership-expansion-with-fidji-simo/",
+        "type": "人事公告"
+      }
+    ]
+  },
+  {
+    "id": "sam-altman",
+    "name": "Sam Altman",
+    "company": "openai",
+    "role": "OpenAI CEO",
+    "focus": [
+      "产品分工",
+      "算力"
+    ],
+    "statements": [
+      {
+        "id": "org-change",
+        "date": "2025-05-07",
+        "title": "应用团队有了独立负责人，研究归谁管？",
+        "summary": "奥特曼在发给全体员工的信中宣布应用团队的新分工。他将投入更多时间负责研究、算力与安全系统，三个团队继续直接向他汇报。",
+        "url": "https://openai.com/index/leadership-expansion-with-fidji-simo/",
+        "type": "员工信"
+      }
+    ]
+  }
+]

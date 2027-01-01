@@ -377,7 +377,7 @@
     padding:0 max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));
     background:#09090afc; border-top:1px solid var(--line);
   }
-  #pocketNav[inert], body:has(dialog[open]) #pocketNav, body:has(:is(input,textarea):focus) #pocketNav {display:none}
+  #pocketNav[inert], body:has(dialog[open]) #pocketNav, body:has(:is(input:not([type="range"]),textarea):focus) #pocketNav {display:none}
   #pocketNav :is(a,button) {display:grid;place-items:center;position:relative;background:none;color:#b1b1b8;min-height:51px;font-weight:550;font-size:14px;border:0;text-decoration:none}
   #pocketNav .on {color:#fff}
   #pocketNav .on::before {position:absolute;content:'';width:24px;height:2px;inset-block-start:-1px;background:#f2c230}
@@ -391,7 +391,64 @@
   body:has(#page.show .st-edit) { padding-bottom:env(safe-area-inset-bottom) }
 }
 
-/* G / L / W / D / H follow the channel order. */
+/* X navigation. TRACE detail replaces the pocket bar with its own controls. */
+#gnav .brand { width:max-content }
+#gnav .brand span { font:400 22px/1 Anton,Impact,sans-serif; color:white; margin-left:6px }
+#gnav .nav-back { margin-left:133px }
+#gnav .x-share-caption { display:none }
+#gnav #xDelta {
+  grid-column:3; justify-self:end; margin-right:187px; display:inline-flex; align-items:center;
+  min-height:44px; padding:0 10px; color:var(--accent); font-size:13px; font-weight:600;
+  background:linear-gradient(#f2c2300e,#f2c2300e) center / 100% 70% no-repeat;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+#gnav #xDelta:hover { text-decoration:underline; text-underline-offset:4px }
+html[data-x-trace] #pocketNav { display:none }
+html[data-x-share] #gnav { height:48px; background:#070708; box-shadow:inset 0 -1px var(--line) }
+html[data-x-share] #gnav :is(#xDelta,nav,.right,#burger,#msearch) { display:none }
+html[data-x-share] #gnav .x-share-caption {
+  display:flex; align-items:center; gap:10px; grid-column:2;
+  font:400 17px/1 Anton,Impact,sans-serif; letter-spacing:.04em;
+}
+html[data-x-share] #gnav .x-share-caption small { font:500 13px/1.2 system-ui,sans-serif; color:#babac0 }
+html[data-x-share] #gnav .brand { grid-column:1 }
+html[data-x-share] #gnav .brand img { height:24px }
+html[data-x-share] #gnav .brand span { font-size:18px }
+html[data-x-share] #gnav .nav-back { grid-column:3; margin:0; justify-self:end }
+html[data-x-share] #gnav .nav-back::before { display:none }
+@media (max-width:1199px) {
+  #gnav #xDelta { margin-right:120px }
+}
+@media (max-width:1024px) {
+  #gnav #xDelta { margin-right:91px }
+  #gnav .nav-back { margin:0 }
+  #gnav .brand span { font-size:19px }
+}
+@media (min-width:768px) and (max-width:1024px) {
+  #gnav .brand { grid-column:1 }
+  #gnav .brand img { height:25px }
+  #gnav .nav-back { margin-left:94px; font-size:13px }
+  #gnav nav { display:flex; gap:7px }
+  #gnav nav a { font-size:13px }
+  #gnav nav a span { font-size:10px }
+}
+@media (max-width:767px) {
+  html[data-x-trace] body { padding-bottom:0 }
+  #gnav:not(.drawer-open):not(:has(.nav-back[hidden])) .brand { grid-column:1; margin-left:78px }
+  html[data-x-share] #gnav:not(:has(.nav-back[hidden])) .brand { margin-left:0 }
+  #gnav #xDelta { font-size:12px; padding-inline:5px }
+}
+@media (max-width:369px) {
+  #gnav:not(.drawer-open):not(:has(.nav-back[hidden])) .brand { margin-left:61px }
+  #gnav .brand img { height:22px }
+  #gnav .brand span { font-size:16px; margin-left:3px }
+  #gnav .nav-back { font-size:12px; gap:2px; padding-inline:4px }
+  #gnav #xDelta { margin-right:90px; padding-inline:1px }
+  html[data-x-share] #gnav .x-share-caption small { display:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  #gnav *, .current-rail *, .cur-front * { transition:none !important;animation:none !important }
+}
 
 #gnav nav a {flex-direction:column;gap:3px;padding-inline:5px}
 #gnav nav span {font:600 12px/1.1 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#ccc}

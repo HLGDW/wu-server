@@ -1,4 +1,4 @@
-"""HLGDW V2 return navigation and brand carousel. Python 3.10+, Playwright, Chrome.
+"""HLGDW X navigation, brand carousel, Delta and V2 imports. Requires Python 3.10+, Playwright, Chrome.
 
     python -B scripts/smoke/history.py
     python -B scripts/smoke/history.py --widths 390,1440 --output ../history.json
@@ -66,8 +66,10 @@ def first_visit(page):
       const el = img.closest('.cr-brand'), box = el.getBoundingClientRect();
       const mark = img.getBoundingClientRect();
       const dock = document.querySelector('#pocketNav').getBoundingClientRect();
+      const launch = document.querySelector('.x-launch').getBoundingClientRect();
       return getComputedStyle(el).backgroundColor === 'rgb(3, 3, 3)' &&
-        box.width >= innerWidth && box.height + dock.height >= innerHeight &&
+        box.width >= innerWidth && box.height + launch.height + dock.height >= innerHeight - 1 &&
+        launch.top >= box.bottom - 1 && launch.bottom <= innerHeight - dock.height + 1 &&
         mark.width > 0 && mark.top >= 0 && mark.bottom <= innerHeight;
     }"""), "expected a full-screen dark poster with visible brand")
     check_color(page.locator("#gnav .brand img"))
@@ -145,7 +147,7 @@ def check_position(page, link, before, focus=True):
 def home_history(page):
     open_page(page)
     check_home(page)
-    link = page.locator('.cur-explore a[href="#/world"]')
+    link = page.locator('.xf-shelf a[href="#/world/cities"]')
     y = position(page, link)
     for method in ("browser", "return", "brand", "reload"):
         link.click()
@@ -167,7 +169,7 @@ def home_history(page):
 def rapid_history(page):
     open_page(page, motion="reduce")
     check_home(page)
-    link = page.locator('.cur-explore a[href="#/world"]')
+    link = page.locator('.xf-shelf a[href="#/world/cities"]')
     y = position(page, link)
     link.focus()
     page.keyboard.press("Enter")
@@ -310,33 +312,36 @@ def check_search(page, selector, step, search, clear, query, target):
     require(field.input_value() == "" and links.count() == step, "clear did not restore first batch")
 
 
-def templates(page):
-    step = 6 if page.viewport_size["width"] < 768 else 12
-    selector = ".pr-card a"
-    open_page(page, "/#/studio/templates", motion="reduce")
-    paths = check_batches(page, selector, "data-pr-more", step, 40)
-    check_returns(page, selector, ".pr-nav [data-return-list]")
-    check_search(page, selector, step, ".pr-tools input[type=search]", ".pr-empty [data-reset]",
-                 paths[-1].split("/")[-1], paths[-1])
-    page.locator('[data-series="W"]').click()
-    require(page.locator(selector).count() == min(step, 8), "wrong template series")
-    if step < 8:
-        page.locator("[data-pr-more]").click()
-    check_returns(page, selector, ".pr-nav [data-return-list]")
-    require(page.locator('[data-series="W"]').get_attribute("aria-pressed") == "true", "lost W series")
+def posters(page):
+    open_page(page, "/#/studio/templates/duel?draft=local-only", motion="reduce")
+    rendered(page, '#page[data-route="goods"] h1')
+    require(page.url.endswith("#/goods"), "retired editor did not drop its private input")
+    page.locator('#page a[href="#/studio/posters"]').first.click()
+    rendered(page, ".pg-grid a.pg-card")
+    for count in (12,24):
+        require(page.locator(".pg-card").count() == count, "wrong poster batch")
+        page.locator(".pg-more").press("Enter")
+        require(page.locator(".pg-card").nth(count).evaluate("a=>document.activeElement===a"), "poster focus lost")
+    require(page.locator(".pg-card").count() == 30, "poster collection incomplete")
+    check_returns(page,".pg-card",".pg-detail [data-return-list]")
+    page.locator('.pg-tabs a[href*="type=ai"]').click()
+    rendered(page, ".pg-grid a.pg-card")
+    check_returns(page,".pg-card",".pg-detail [data-return-list]")
 
 
 def collection(page):
     step = 8 if page.viewport_size["width"] < 768 else 12
     selector = ".cl-preview"
     open_page(page, "/#/studio/collection", motion="reduce")
-    paths = check_batches(page, selector, "data-cl-more", step, 102)
+    paths = check_batches(page, selector, "data-cl-more", step, 16)
+    check_returns(page,selector,".cl-back [data-return-list]")
     check_search(page, selector, step, "[data-cl-query]", "[data-cl-clear]",
                  paths[-1].split("/")[-1], paths[-1])
     page.locator('[data-cl-mode="download"]').click()
-    require(page.locator(selector).count() == step, "wrong download batch")
-    page.locator("[data-cl-more]").press("Space")
-    require(page.locator(selector).count() == 2 * step, "failed to expand downloads")
+    require(page.locator(selector).count() == min(step,9), "wrong download batch")
+    if step < 9:
+        page.locator("[data-cl-more]").press("Space")
+    require(page.locator(selector).count() == 9, "failed to expand downloads")
     check_returns(page, selector, ".cl-back [data-return-list]")
     require(page.locator('[data-cl-mode="download"]').get_attribute("aria-pressed") == "true",
             "lost download filter")
@@ -371,8 +376,11 @@ def intelligence(page):
     check_returns(page, selector, ".iq [data-return-list]")
     name = page.locator(selector).last.locator("b").text_content().replace("↗", "").strip()
     check_search(page, selector, 10, ".iq-view input[type=search]", ".iq-view [data-clear]", name, paths[-1])
-    page.locator(".iq nav details summary").press("Enter")
-    require(page.locator(".iq nav details a:visible").count() == 3, "missing secondary intelligence tabs")
+    if page.locator(".iq nav details summary").count():
+        page.locator(".iq nav details summary").press("Enter")
+        require(page.locator(".iq nav details a:visible").count(), "empty intelligence submenu")
+    require(not page.locator('.iq nav a[href*="benchmark"], .iq nav a[href*="workflows"]').count(),
+            "retired menu still appears")
 
 
 def city_guides(page):
@@ -385,11 +393,158 @@ def city_guides(page):
     require(page.locator('.world-filters [name=tier]').input_value() == "guides", "lost guide filter")
 
 
+def signal_track(page):
+    open_page(page,"/#/ai/latest",motion="reduce")
+    for path, selector in [
+        ("ai/latest", '.sig-items a.sig-title[href^="#/ai/item/"]'),
+        ("ai/companies", '#page a.sig-deep[href^="#/ai/companies?company="]'),
+        ("ai/primer", '#page a[href^="#/ai/primer?term="]'),
+        ("track/calendar", '#page [data-mt-item][href^="#/track/calendar?meet="]')
+    ]:
+        if not page.url.endswith("#/"+path):
+            page.goto("/#/"+path)
+        rendered(page,selector)
+        check_returns(page,selector,"#page [data-route-back]")
+
+
+def trace_history(page):
+    open_page(page, motion="reduce")
+    check_home(page)
+    link = page.locator("#xLaunchOpen")
+    for subject in ("paris","deepseek"):
+        if subject == "deepseek":
+            page.locator("#xLaunchSwitch").click()
+        require(link.get_attribute("href").startswith("#/trace/" + subject), "wrong TRACE subject")
+        before = page.evaluate("scrollY")
+        page.locator("#xLaunchRange").press("Enter")
+        rendered(page, "#xt-slider")
+        require("#/trace/"+subject in page.url, "wrong TRACE landing position")
+        require(not page.locator("#pocketNav").is_visible(), "double fixed nav in TRACE")
+        page.locator("#xt-slider").press("End")
+        page.locator("[data-pin]").click()
+        page.locator('[data-pin][aria-pressed="true"]').wait_for()
+        back = page.locator(".xt-exit")
+        (back if back.is_visible() else page.locator("#gnav [data-route-back]")).click()
+        check_home(page)
+        check_position(page, link, before)
+        require(link.get_attribute("href").startswith("#/trace/" + subject), "lost TRACE selection")
+    page.goto("/#/my?tab=updates")
+    rendered(page,'[data-my="unpin"]')
+    require(page.locator('[data-my="unpin"]').count() == 2,"pin count")
+    pin = page.locator('.my-list a[href^="#/trace/paris?at=100m"]')
+    before = page.evaluate("el=>{el.scrollIntoView({block:'center',behavior:'instant'});return scrollY}",pin.element_handle())
+    pin.click()
+    rendered(page,"#xt-slider")
+    require(page.locator("#xt-slider").input_value() == "100","lost pin position")
+    page.go_back()
+    rendered(page,'[data-my="unpin"]')
+    check_position(page,pin,before)
+
+
+def delta_history(page):
+    open_page(page,"/#/my?tab=updates",motion="reduce")
+    rendered(page, "[data-delta]")
+    page.wait_for_function("JSON.parse(localStorage.getItem('hlgdw_x_delta'))?.checked>0")
+    require(not page.locator("#xDelta").is_visible(),"fabricated first-visit notices")
+    # Use an earlier local revision, never write to editorial files or public feeds.
+    page.evaluate("""() => {
+        const state=JSON.parse(localStorage.getItem('hlgdw_x_delta'));
+        state.sources.trace.rows[0][1]=0;
+        state.sources.calendar.rows[0][1]='older';
+        localStorage.setItem('hlgdw_x_delta',JSON.stringify(state));
+    }""")
+    page.reload()
+    rendered(page,'[data-my="seen"]')
+    require(page.locator('[data-my="seen"]').count() == 2,"expected two genuine changes")
+    require(page.locator("#xDelta").text_content().startswith("+2"),"wrong header count")
+    page.locator('[data-my="seen"]').first.press("Enter")
+    require(page.locator('[data-my="seen"]').count() == 1,"mark seen removed wrong number")
+    page.reload()
+    rendered(page,'[data-my="seen-all"]')
+    require(page.locator('[data-my="seen"]').count() == 1,"reload lost pending changes")
+    page.locator('[data-my="seen-all"]').click()
+    require(not page.locator("#xDelta").is_visible(),"header not cleared")
+    require(not page.locator('[data-my="seen"]').count(),"pending notices not cleared")
+    page.evaluate("""() => {
+      window.actualFetch=window.fetch;
+      window.fetch=(url,...opts)=>url==='/data/x/traces/index.json'
+        ? Promise.reject(new TypeError('offline')) : window.actualFetch(url,...opts);
+    }""")
+    page.locator('[data-my="delta-check"]').click()
+    page.locator('[data-delta] [role="status"]',has_text="专题 暂时不可用").wait_for()
+    require(page.evaluate("JSON.parse(localStorage.getItem('hlgdw_x_delta')).sources.trace.rows.length") == 2,
+            "source failure erased baseline")
+    page.evaluate("() => { window.fetch=window.actualFetch; }")
+    page.locator('[data-my="delta-check"]').click()
+    page.locator('[data-delta] [role="status"]').wait_for(state="detached")
+    require(not page.locator('[data-my="seen"]').count(),"recovery fabricated changes")
+
+
+def legacy_backups(page):
+    # The v4 and hlgdw-current-1 serializers are retained unchanged from V2.
+    # The restored data includes retired records. Local data must survive even
+    # though its entries are excluded from all front-end activity lists.
+    open_page(page,"/#/my?tab=data",motion="reduce")
+    rendered(page,'[data-my-form="import"]')
+    fixtures=page.evaluate("""async () => {
+      const {backupV4,readSpace}=await import('/js/my/backup.js');
+      const {readingBackup}=await import('/js/v2/personal.js');
+      const {toggleFrame}=await import('/js/x/delta.js');
+      const state=await readSpace();
+      state.data.saved=[
+        {kind:'城市',href:'#/region/hefei',title:'合肥'},
+        {kind:'模板',href:'#/studio/templates/duel',title:'模板创作台'}
+      ];
+      state.data.pb=[{id:'sample-race',cs:1300,distance:100,timing:'auto',date:'2026-10-01',
+        venue:'合肥',wind:null,kind:'race'}];
+      state.data.lab={v:1,items:[{id:'lab-1',tool:'adc',title:'ADC',summary:'12 bit',
+        href:'#/lab/tools/adc?bits=12',note:'',at:1798588800000}]};
+      state.data.search=['合肥','示波与信号'];
+      localStorage.setItem('hlgdw25:current:topics','["DeepSeek"]');
+      localStorage.setItem('hlgdw25:current:read','["ai-v2-fixture"]');
+      const ai=readingBackup();
+      localStorage.setItem('hlgdw25:current:topics','["AI"]');
+      localStorage.setItem('hlgdw25:current:read','["ai-existing"]');
+      toggleFrame('#/trace/deepseek?at=paper','DeepSeek');
+      return {v4:await backupV4(state),ai};
+    }""")
+    def file(name):
+        return {"name": name+".json", "mimeType":"application/json",
+                "buffer":json.dumps(fixtures[name],ensure_ascii=False).encode("utf-8")}
+    page.locator('[name="backup"]').set_input_files(file("v4"))
+    page.locator('[data-my-form="import"] button').click()
+    page.once('dialog',lambda d:d.accept())
+    page.locator('[data-my="apply"]').click()
+    page.wait_for_function("document.querySelector('[data-my-status]')?.textContent.includes('已导入')")
+    restored=page.evaluate("""async () => {
+      const {backupV4,readSpace}=await import('/js/my/backup.js');
+      return (await backupV4(await readSpace())).data;
+    }""")
+    require(len(restored)==21 and restored==fixtures["v4"]["data"],"v4 data mismatch after import")
+    page.goto('/#/my?tab=saved')
+    rendered(page,'.my-list a[href="#/region/hefei"]')
+    require('模板创作台' not in page.locator('#page').inner_text(),"retired bookmark resurfaced")
+    page.goto('/#/my/following')
+    rendered(page,'.cur-backup')
+    page.locator('.cur-backup input[type=file]').set_input_files(file("ai"))
+    page.wait_for_function("localStorage.getItem('hlgdw25:current:read').includes('ai-v2-fixture')")
+    after=page.evaluate("""async () => {
+      const {readingBackup}=await import('/js/v2/personal.js');
+      const {backupX}=await import('/js/x/delta.js');
+      return {ai:readingBackup(), x:backupX(), saved:JSON.parse(localStorage.getItem('hlgdw25:saved'))};
+    }""")
+    require(after['ai']==dict(format='hlgdw-current-1',topics=['AI','DeepSeek'],read=['ai-existing','ai-v2-fixture']),
+            "V2 follow/read merge changed existing records")
+    require(after['saved']==fixtures['v4']['data']['saved'],"old saves lost")
+    require(after['x']['frames']==[dict(url='#/trace/deepseek?at=paper',title='DeepSeek')],"old backups changed X pins")
+
+
 def main():
     from playwright.sync_api import sync_playwright
 
     tests = (first_visit, reduced_motion, share_entry, home_history, rapid_history, filtered_shop,
-             city_history, feature_history, expanded_shop, templates, collection, intelligence, city_guides)
+             city_history, feature_history, expanded_shop, posters, collection, intelligence, city_guides,
+             trace_history, delta_history, legacy_backups, signal_track)
     names = {test.__name__: test for test in tests}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--widths", default="390,768,1024,1440")

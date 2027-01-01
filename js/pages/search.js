@@ -3,25 +3,21 @@ import { publicResults, saveQuery } from '../palette.js';
 import { localList } from '../library.js';
 
 const filters = {
-  all: '全部', signal: 'AI 资讯', poster: '海报', article: '文章', world: '世界城市', lab: '工程', athlete: '运动员', event: '赛事', city: '城市档案',
-  model: '模型', test: 'AI 实测', product: '好物', tool: '工具', template: '模板', feature: '专题'
+  all: '全部', signal: 'AI 资讯', poster: '海报', article: '文章', world: '世界城市', athlete: '运动员', event: '赛事', city: '城市档案',
+  model: '模型', product: '好物', tool: '工具', feature: '专题'
 };
 const size = 20;
 
 export function kind(row) {
   if (row.group === '海报') return 'poster';
   if (row.group === '世界城市') return 'world';
-  if (row.group === '工程仪器') return 'lab';
   if (row.group === '期刊') return 'article';
-  if (row.group === '新版模板') return 'template';
   const route = row.target.split('?')[0].slice(2);
-  if (route.startsWith('ai/item/')) return 'signal';
+  if (/^ai\/(item|primer|people|companies)/.test(route)) return 'signal';
   if (route.startsWith('athletes/')) return 'athlete';
   if (route.startsWith('features/')) return 'feature';
-  if (/^studio\/(?!collection|templates|works|posters|versions|resources)[^/]+$/.test(route)) return 'template';
   if (route.startsWith('region/')) return 'city';
   if (route.startsWith('store/')) return 'product';
-  if (route.startsWith('ai/real-test')) return 'test';
   if (row.group === 'AI 模型' || route.startsWith('ai-desk/model/')) return 'model';
   if (row.group === '赛事' || route.startsWith('meets/') || route.startsWith('track/event/')) return 'event';
   if (/^(news|weekly|notes|ai-desk|track-desk)\//.test(route)) return 'article';
@@ -44,7 +40,7 @@ export default async function render(view, { signal, params }) {
   view.innerHTML = `<section class="find-page">
     <header><div class="find-head"><h1>${label}</h1><button type="button" class="find-share">复制搜索链接</button></div>
       <form role="search"><input aria-label="搜索全站" type="search" name="term" maxlength="256" autocomplete="off"
-        placeholder="搜城市、实验、期刊与模板" value="${esc(q)}"><button class="btn primary" type="submit">搜索</button></form>
+        placeholder="搜城市、人物、专题与期刊" value="${esc(q)}"><button class="btn primary" type="submit">搜索</button></form>
     </header>
     <nav class="find-types" aria-label="结果类型">${Object.entries(filters).map(([id,name]) =>
       `<a href="${esc(searchURL(q, id))}" ${id === type ? 'aria-current="page"' : ''}>${name}</a>`).join('')}</nav>
@@ -75,7 +71,7 @@ export default async function render(view, { signal, params }) {
     const recent = localList('recent').map(row => matches.find(item => item.target === row.href)).filter(Boolean);
     for (const [title, entries] of [['最近搜索',result.history.slice(0, 5).map(term => [term,searchURL(term)])],
       ['最近浏览',recent.slice(0, 4).map(item => [item.title,item.target])],
-      ['常用入口',[['V1 导览','#/v1'],['竞技场','#/arena'],['工程实验室','#/lab'],['全球城市','#/world/cities'],['模板库','#/studio/templates'],['期刊','#/journal'],['我的空间','#/my']]]]) {
+      ['常用入口',[['V1 导览','#/v1'],['竞技场','#/arena'],['互动复盘','#/trace'],['全球城市','#/world/cities'],['海报馆','#/studio/posters'],['期刊','#/journal'],['我的空间','#/my']]]]) {
       if (entries.length) shortcuts.push(`<div class="find-short"><h2>${title}</h2>${entries.map(([name, href]) =>
         `<a href="${esc(href)}">${esc(name)}</a>`).join('')}</div>`);
     }

@@ -1,0 +1,338 @@
+[
+  {
+    "id": "ai-0aa06e54fcf55963",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "benchmark"
+    ]
+  },
+  {
+    "id": "ai-47bc13f02e6a31c3",
+    "companies": [
+      "anthropic"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-d59c4c0e0f45772c",
+    "companies": [
+      "xai"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "gpu-hours",
+      "pre-training"
+    ]
+  },
+  {
+    "id": "ai-172eda08c7e402e8",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-7f0bc55907851943",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "moe",
+      "open-weights"
+    ]
+  },
+  {
+    "id": "ai-10945b895bc8e3c6",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-3e28c6cd6669f2ae",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-f88c48f73c7038b5",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-eab6e3da0f5cfbf0",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "inference"
+    ]
+  },
+  {
+    "id": "ai-7383b16ce4cbe0b3",
+    "companies": [
+      "aws"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "inference",
+      "gpu-hours"
+    ]
+  },
+  {
+    "id": "ai-05f16bb220d1b8e6",
+    "companies": [
+      "qwen"
+    ],
+    "people": [],
+    "models": [
+      "qwen-image-35"
+    ],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-c65fdced01abb526",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "kv-cache",
+      "inference"
+    ]
+  },
+  {
+    "id": "ai-ef6d24433fd1899a",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent",
+      "kv-cache"
+    ]
+  },
+  {
+    "id": "ai-7c825765ca7384c2",
+    "companies": [
+      "openai"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-485b3725f878d0a2",
+    "companies": [
+      "openai"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-f0d10c2831494cc6",
+    "companies": [
+      "openai"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": []
+  },
+  {
+    "id": "ai-9935b53850acd722",
+    "companies": [
+      "openai"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": []
+  },
+  {
+    "id": "ai-446ffdd3202a17c5",
+    "companies": [
+      "openai"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "reasoning"
+    ]
+  },
+  {
+    "id": "ai-426d0015ac991523",
+    "companies": [
+      "google"
+    ],
+    "people": [
+      "slav-petrov"
+    ],
+    "models": [
+      "gemini-live-1"
+    ],
+    "concepts": [
+      "multimodal",
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-f32437f6f03eec58",
+    "companies": [
+      "google"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-33f75fa8623c51b0",
+    "companies": [
+      "google"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "benchmark"
+    ]
+  },
+  {
+    "id": "ai-c15bef7450e2c4bc",
+    "companies": [
+      "hugging-face"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "pre-training"
+    ]
+  },
+  {
+    "id": "ai-a180b58704452dd2",
+    "companies": [
+      "microsoft"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": []
+  },
+  {
+    "id": "ai-697bdb4187ed92c1",
+    "companies": [
+      "qwen"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-legacy-arxiv-evaluation-awareness",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "benchmark"
+    ]
+  },
+  {
+    "id": "ai-legacy-deepseek-search-image",
+    "companies": [
+      "deepseek"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "multimodal"
+    ]
+  },
+  {
+    "id": "ai-legacy-deepseek-v4-1-flash-1214",
+    "companies": [
+      "deepseek"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-legacy-claude-opus-5-6-sonnet-5-6",
+    "companies": [
+      "anthropic"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "reasoning"
+    ]
+  },
+  {
+    "id": "ai-legacy-ars-open-models-2026",
+    "companies": [],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "open-weights"
+    ]
+  },
+  {
+    "id": "ai-legacy-msr-unlearning-stress-test",
+    "companies": [
+      "microsoft"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "benchmark"
+    ]
+  },
+  {
+    "id": "ai-legacy-deepmind-security-oversight-agents",
+    "companies": [
+      "google"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "agent"
+    ]
+  },
+  {
+    "id": "ai-legacy-qwen-ecommercebench",
+    "companies": [
+      "qwen"
+    ],
+    "people": [],
+    "models": [],
+    "concepts": [
+      "benchmark"
+    ]
+  }
+]

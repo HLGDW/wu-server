@@ -1,0 +1,112 @@
+[
+  {
+    "id": "deepseek",
+    "name": "DeepSeek",
+    "summary": "一场训练用了多少算力，和公司为它投入多少钱，分开看。",
+    "aliases": [
+      "DeepSeek",
+      "深度求索"
+    ],
+    "url": "https://api-docs.deepseek.com/"
+  },
+  {
+    "id": "openai",
+    "name": "OpenAI",
+    "summary": "跟进 GPT 系列、ChatGPT 的产品变化与研究合作。",
+    "aliases": [
+      "OpenAI",
+      "ChatGPT",
+      "GPT-"
+    ],
+    "url": "https://openai.com/news/"
+  },
+  {
+    "id": "anthropic",
+    "name": "Anthropic",
+    "summary": "观察 Claude 的推理能力、智能体与模型开放政策。",
+    "aliases": [
+      "Anthropic",
+      "Claude"
+    ],
+    "url": "https://www.anthropic.com/news"
+  },
+  {
+    "id": "google",
+    "name": "Google DeepMind",
+    "summary": "从 Gemini 到科学计算，追踪研究如何走进应用。",
+    "aliases": [
+      "Google",
+      "Gemini",
+      "DeepMind",
+      "谷歌",
+      "AlphaFold"
+    ],
+    "url": "https://deepmind.google/"
+  },
+  {
+    "id": "qwen",
+    "name": "阿里 · 通义千问",
+    "summary": "关注 Qwen 的开放权重、多模态与云上模型。",
+    "aliases": [
+      "Qwen",
+      "通义",
+      "阿里云"
+    ],
+    "url": "https://qwenlm.github.io/"
+  },
+  {
+    "id": "xai",
+    "name": "xAI",
+    "summary": "回看 Grok 的推理路线和发布记录。",
+    "aliases": [
+      "xAI",
+      "Grok"
+    ],
+    "url": "https://x.ai/news"
+  },
+  {
+    "id": "meta",
+    "name": "Meta",
+    "summary": "对照 Meta AI 的产品方向和模型开放策略。",
+    "aliases": [
+      "Meta",
+      "Llama",
+      "Muse Spark"
+    ],
+    "url": "https://about.fb.com/news/"
+  },
+  {
+    "id": "microsoft",
+    "name": "Microsoft",
+    "summary": "关注微软研究院的论文以及 Azure 上的模型服务。",
+    "aliases": [
+      "微软",
+      "Microsoft",
+      "Azure"
+    ],
+    "url": "https://www.microsoft.com/en-us/research/"
+  },
+  {
+    "id": "aws",
+    "name": "AWS",
+    "summary": "关注云端推理、模型托管与计算资源。",
+    "aliases": [
+      "Amazon",
+      "SageMaker",
+      "AWS",
+      "亚马逊云"
+    ],
+    "url": "https://aws.amazon.com/blogs/machine-learning/"
+  },
+  {
+    "id": "hugging-face",
+    "name": "Hugging Face",
+    "summary": "跟进开放模型、训练框架与复现实验。",
+    "aliases": [
+      "Hugging Face",
+      "Transformers",
+      "Open-R1"
+    ],
+    "url": "https://huggingface.co/blog"
+  }
+]

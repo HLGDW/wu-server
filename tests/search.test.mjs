@@ -143,7 +143,8 @@ test('搜索历史按使用先后归一去重，丢弃无效数据并遵守备�
 });
 
 test('公开搜索索引保持目录顺序、检索字段、别名与缩略图，排除完整详情和本机记录', async () => {
-  const sources = { cities, athletes, FEATURES, templates, tasks, catalogue: await getCatalogue(), WORKFLOWS };
+  const {isGood}=await import('../js/x/catalog.js');
+  const sources = { cities, athletes, FEATURES:FEATURES.filter(row=>row.slug!=='verilog-carry'), catalogue: (await getCatalogue()).filter(row=>isGood(row.id)) };
   assert.deepEqual(Object.keys(publicIndex).sort(), Object.keys(sources).sort());
   for (const [key, rows] of Object.entries(sources)) {
     const indexed = publicIndex[key];
@@ -159,5 +160,5 @@ test('公开搜索索引保持目录顺序、检索字段、别名与缩略图�
   }
   const terms = ({ name, href, desc, aliases, image }) => ({ name, href, desc, aliases, image });
   assert.deepEqual(publicIndex.catalogue.map(terms), sources.catalogue.map(terms));
-  assert.deepEqual(publicIndex.WORKFLOWS.map(row => row.aliases), WORKFLOWS.map(row => row.aliases));
+  assert.doesNotMatch(JSON.stringify(publicIndex),/创作台|模板库|示波与信号|工程实测|计时链路/);
 });

@@ -48,13 +48,14 @@ export function initFooter() {
         <span><b lang="en">BEYOND THE FINISH.</b>终点之外，世界才刚刚开始。</span>
       </a>
       <nav class="foot-worlds" aria-label="频道">
-        <a href="#/today">日刊</a><a href="#/ai">AI 资讯</a><a href="#/track">田径</a>
-        <a href="#/journal">期刊</a><a href="#/explore">探索</a>
+        <a href="#/ai">AI 情报</a><a href="#/track">田径</a><a href="#/trace">TRACE 判读</a>
+        <a href="#/goods">好物与探索</a><a href="#/world/cities">城市巡礼</a>
       </nav>
       <nav class="foot-tools" aria-label="工作室">
-        <a href="#/search">搜索</a><a href="#/my">我的空间</a><a href="#/studio/posters">海报馆</a><a href="#/changelog">更新日志</a>
+        <a href="#/search">搜索</a><a href="#/my">我的空间</a><a href="#/studio/posters">海报馆</a>
+        <a href="#/journal">期刊</a><a href="#/today">日刊</a><a href="#/changelog">更新日志</a>
       </nav>
-      <small>© 2027 HLGDW 个人工作室 <span lang="en">SET THE PACE.</span></small>
+      <small>© 2027 HLGDW 个人工作室 <span lang="en">HLGDW X</span></small>
       <nav class="foot-meta" aria-label="联系与来源">
         <a href="#/contact" id="footMail" title="复制邮箱并前往联系反馈">联系与投稿<span class="sr-only">，复制邮箱</span></a>
         <a href="#/credits">来源与许可</a><a href="#/privacy">隐私</a>

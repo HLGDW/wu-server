@@ -1,0 +1,175 @@
+{
+  "id": "deepseek",
+  "title": "557.6 万美元，DeepSeek 到底花了多少钱？",
+  "revision": 1,
+  "latestFrameId": "open",
+  "verifiedAt": "2027-01-01",
+  "stages": [
+    {
+      "name": "预训练",
+      "hours": 2664000,
+      "cost": 5328000
+    },
+    {
+      "name": "上下文扩展",
+      "hours": 119000,
+      "cost": 238000
+    },
+    {
+      "name": "后训练",
+      "hours": 5000,
+      "cost": 10000
+    }
+  ],
+  "frames": [
+    {
+      "id": "v3",
+      "date": "2024-12-26",
+      "channel": "red",
+      "badge": "官方发布",
+      "headline": "先认清模型的名字",
+      "summary": "2024 年底，DeepSeek 发布开源模型 V3。",
+      "claim": "这笔训练费对应哪款模型？",
+      "evidence": "V3 的发布说明介绍了 6710 亿总参数、每个词元激活 370 亿参数的混合专家架构。R1 的发布还要等 25 天。",
+      "terms": [
+        "moe",
+        "open-weights"
+      ],
+      "sources": [
+        {
+          "name": "DeepSeek · V3 发布",
+          "date": "2024-12-26",
+          "url": "https://api-docs.deepseek.com/news/news1226/"
+        }
+      ]
+    },
+    {
+      "id": "paper",
+      "date": "2024-12-27",
+      "channel": "red",
+      "badge": "技术报告",
+      "headline": "557.6 万美元怎么算？",
+      "summary": "技术报告首次提交 arXiv。表 1 把正式训练拆成三个阶段。",
+      "claim": "这是一张实际支付的发票吗？",
+      "evidence": "将 278.8 万个 H800 GPU 小时按每小时 2 美元折算，得到 557.6 万美元。报告明确排除了前期架构探索及消融实验。",
+      "terms": [
+        "gpu-hours",
+        "pre-training",
+        "context-extension",
+        "post-training",
+        "ablation"
+      ],
+      "sources": [
+        {
+          "name": "DeepSeek-V3 技术报告 · 表 1",
+          "date": "2024-12-27",
+          "url": "https://arxiv.org/pdf/2412.19437v1#page=5"
+        },
+        {
+          "name": "arXiv · 首次提交记录",
+          "url": "https://arxiv.org/abs/2412.19437",
+          "date": "2024-12-27"
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "date": "2025-01-20",
+      "channel": "red",
+      "badge": "模型发布",
+      "headline": "R1 加入了哪些新工作？",
+      "summary": "推理模型 R1 发布，团队同时公开了六款蒸馏模型。",
+      "claim": "能把 V3 的估算直接写在 R1 名下吗？",
+      "evidence": "R1 的后训练引入了大规模强化学习。上个月的 V3 表格没有列出这笔新增工作的完整费用。",
+      "terms": [
+        "post-training",
+        "reinforcement-learning",
+        "distillation"
+      ],
+      "sources": [
+        {
+          "name": "DeepSeek · R1 发布",
+          "date": "2025-01-20",
+          "url": "https://api-docs.deepseek.com/news/news250120/"
+        },
+        {
+          "name": "DeepSeek-V3 技术报告 · 表 1",
+          "date": "2024-12-27",
+          "url": "https://arxiv.org/pdf/2412.19437v1#page=5"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "date": "2025-01-27",
+      "channel": "orange",
+      "badge": "社区样本",
+      "headline": "同一个数字，换了主语",
+      "summary": "Hacker News 的一条讨论里，有读者追问 R1 成本的原始出处。",
+      "claim": "讨论里流传的 560 万美元来自哪里？",
+      "evidence": "回复引用的是 V3 技术报告。这里记录一条有日期的问答，只反映该讨论串，无法推断全网共识。",
+      "terms": [
+        "gpu-hours"
+      ],
+      "sources": [
+        {
+          "name": "Hacker News · 讨论串中的成本出处之争",
+          "date": "2025-01-27",
+          "url": "https://news.ycombinator.com/item?id=42837489"
+        },
+        {
+          "name": "DeepSeek-V3 技术报告 · 表 1",
+          "date": "2024-12-27",
+          "url": "https://arxiv.org/pdf/2412.19437v1#page=5"
+        }
+      ]
+    },
+    {
+      "id": "open-r1",
+      "date": "2025-01-28",
+      "channel": "teal",
+      "badge": "独立复现计划",
+      "headline": "复现训练方法能核实账单吗？",
+      "summary": "Hugging Face 介绍了 Open-R1 计划。",
+      "claim": "复现项目能证明 V3 的成本吗？",
+      "evidence": "团队计划重建 R1 的数据与训练流程。方法验证不会自动提供原始租赁合同、集群折旧或审计凭证。",
+      "terms": [
+        "reinforcement-learning",
+        "open-weights"
+      ],
+      "sources": [
+        {
+          "name": "Hugging Face · Open-R1",
+          "date": "2025-01-28",
+          "url": "https://huggingface.co/blog/open-r1"
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "date": null,
+      "channel": "blue",
+      "badge": "尚未证实",
+      "headline": "总投入仍有空白",
+      "summary": "公开报告给出了一笔具体估算，能回答的问题也有边界。",
+      "claim": "加上硬件、人员与早期试验，实际投入是多少？",
+      "evidence": "本专题收录的来源没有提供可核对的公司累计研发总账、完整硬件折旧或全部语料构成。不要把购置成本与 GPU 小时租价直接相加。",
+      "terms": [
+        "capex",
+        "ablation"
+      ],
+      "sources": [
+        {
+          "name": "DeepSeek-V3 技术报告 · 表 1",
+          "date": "2024-12-27",
+          "url": "https://arxiv.org/pdf/2412.19437v1#page=5"
+        },
+        {
+          "name": "Hugging Face · Open-R1",
+          "date": "2025-01-28",
+          "url": "https://huggingface.co/blog/open-r1"
+        }
+      ]
+    }
+  ]
+}

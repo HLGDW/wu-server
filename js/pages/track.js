@@ -217,7 +217,7 @@ export default function render(page, { signal, params }) {
     </a>
     ${athleteIndex()}
     <nav class="track-quick" aria-label="田径应用">
-      <a href="#/track-lab">百米实验室</a>
+      <a href="#/track-lab">百米模拟</a>
       <a href="#/features">原创专题</a>
       <a href="#/training">训练日</a>
       <a href="#/track-mode?view=calendar">赛场模式</a>

@@ -1,0 +1,101 @@
+{
+  "revision": "2027-01-01",
+  "items": [
+    {
+      "id": "cap",
+      "reason": "把标志缩到一枚绣标的大小，帽檐和帽身留给纯黑。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/cap"
+    },
+    {
+      "id": "mark-8k",
+      "reason": "适合 16∶10 屏幕。居中的丝带给桌面两侧的文件留出了位置。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/mark-8k"
+    },
+    {
+      "id": "bottle",
+      "reason": "一抹五色标记，方便在场边一排深色水杯里找到自己的那只。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/bottle"
+    },
+    {
+      "id": "tee",
+      "reason": "胸前仅留小面积色标，黑色短袖可以从日常穿到训练场。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/tee"
+    },
+    {
+      "id": "badge",
+      "reason": "把标志别上背包，或贴进一本旅行手帐。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/badge"
+    },
+    {
+      "id": "wallpaper-3",
+      "reason": "五条分道线顺着弯道走，给锁屏留出一片黑色。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/wallpaper-3"
+    },
+    {
+      "id": "towel",
+      "reason": "以终点线作收边，让这条毛巾在一堆训练用品里容易辨认。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/towel"
+    },
+    {
+      "id": "bib-pocket",
+      "reason": "适合按参赛日期收好旧号码布，回看每一场的地点和编号。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/bib-pocket"
+    },
+    {
+      "id": "wallpaper-2",
+      "reason": "用山脊日出替换纯黑背景，适合想保留跑道和自然光的桌面。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/wallpaper-2"
+    },
+    {
+      "id": "brass-bookmark",
+      "reason": "书签边缘的分道刻度，让每天的阅读也有一条终点线。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/brass-bookmark"
+    },
+    {
+      "id": "calendar",
+      "reason": "想把六场重点赛事一次加入手机，直接导入这一份日历就够了。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/calendar"
+    },
+    {
+      "id": "rules-card",
+      "reason": "五页 A4，开赛前翻到风速、起跑或接力那一页。条款以现行官方规则为准。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/rules-card"
+    },
+    {
+      "id": "scores",
+      "reason": "给同一组问题调整权重，看模型排名会不会随你的用途改变。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/scores"
+    },
+    {
+      "id": "training",
+      "reason": "保留手计时和电计时两套口径，回看个人最好成绩时少一处误判。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/training"
+    },
+    {
+      "id": "wallpaper",
+      "reason": "夜色中的五色弯道，适合喜欢深色桌面的跑者。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/wallpaper"
+    },
+    {
+      "id": "training-pro",
+      "reason": "把周跑量和单次成绩放在一起，复盘比赛前几周的训练负荷。",
+      "source": "HLGDW 个人工作室",
+      "href": "#/studio/collection/training-pro"
+    }
+  ]
+}

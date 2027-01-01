@@ -125,6 +125,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
   if (templateIds.size !== 15) add('studio', '模板清单应有 15 项');
   const noteSlugs = new Set((trustMod?.NOTES ?? []).map(note => note.slug));
 
+  const world = new Set((await import('../js/world/nodes.js')).nodes.map(city => city.slug));
   const STATIC_ROUTES = new Set(['', 'home', 'story', 'join', 'contact', 'poll', 'discuss', 'weekly',
     'track', 'track-lab', 'track-desk', 'ai', 'ai-ranking', 'ai/arena', 'ai-desk', 'ai-assistant',
     'field-notes', 'store', 'sponsor', 'changelog', 'workflows', 'tools', 'pb', 'bib', 'space', 'my',
@@ -160,7 +161,8 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
       else if (head === 'ai-desk') ok = aiNewsIds.has(tail);
     } else if (segments.length === 3) {
       const [head, middle, tail] = segments;
-      if (head === 'track-desk' && middle === 'news') ok = trackNewsIds.has(tail);
+      if (head === 'world' && middle === 'cities') ok = world.has(tail);
+      else if (head === 'track-desk' && middle === 'news') ok = trackNewsIds.has(tail);
       else if (head === 'track' && middle === 'event') ok = eventSlugs.has(tail);
       else if (head === 'ai-desk' && middle === 'model') ok = aiModelIds.has(tail);
     }
@@ -237,7 +239,7 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
       if (item.image !== '/' + image) add(scope, 'image 应为 /' + image);
       requireWebp(scope, image);
       if (TOOLS.includes(item.id) && (item.mode !== 'download' || item.file !== item.id + '.zip')) add(scope, '工具包不匹配');
-      if (CITY_IDS.includes(item.id) && (item.mode !== 'online' || item.works?.length !== 4)) add(scope, '城市套组应有 4 个在线入口');
+      if (CITY_IDS.includes(item.id) && (item.mode !== 'online' || item.route !== '#/world/cities/' + item.city)) add(scope, '实景档案应指向城市巡礼');
       if (item.mode === 'download') {
         if (!isNonEmptyString(item.file) || item.file.includes('/') || item.file.includes('\\')) {
           add(scope, `file 必须是 downloads/ 下的文件名：${JSON.stringify(item.file)}`);
@@ -653,8 +655,9 @@ export async function validateContent({ root = DEFAULT_ROOT } = {}) {
         const site = 'https://hlgdw.pages.dev/';
         const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
         checkUnique(shareScope, 'sitemap.xml URL', urls);
-        if (urls.length !== expectedShares + 2) add(shareScope, `sitemap.xml 应有 ${expectedShares + 2} 条，实际 ${urls.length}`);
-        for (const path of ['', 'rss', ...shares.map(name => 'share/' + name.slice(0, -5))]) {
+        const published = entries.filter(row => !row.archived);
+        if (urls.length !== published.length + 2) add(shareScope, `sitemap.xml 应有 ${published.length + 2} 条，实际 ${urls.length}`);
+        for (const path of ['', 'rss', ...published.map(row => 'share/' + row.key)]) {
           if (!urls.includes(site + path)) add(shareScope, `sitemap.xml 缺少 ${site + path}`);
         }
       }

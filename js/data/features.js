@@ -17,7 +17,7 @@ const chapters = [
     sources: [berlin, ['世界田联 · 柏林男子短跑研究，分段见第 5 页', 'https://images.worldathletics.org/image/private/fl_attachment/prd/pndqjjtp8efk26hydcnc.pdf#page=5']]
   },
   {
-    slug: 'photo-finish', tag: '计时工程', city: 'london', mark: '1 ms', title: '终点照片里，时间横着走',
+    slug: 'photo-finish', tag: '终点判读', city: 'london', mark: '1 ms', title: '终点照片里，时间横着走',
     summary: '手先过线，躯干晚到一毫秒。试着读一次终点，再给 FPGA 算一笔带宽账。',
     action: ['体验起跑反应', '#/reaction'],
     sections: [

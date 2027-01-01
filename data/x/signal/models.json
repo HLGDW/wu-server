@@ -1,0 +1,118 @@
+[
+  {
+    "id": "qwen-image-35",
+    "name": "Qwen-Image-3.5",
+    "company": "qwen",
+    "date": "2026-12-30",
+    "summary": "模型把图像生成和编辑放进同一个流程。团队用多轮修图展示细节保留能力。",
+    "url": "https://qwen.ai/blog?id=qwen-image-3.5",
+    "itemId": "ai-05f16bb220d1b8e6"
+  },
+  {
+    "id": "gemini-live-1",
+    "name": "Gemini Live 1 / Duplex 1",
+    "company": "google",
+    "date": "2026-12-16",
+    "summary": "Live 1 面向多语言语音服务，Duplex 1 主打全双工对话，允许说话和听取回应同时进行。",
+    "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+    "itemId": "ai-426d0015ac991523"
+  },
+  {
+    "id": "qwen38-max",
+    "name": "Qwen3.8-Max",
+    "company": "qwen",
+    "date": "2026-09-22",
+    "summary": "云栖大会介绍新一轮后训练和模型更新，同时公布云端智能体的计划。",
+    "url": "https://www.alibabacloud.com/en/press-room/alibaba-unveils-roadmap-on-full-stack-ai-strategy?_p_lc=1"
+  },
+  {
+    "id": "gemini-3",
+    "name": "Gemini 3",
+    "company": "google",
+    "date": "2025-11-18",
+    "summary": "把多模态理解与复杂推理结合，发布时同步接入 Google 搜索和 Gemini 应用。",
+    "url": "https://blog.google/products-and-platforms/products/gemini/gemini-3/"
+  },
+  {
+    "id": "qwen3-max",
+    "name": "Qwen3-Max",
+    "company": "qwen",
+    "date": "2025-09-24",
+    "summary": "阿里云在大会介绍该系列的万亿参数模型，重点展示代码与智能体任务。",
+    "url": "https://www.alibabacloud.com/tr/press-room/alibabacloudunveilsstrategicroadmaps?_p_lc=1"
+  },
+  {
+    "id": "gpt-5",
+    "name": "GPT-5",
+    "company": "openai",
+    "date": "2025-08-07",
+    "summary": "系统根据任务选择快速作答或投入更多时间推理。",
+    "url": "https://openai.com/index/introducing-gpt-5/"
+  },
+  {
+    "id": "claude-4",
+    "name": "Claude 4",
+    "company": "anthropic",
+    "date": "2025-05-22",
+    "summary": "Opus 4 与 Sonnet 4 发布，扩展思考过程中开始测试工具调用。",
+    "url": "https://www.anthropic.com/news/claude-4"
+  },
+  {
+    "id": "gemini-25",
+    "name": "Gemini 2.5 Pro",
+    "company": "google",
+    "date": "2025-03-25",
+    "summary": "实验版在基础模型上改进后训练，强调推理与长文本理解。",
+    "url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-model-thinking-updates-march-2025/"
+  },
+  {
+    "id": "claude-37",
+    "name": "Claude 3.7 Sonnet",
+    "company": "anthropic",
+    "date": "2025-02-24",
+    "summary": "同一模型支持快速回答和扩展思考，开发者可以控制思考预算。",
+    "url": "https://www.anthropic.com/news/claude-3-7-sonnet"
+  },
+  {
+    "id": "grok-3",
+    "name": "Grok 3 Beta",
+    "company": "xai",
+    "date": "2025-02-19",
+    "summary": "预览公告介绍 Grok 3 和 mini 的推理模式，以及强化学习在解题中的作用。",
+    "url": "https://x.ai/news/grok-3"
+  },
+  {
+    "id": "deepseek-r1",
+    "name": "DeepSeek-R1",
+    "company": "deepseek",
+    "date": "2025-01-20",
+    "summary": "推理模型发布，官方同时开放模型权重与六个蒸馏版本。",
+    "url": "https://api-docs.deepseek.com/news/news250120/",
+    "traceId": "deepseek"
+  },
+  {
+    "id": "deepseek-v3",
+    "name": "DeepSeek-V3",
+    "company": "deepseek",
+    "date": "2024-12-26",
+    "summary": "混合专家模型正式发布。技术报告在次日首次提交，分阶段列出训练卡时。",
+    "url": "https://api-docs.deepseek.com/news/news1226/",
+    "traceId": "deepseek"
+  },
+  {
+    "id": "qwen25",
+    "name": "Qwen 2.5",
+    "company": "qwen",
+    "date": "2024-09-19",
+    "summary": "阿里云发布多种规模的通义千问 2.5 模型，覆盖语言、数学与代码。",
+    "url": "https://www.alibabacloud.com/en/press-room/alibaba-cloud-unveils-new-ai-models-and-revamped?_p_lc=1"
+  },
+  {
+    "id": "gpt-4o",
+    "name": "GPT-4o",
+    "company": "openai",
+    "date": "2024-05-13",
+    "summary": "模型能同时处理文字、语音和图像，官方展示实时对话。",
+    "url": "https://openai.com/index/hello-gpt-4o/"
+  }
+]

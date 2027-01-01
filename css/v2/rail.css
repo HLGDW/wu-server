@@ -188,6 +188,86 @@
 @media (prefers-reduced-motion:reduce) {
   .cr-stage .cr-art { animation:none }
 }
+/* HLGDW X · the bottom edge of the opening print doubles as a TRACE control. */
+.current-rail { --cr-bottom:calc(var(--launch-h) + 12px); --launch-h:84px; min-height:610px; background:#030303 }
+.current-rail .cr-stage { bottom:var(--launch-h); transition:opacity .2s ease-out }
+.current-rail .cr-stage .cr-print { inset-block:clamp(82px,12%,120px) clamp(84px,14%,144px) }
+.current-rail .cr-tools,.current-rail .cr-actions { z-index:1 }
+.current-rail .cr-cta { min-width:0; background:transparent; padding:0; color:white }
+.cr-cta::after { content:'↘'; margin-left:8px; color:var(--accent) }
+.cr-info { font-size:14px; color:#c1c1cc }
+.current-rail .cr-tools .cr-toggle { border:0 }
+.current-rail .cr-dots button::before,.current-rail .cr-dots i { height:2px }
+.cr-stage .cr-credit { display:none }
+.current-rail .cr-stage .cr-art { animation:x-poster .5s var(--ease) both }
+@keyframes x-poster { from { opacity:.45 } to { opacity:1 } }
+.x-launch {
+  position:absolute; inset:auto var(--cr-edge) 0; height:var(--launch-h); color:#f8f8f9;
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+  border-top:1px solid #ffffff30; column-gap:clamp(18px,3vw,52px);
+}
+#xLaunchOpen { display:flex; align-items:center; gap:clamp(14px,1.5vw,28px); min-height:48px }
+#xLaunchOpen b { font:400 16px/1 Anton,Impact,sans-serif; letter-spacing:.05em; color:var(--accent) }
+#xLaunchOpen strong { font:400 clamp(22px,2.1vw,36px)/1.1 Anton,Impact,sans-serif; font-variant-numeric:tabular-nums }
+#xLaunchOpen span { font-weight:560; font-size:15px }
+#xLaunchSwitch { min-height:44px; font-size:14px; color:#ddd; white-space:nowrap }
+.x-runner { display:flex; align-items:center; gap:20px; min-height:44px; color:#bcbcc6; font-size:13px; white-space:nowrap }
+#xLaunchRange {
+  --ribbon:linear-gradient(to right,#e63946 0%,#f4842c 25%,#f2c230 50%,#1fb6a6 75%,#2e7cd6 100%);
+  width:100%; height:44px; cursor:grab; touch-action:pan-y; appearance:none; border:0;
+  background:var(--ribbon) no-repeat center / 100% 3px;
+}
+#xLaunchRange:active { cursor:grabbing }
+#xLaunchRange::-webkit-slider-thumb { appearance:none; background:white; width:8px; height:27px; border-radius:2px; box-shadow:0 0 0 3px #050505 }
+#xLaunchRange::-moz-range-thumb { background:white; width:8px; height:27px; border-radius:2px; border:none; box-shadow:0 0 0 3px #050505 }
+#xLaunchRange:focus-visible { outline-offset:0 }
+@media (hover:hover) {
+  #xLaunchOpen:hover span,.current-rail .cr-cta:hover,#xLaunchSwitch:hover { color:var(--accent) }
+  .current-rail .cr-cta:hover { background:transparent }
+}
+@media (max-width:900px) {
+  .current-rail { --launch-h:106px; --cr-bottom:calc(var(--launch-h) + 4px) }
+  .x-launch { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:44px 44px; align-content:center; gap:0 10px }
+  #xLaunchOpen { gap:12px }
+  #xLaunchOpen b { font-size:14px }
+  #xLaunchOpen span,#xLaunchSwitch { font-size:13px }
+  .x-runner { grid-area:2 / 1 / 3 / -1; gap:15px }
+  #xLaunchSwitch { grid-area:1 / 2 }
+}
+@media (max-width:767px),(max-aspect-ratio:1/1) {
+  .current-rail .cr-stage .cr-print { inset-block:76px 115px }
+  .current-rail .cr-actions { bottom:calc(var(--cr-bottom) + 44px); justify-content:center; right:var(--cr-edge) }
+  .current-rail .cr-tools { left:var(--cr-edge);justify-content:center }
+  .current-rail .cr-tools .cr-skip { display:none }
+  .current-rail .cr-stage .cr-brand .cr-print { gap:min(8cqw,5.3cqh) }
+  .current-rail .cr-stage .cr-brand .cr-logo { max-width:min(86cqw,58cqh) }
+  .cr-stage .cr-art:not(.cr-brand) .cr-title { font-size:min(16.5cqw,11cqh) }
+}
+@media (max-width:520px) {
+  .current-rail { min-height:534px; --launch-h:104px }
+  #xLaunchOpen b { display:none }
+  #xLaunchOpen span { font-size:12px }
+  #xLaunchSwitch { font-size:12px }
+  .current-rail .cr-actions a { font-size:13px }
+  .cr-stage .cr-sub { font-size:min(4cqw,2.8cqh) }
+}
+@media (max-width:370px) {
+  #xLaunchOpen { gap:7px }
+  #xLaunchOpen strong { font-size:18px }
+  #xLaunchSwitch { font-size:0; min-width:44px }
+  #xLaunchSwitch::after { content:'⇄'; font-size:22px }
+}
+@media (min-width:1025px) and (prefers-reduced-motion:no-preference) {
+  .cr-stage .cr-photo { animation:x-frame-in 9s ease-out both }
+  .cr-stage.cr-paused .cr-photo { animation-play-state:paused }
+  @keyframes x-frame-in { from {transform:scale(1.045)} to {transform:none} }
+}
+@media (prefers-reduced-motion:reduce) {
+  #xLaunchRange:focus-visible { outline:2px solid #f2c230 }
+  .current-rail .cr-stage { transition:none }
+  .current-rail .cr-stage .cr-art { animation:none }
+}
+
 /* Studio archive */
 .pg { --pg-muted:#b5b5bd; margin-block:clamp(6px,3vw,40px) }
 .pg a, .pg button { color:inherit; min-height:44px; display:inline-flex; align-items:center }

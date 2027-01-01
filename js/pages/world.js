@@ -1,6 +1,8 @@
 import { esc, safeURL, copyText, publicLink, toast } from '../utils.js';
 import { readPassport, toggleStamp } from '../space/passport.js';
-import { CALENDAR_2027 } from '../data/calendar.js';
+import { cityCount, eventsForCity } from '../x/world-season.js';
+import { eventLink } from '../v2/motion/season.js';
+import { cityPhotos } from '../data/city-photos.js';
 import { nodes } from '../world/nodes.js';
 import { local, utcOffset, daylight, distance } from '../world/clock.js';
 import { guideFor } from '../world/guides.js';
@@ -8,14 +10,8 @@ import { guideFor } from '../world/guides.js';
 const origin = nodes[0];
 const bySlug = slug => nodes.find(c => c.slug === slug);
 const tiers = { L3: '原点', L2: '焦点', L1: '指南', L0: '时钟' };
-const tabs = { overview: '概览', venues: '场馆', events: '赛事', stories: '故事', works: '作品' };
+const tabs = { overview: '概览', venues: '场馆', events: '赛事', stories: '故事' };
 const regions = [...new Set(nodes.map(c => c.area))];
-const eventCities = new Map([
-  ['Doha Diamond League', 'doha'], ['Shanghai/Keqiao Diamond League', 'shanghai'],
-  ['Xiamen Diamond League', 'xiamen'], ['London Diamond League', 'london'],
-  ['Diamond League Final Zurich', 'zurich'], ['World Athletics Championships Beijing 27', 'beijing']
-]);
-const schedule = CALENDAR_2027.map((event, id) => ({ event, id, city: bySlug(eventCities.get(event.englishName)) }));
 const featured = ['hefei', 'fuyang', 'tokyo', 'berlin', 'eugene', 'nairobi'].map(bySlug);
 const guides = nodes.filter(c => c.guide);
 const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s’'_-]/g, '');
@@ -36,11 +32,6 @@ const dateLine = t => t ? `${t.date.replaceAll('-', '.')}　${utcOffset(t.offset
 const delta = minutes => minutes === 0 ? '与合肥同一时刻' :
   `比合肥${minutes > 0 ? '快' : '慢'} ${Math.floor(Math.abs(minutes) / 60)} 小时${Math.abs(minutes) % 60 ? ' 30 分钟' : ''}`;
 const duration = mins => `${Math.floor(mins / 60)} 小时 ${String(mins % 60).padStart(2, '0')} 分`;
-const edit = (c, template, value, detail, rows = '') => {
-  const query = new URLSearchParams({ city: c.slug, title: c.name, value, detail, rows, note: 'HLGDW WORLD · 非官方纪念作品' });
-  return `#/studio/templates/${template}?${esc(query.toString())}`;
-};
-
 function metadata(city) {
   const g = city && guideFor(city.slug);
   return `<details class="world-meta"><summary>数据说明${g ? '与' + city.name + '资料来源' : ''}</summary>
@@ -53,10 +44,10 @@ function metadata(city) {
 }
 
 function meetRows(rows) {
-  return `<div class="world-meets">${rows.map(({ event, id }) => {
+  return `<div class="world-meets">${rows.map(event => {
     const short = event.startDate.slice(5).replace('-', '.') +
       (event.startDate === event.endDate ? '' : ' – ' + event.endDate.slice(5).replace('-', '.'));
-    return `<div><a href="#/track?event=${id}"><time datetime="${event.startDate}">${short}</time>
+    return `<div><a href="${eventLink(event)}"><time datetime="${event.startDate}">${short}</time>
       <span>${esc(event.name)}</span></a></div>`;
   }).join('')}</div>`;
 }
@@ -118,7 +109,7 @@ function hub(city, flat) {
         <p class="world-note" data-guide-status role="status"></p></div>
         <input type="search" data-city-query maxlength="60" aria-label="搜索全部城市" placeholder="搜索 ${nodes.length} 城、英文名或时区"></header>
       <div class="world-guide-list"></div>
-      <nav class="world-hint" aria-label="更多城市与赛事"><a href="#/world/cities" data-all-cities>全部 ${nodes.length} 城 →</a><a href="#/track">2027 田径赛历 →</a></nav>
+      <nav class="world-hint" aria-label="更多城市与赛事"><a href="#/world/cities" data-all-cities>全部 ${nodes.length} 城 →</a><a href="#/track/calendar">2027 田径赛历 →</a></nav>
     </section>`;
 }
 
@@ -133,11 +124,34 @@ function dial(c, now, isHub) {
 function indexPage(params) {
   const tier = params.get('tier'), region = params.get('region');
   return `<header class="world-nav"><a class="world-eye" href="#/world">← WORLD ATLAS</a><a href="#/my?tab=passport">我的城市护照 ↗</a></header>
-    <h1 class="world-title">城市索引<span>${nodes.length}</span></h1>
+    <section class="world-opening">
+      <figure>
+        <a href="#/world/cities/hefei" class="world-window">
+          ${picture(cityPhotos.hefei)}
+          <div><span class="world-eye">01　/　HEFEI · CHINA</span>
+            <h1>城市巡礼</h1><p>从合肥出发，沿着赛历去看世界。<span aria-hidden="true">↗</span></p></div>
+        </a>
+        <figcaption>${credit(cityPhotos.hefei)}</figcaption>
+      </figure>
+      <nav aria-label="赛季焦点城市" class="world-stops">
+        <span class="world-eye">TRACK　/　2027</span>
+        ${['doha','paris','beijing'].map(slug => {
+          const city = bySlug(slug), event = eventsForCity(slug)[0];
+          return `<a href="${point(city)}"><span>${city.en.toUpperCase()}</span><span>${city.name}
+            <small>${event ? event.startDate.slice(5).replace('-', '.') + ' · ' + (event.series === 'world' ? '世锦赛' : '钻石联赛') : '城市时钟'}</small></span></a>`;
+        }).join('')}
+        <a class="world-all" href="#/track/calendar">2027 田径赛历 →</a>
+      </nav>
+    </section>
+    <nav class="world-shortcuts" aria-label="城市与探索">
+      <a href="#/goods">好物与探索</a><a href="#/region">经典城市</a>
+      <a href="#/region/hefei?tab=venues">合肥场地</a><a href="#/world">地球视图</a>
+    </nav>
+    <h2 class="world-title">城市索引<span>${nodes.length}</span></h2>
     <div class="world-filters" role="search">
       <input type="search" maxlength="60" value="${esc((params.get('q') || '').slice(0, 60))}" placeholder="搜索城市、英文名或时区" aria-label="搜索城市">
       <select name="region" aria-label="按地区筛选">${option('', '所有地区')}${regions.map(v => option(v, v, region)).join('')}</select>
-      <select name="tier" aria-label="按内容筛选">${option('', '所有内容')}${option('guides', '全部指南', tier)}
+      <select name="tier" aria-label="按内容筛选">${option('', '所有内容')}${option('hosts', '赛历城市 · ' + cityCount, tier)}${option('guides', '全部指南', tier)}
         ${Object.entries(tiers).map(([id, name]) => option(id, name, tier)).join('')}</select>
       <button class="world-soft" data-clear>清空筛选</button>
     </div>
@@ -150,13 +164,19 @@ function bindIndex(page, signal) {
   function filter(save = true) {
     const results = searchCities(search.value).filter(c =>
       (!region.value || c.area === region.value) &&
-      (!tier.value || (tier.value === 'guides' ? c.guide : c.tier === tier.value)));
+      (!tier.value || (tier.value === 'hosts' ? eventsForCity(c.slug).length : tier.value === 'guides' ? c.guide : c.tier === tier.value)));
     const count = results.filter(c => c.guide).length;
     page.querySelector('[data-results]').textContent = !results.length ? '没有符合条件的城市，试试清空筛选。' :
       `${results.length} 座城市　/　${count} 份田径指南　·　显示当地时间`;
-    page.querySelector('.world-index').innerHTML = results.map(c =>
-      `<a href="${point(c)}"><span><strong>${c.name}</strong><small>${c.en}</small></span>
-        <span><time data-clock="${c.slug}">${local(c.zone)?.time || '—'}</time><small>${c.area} · ${tiers[c.tier]}</small></span></a>`).join('');
+    page.querySelector('.world-index').innerHTML = results.map(c => {
+      const photo = cityPhotos[c.slug];
+      const meets = eventsForCity(c.slug).length;
+      const meta = meets ? '2027 · ' + meets + ' 场' : c.area + ' · ' + tiers[c.tier];
+      return `<a href="${point(c)}" class="${photo ? 'world-tile' : ''}" data-focus-key="world-${c.slug}">
+        ${photo ? `<img loading="lazy" decoding="async" width="480" height="270" src="/${esc(photo.thumb)}" alt="${esc(photo.alt)}" title="${esc(photo.author + ' · ' + photo.license)}">` : ''}
+        <span><strong>${c.name}</strong><small>${c.en}</small></span>
+        <span><time data-clock="${c.slug}">${local(c.zone)?.time || '—'}</time><small>${meta}</small></span></a>`;
+    }).join('');
     if (save) {
       const query = new URLSearchParams();
       if (search.value.trim()) query.set('q', search.value.trim());
@@ -174,35 +194,22 @@ function bindIndex(page, signal) {
   }, { signal });
 }
 
-function works(c, g, now) {
-  const clock = local(c.zone, now), en = c.en.toUpperCase(), position = coords(c);
-  const detail = g?.tagline || position;
-  const rows = `城市|${c.en};时区|${c.zone}`;
-  const editions = [
-    ['city', '城市海报', en, detail],
-    ['w-city-card', '城市纪念卡', en, detail],
-    ['w-city-wallpaper', '城市壁纸', en, position],
-    ['w-passport', '护照纪念页', en, position, rows],
-    ['w-today', '当地时刻', clock?.time || en, clock?.date || position, rows],
-    ['w-flag', '城市坐标', position.split('  ')[0], position.split('  ')[1]],
-    ['w-route', '路线记录', en, '记录你的起点和终点', '起点|待填写;终点|待填写'],
-    ['w-itinerary', '观赛行程', en, g?.venue?.name || position, g ? `场馆|${g.venue.name};赛事|${g.event.name}` : rows]
-  ];
-  return `${caption('STUDIO　/　WORLD', '把' + c.name + '带走')}
-    <p class="world-note">到工作室编辑并导出。作品仅作个人纪念，不能用作入场凭证。</p>
-    <div class="world-editions">${editions.map(([id, name, value, text, data], i) =>
-      `<a href="${edit(c, id, value, text, data)}"><span class="world-eye">W / 0${i + 1}</span><strong>${name} ↗</strong></a>`).join('')}</div>
-    ${g?.works ? `<nav class="world-version" aria-label="经典城市模板">经典版 ${g.works.map(w => `<a href="${esc(w.href)}">${esc(w.name)} ↗</a>`).join('')}</nav>` : ''}`;
+function cityRoutes(c) {
+  return `<nav class="world-shortcuts" aria-label="${c.name}相关入口">
+    ${c.slug === 'hefei' ? '<a href="#/region/hefei?tab=venues">合肥场地</a><a href="#/region/hefei?tab=events">合肥赛历</a>' : ''}
+    ${c.slug === 'paris' ? '<a href="#/trace/paris">TRACE · 巴黎百米决赛 ↗</a>' : ''}
+    ${cityPhotos[c.slug] ? `<a href="#/region/${c.slug}">${c.name}经典指南</a>` : ''}
+    <a href="#/track/calendar">全球赛历</a><a href="#/world/cities?tier=hosts">赛历城市</a>
+  </nav>`;
 }
 
-function detailBody(c, g, tab, now) {
-  const cityEvents = schedule.filter(item => item.city === c);
-  if (tab === 'works') return works(c, g, now);
+function detailBody(c, g, tab) {
+  const cityEvents = eventsForCity(c.slug);
   if (tab === 'stories') return `<article class="world-story">
     ${caption('FIELD NOTES　/　' + c.en.toUpperCase(), esc(g.tagline))}
     <p class="world-note">HLGDW 个人工作室　·　资料核对 ${esc(g.verifiedAt)}</p>
     ${g.story.split(/\n+/).map(s => `<p>${esc(s)}</p>`).join('')}
-    <a class="world-go" href="${point(c)}?tab=works">制作${c.name}作品 ↗</a></article>`;
+    <a class="world-go" href="${point(c)}?tab=events">查看${c.name}赛事 ↗</a></article>`;
   if (tab === 'venues' || tab === 'events') {
     const venue = tab === 'venues';
     const records = venue ? [g.venue, g.org].filter(Boolean) : [g?.event].filter(Boolean);
@@ -210,7 +217,7 @@ function detailBody(c, g, tab, now) {
       ${venue ? '<p class="world-note">下列资料不代表日常开放安排，入场前请向场馆确认。</p>' : ''}
       ${records.map(item => `<div class="world-source"><div><h3>${esc(item.name)}</h3><p>${esc(item.note)}</p></div>${external(item.url, '官方资料')}</div>`).join('')}
       ${!venue && cityEvents.length ? `<p class="world-note">2027 年 · 比赛当地日期</p>${meetRows(cityEvents)}` : ''}
-      <a class="world-soft" href="#/arena">前往竞技场 →</a>`;
+      <a class="world-soft" href="#/track/calendar">前往全球赛历 →</a>`;
   }
   return `<div class="world-overview">
     <section><div data-dial></div><div class="world-note" data-day></div>
@@ -226,9 +233,9 @@ function detailBody(c, g, tab, now) {
     ${cityEvents.length ? `<p class="world-note">2027 年 · 比赛当地日期</p>${meetRows(cityEvents)}` : ''}`;
 }
 
-function detail(c, params, now) {
+function detail(c, params) {
   const g = guideFor(c.slug);
-  const allowed = g ? Object.keys(tabs) : ['overview', ...(schedule.some(e => e.city === c) ? ['events'] : []), 'works'];
+  const allowed = g ? Object.keys(tabs) : ['overview', ...(eventsForCity(c.slug).length ? ['events'] : [])];
   const active = allowed.includes(params.get('tab')) ? params.get('tab') : 'overview';
   return `<header class="world-nav"><a class="world-eye" data-return-list href="#/world/cities">← 返回城市列表</a>
       <nav aria-label="城市操作"><a href="${atlas(c)}">在地球上看</a><a href="#/my?tab=passport">我的护照</a></nav></header>
@@ -239,8 +246,9 @@ function detail(c, params, now) {
       <div class="world-actions">${stamp(c)}<button class="world-soft" data-copy>复制链接</button></div>
     </div>
     ${g?.photo ? credit(g.photo) : ''}
+    ${cityRoutes(c)}
     <nav class="world-tabs" aria-label="${c.name}内容">${allowed.map(t => `<a href="${point(c)}?tab=${t}" ${t === active ? 'aria-current="page"' : ''}>${tabs[t]}</a>`).join('')}</nav>
-    <section class="world-panel">${detailBody(c, g, active, now)}</section>`;
+    <section class="world-panel">${detailBody(c, g, active)}</section>`;
 }
 
 function updateShift(page, city, now) {
@@ -277,7 +285,7 @@ export default async function render(page, { hash, params, signal }) {
     page.innerHTML = '<section class="error-state"><h1>未找到这座城市</h1><a class="world-go" href="#/world/cities">打开城市索引 →</a></section>';
     return;
   }
-  const content = isHub ? hub(city, flat) : isIndex ? indexPage(params) : detail(city, params, Date.now());
+  const content = isHub ? hub(city, flat) : isIndex ? indexPage(params) : detail(city, params);
   page.innerHTML = `<div class="world">${content}${metadata(isHub || isIndex ? null : city)}</div>`;
   if (isIndex) bindIndex(page, signal);
 
@@ -313,7 +321,7 @@ export default async function render(page, { hash, params, signal }) {
   page.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.hasAttribute('data-copy')) copyText(publicLink(location.hash), button);
+    if (button.hasAttribute('data-copy')) copyText(publicLink(point(city) + (Object.hasOwn(tabs, params.get('tab')) ? '?tab=' + params.get('tab') : '')), button);
     if (button.hasAttribute('data-now')) {
       page.querySelector('[data-shift]').value = '0';
       updateShift(page, city, Date.now());
@@ -327,15 +335,21 @@ export default async function render(page, { hash, params, signal }) {
   page.addEventListener('input', e => {
     if (e.target.matches('[data-against], [data-shift]')) updateShift(page, city, Date.now());
   }, { signal });
-  page.querySelectorAll('img').forEach(img => {
-    const hide = () => {
-      img.hidden = true;
+  const hideImage = img => {
+    const tile = img.closest('.world-tile');
+    if (tile) tile.classList.remove('world-tile');
+    else {
       const author = page.querySelector('.world-credit');
       if (author) author.hidden = true;
-    };
-    if (img.complete && !img.naturalWidth && img.loading === 'eager') hide();
-    else img.addEventListener('error', hide, { signal, once: true });
-  });
+    }
+    img.remove();
+  };
+  page.addEventListener('error', event => {
+    if (event.target.matches?.('.world img')) hideImage(event.target);
+  }, { signal, capture:true });
+  for (const img of page.querySelectorAll('.world img')) {
+    if (img.complete && !img.naturalWidth && img.loading === 'eager') hideImage(img);
+  }
   if (isHub) {
     const selector = page.querySelector('.world-choose select');
     const stage = page.querySelector('.world-stage');

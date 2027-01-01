@@ -2,17 +2,15 @@
 
 <img src="assets/hlgdw-logo.svg" alt="HLGDW" width="240" />
 
-**HLGDW V2 · CURRENT**
+**HLGDW X**
 
 BEYOND THE FINISH.
 
 终点之外，世界才刚刚开始。
 
-[今日日刊](https://hlgdw.pages.dev/#/today) · [AI 资讯](https://hlgdw.pages.dev/#/ai) · [田径](https://hlgdw.pages.dev/#/track) · [海报馆](https://hlgdw.pages.dev/#/studio/posters) · [探索](https://hlgdw.pages.dev/#/explore)
+[首页](https://hlgdw.pages.dev/) · [SIGNAL](https://hlgdw.pages.dev/#/ai) · [TRACK](https://hlgdw.pages.dev/#/track) · [TRACE](https://hlgdw.pages.dev/#/trace) · [好物与探索](https://hlgdw.pages.dev/#/goods)
 
-[打开 V1](https://hlgdw.pages.dev/#/v1) · [竞技场](https://hlgdw.pages.dev/#/arena) · [实验室](https://hlgdw.pages.dev/#/lab) · [世界](https://hlgdw.pages.dev/#/world) · [模板库](https://hlgdw.pages.dev/#/studio/templates) · [期刊](https://hlgdw.pages.dev/#/journal) · [个人空间](https://hlgdw.pages.dev/#/my)
-
-[在线访问](https://hlgdw.pages.dev) · [第九道](https://hlgdw.pages.dev/#/race-lab) · [城市](https://hlgdw.pages.dev/#/region) · [创作台](https://hlgdw.pages.dev/#/studio) · [工程题库](https://hlgdw.pages.dev/#/ai/real-test) · [AI 双榜](https://hlgdw.pages.dev/#/ai/aa) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
+[巴黎百米 90 米](https://hlgdw.pages.dev/share/trace-paris-90m) · [DeepSeek 成本报告](https://hlgdw.pages.dev/share/trace-deepseek-paper) · [城市巡礼](https://hlgdw.pages.dev/#/world/cities) · [海报馆](https://hlgdw.pages.dev/#/studio/posters) · [个人空间](https://hlgdw.pages.dev/#/my) · [RSS](https://hlgdw.pages.dev/rss.xml)
 
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-18181B?style=flat-square&labelColor=09090B)
 ![Render Singapore](https://img.shields.io/badge/Render-Singapore-18181B?style=flat-square&labelColor=09090B)
@@ -20,11 +18,19 @@ BEYOND THE FINISH.
 
 </div>
 
-## V2 · CURRENT
+## X · 沿着标尺看证据
+
+从首页拖动五色标尺，回到巴黎男子百米决赛的第 90 米。按 End 查看终点，选 2–3 位选手对比。另一篇专题沿时间线核对 DeepSeek 报告披露的训练成本。普通定位使用 `at`，静态分享入口和海报二维码使用 `view=share`。只传公开位置与选手 ID。专题编排和官方表格校验见 [TRACE 制作规范](docs/TRACE_SPEC.md)。
+
+- SIGNAL 关联人物、公司、模型、术语和有原文的事件。关联表在 `data/x/signal/links.json`，与每日快照分开。`data/x/rankings/history.json` 保存可追溯榜单，同口径快照不足时不计算变化。
+- TRACK 可往返赛事与举办城市。讨论页标明出处与编辑提问。第五道、第九道、起跑反应与百米模拟均可独立进入。
+- 第五栏收纳精选好物、城市巡礼、海报馆和刊物。旧工程和模板链接定向归档，历史分享文件继续响应，退出检索与站点地图。`js/x/delta.js` 维护本机变化和钉帧，不回传浏览记录。
+
+### 保留的 V2 日刊与品牌海报
 
 首页先展示原色标志。北京时间每日更换品牌排印，每七天更换 AI、田径、创意与工作室选片。手动切换会暂停播放，减少动态效果时默认静止。海报馆提供横版和竖版 PNG。新增海报请同步 `data/v2/posters/posters.json`、图片署名和两张下载文件，再运行 `python -B tests/v2/front/proof.py` 核对版式。
 
-头版、AI 和日刊使用同一份已审快照。圈内热议按同平台采样时的评论数排序。`#/my/following` 的关注和已读只存在本机，可单独备份、合并，不改变空间 v4 的 21 组数据。田径中心保留旧赛历 UID 和文章链接。站内搜索覆盖新版日刊、海报和赛季赛历，旧工作流、实测与工具归入探索。
+头版、AI 和日刊使用同一份已审快照。圈内热议按同平台采样时的评论数排序。`#/my/following` 的关注和已读只存在本机，可单独备份、合并，不改变空间 v4 的 21 组数据。田径中心保留旧赛历 UID 和文章链接。站内搜索覆盖新版日刊、海报和赛季赛历，工程、模板与工作流已退出前台。
 
 ### 日刊试运行和验收
 
@@ -34,7 +40,8 @@ BEYOND THE FINISH.
 python -B scripts/v2/daily/run.py --mode check
 python -B scripts/v2/daily/run.py --mode daily --policy trial --dry-run --work ../current-trial
 python -B -m unittest discover -s tests/v2/daily -p "test_*.py"
-node --test tests/*.test.mjs tests/v2/*/*.test.mjs
+node --test tests/*.test.mjs tests/v2/*/*.test.mjs tests/x/*.test.mjs
+python -B scripts/smoke/x-share.py --output ../landings.json
 python -B scripts/smoke/current.py --out ../current-check
 python -B scripts/v2/sync-static.py
 python -B scripts/build-pages.py ../current-release
@@ -47,7 +54,7 @@ python -B scripts/v2/daily/check.py --dist ../current-release
 
 桌面按 Ctrl/⌘ K 后可打开全部栏目，手机使用菜单。五姓故事见 [名字的由来](https://hlgdw.pages.dev/#/story)，[起跑反应](https://hlgdw.pages.dev/#/reaction) 单独计时，离开即清空。
 
-模板库、好物馆与模型图鉴分批显示，搜索始终覆盖全量。进入详情后，站内返回和浏览器后退均应恢复原筛选、已显示数量、位置和焦点。搜索词只随当前浏览记录保留，不放进分享地址。
+好物馆与模型图鉴分批显示，搜索始终覆盖全量。进入详情后，站内返回和浏览器后退均应恢复原筛选、已显示数量、位置和焦点。搜索词只随当前浏览记录保留，不放进分享地址。
 
 ## 品牌释义
 
@@ -67,25 +74,24 @@ python -B scripts/v2/daily/check.py --dist ../current-release
 
 | 入口 | 能做什么 |
 | --- | --- |
-| [实验室](https://hlgdw.pages.dev/#/lab) · [模型图鉴](https://hlgdw.pages.dev/#/lab/intelligence) | 6 台仪器与 12 个计算器覆盖计时、采样和电路。模型图鉴读取现有双榜，可对比 3 款、记录笔记、根据输入估算成本和显存。无需配置推理服务。 |
+| [模型图鉴](https://hlgdw.pages.dev/#/lab/intelligence) | 模型图鉴读取现有双榜，可对比 3 款、记录笔记、根据输入估算成本和显存。无需配置推理服务。 |
 | [世界](https://hlgdw.pages.dev/#/world) | 在球面或平面地图上找 60 座城市，阅读 16 份指南。时钟取自设备时间，日照为估算。 |
-| [模板库](https://hlgdw.pages.dev/#/studio/templates) · [好物馆](https://hlgdw.pages.dev/#/studio/collection) | 40 个模板、8 种画幅。好物馆的 102 项包括 28 个下载、40 个模板、12 个计算器、13 组在线工具和 9 款概念周边。照片仅用于本次编辑，重开工程需重选。 |
-| [创刊号](https://hlgdw.pages.dev/#/journal/issues/001) | 阅读三篇带试算的文章，划线、续读、制卡，或通过打印全刊保存 PDF。 |
+| [好物馆](https://hlgdw.pages.dev/#/studio/collection) | 9 件免费资源与 7 件概念周边，标明设计、来源与使用条件。 |
+| [创刊号](https://hlgdw.pages.dev/#/journal/issues/001) | 阅读三篇带试算的文章，划线、续读，或通过打印全刊保存 PDF。 |
 | [个人空间](https://hlgdw.pages.dev/#/my?tab=data) | v4 备份涵盖 21 组本机数据，可导入 v1–v4。口令留空导出明文，填写则加密，遗忘口令无法恢复。照片需另存。 |
 
 ## 5.0 经典入口 · 第九道
 
-从 [第九道](https://hlgdw.pages.dev/#/race-lab) 输入百米成绩，拖到冠军冲线的一刻，查看自己还差多少米。可以把这次对决送到创作台，或留在自己的浏览器里重放。
+从 [第九道](https://hlgdw.pages.dev/#/race-lab) 输入百米成绩，拖到冠军冲线的一刻，查看自己还差多少米。可以在本页制作对决卡，或留在自己的浏览器里重放。
 
 | 入口 | 当前版本 |
 | --- | --- |
 | [第九道](https://hlgdw.pages.dev/#/race-lab) · [跑道模式](https://hlgdw.pages.dev/#/track-mode) | 对照博尔特、苏炳添或过去的自己。官方成绩、研究拟合和模型插值分开标注。只填终点成绩得到的是估算。到操场可快速记组、计时休息或查看赛历。 |
 | [田径](https://hlgdw.pages.dev/#/track) · [运动员](https://hlgdw.pages.dev/#/track?tab=athletes) | 5 份运动员档案、6 个赛事详情。沿用 `#/track/event/<slug>`，也支持 `#/meets/<slug>` 和 `#/athletes/<slug>`。日程可导出 ICS。 |
 | [城市](https://hlgdw.pages.dev/#/region) · [城市护照](https://hlgdw.pages.dev/#/space?tab=passport) | 合肥、阜阳、上海、北京、广州、深圳、杭州、成都、东京、伦敦、柏林、尤金。查场馆、机构与赛事，手动记录到访。摄影署名和许可见 [来源页](https://hlgdw.pages.dev/#/credits)。 |
-| [创作台](https://hlgdw.pages.dev/#/studio) · [节奏卡](https://hlgdw.pages.dev/#/pace) | 创作台提供 15 套模板、6 种画幅，设备能力决定可用尺寸。支持 PNG、JPEG、WebP 和排版 JSON。节奏卡先看黑底排版，预览或导出训练照片时再加载原图。 |
-| [工程 AI 实测](https://hlgdw.pages.dev/#/ai/real-test) · [解法盲选](https://hlgdw.pages.dev/#/ai/real-test/blind) | 6 个领域共 12 题。可复制题面、独立作答、核对编辑题解。当前没有工作室自测模型榜。 |
-| [原创专题](https://hlgdw.pages.dev/#/features) · [全站搜索](https://hlgdw.pages.dev/#/search) | 6 篇专题可按章节分享，5 篇带互动。按 Ctrl / ⌘ + K 打开命令面板，选「全部结果」继续分类检索。 |
-| [好物](https://hlgdw.pages.dev/#/store) · [未来实验室](https://hlgdw.pages.dev/#/labs) | 50 件中有 28 份下载（含 15 个离线工具包）、12 个城市创作入口、1 项在线工作流和 9 款概念周边。每批显示 12 件。 |
+| [节奏卡](https://hlgdw.pages.dev/#/pace) | 节奏卡先看黑底排版，预览或导出训练照片时再加载原图。 |
+| [原创专题](https://hlgdw.pages.dev/#/features) · [全站搜索](https://hlgdw.pages.dev/#/search) | 公开专题可按章节分享。按 Ctrl / ⌘ + K 打开命令面板，选「全部结果」继续分类检索。 |
+| [经典好物](https://hlgdw.pages.dev/#/store) | 精选资源及 12 座城市实景档案，旧商品地址保留。 |
 
 **工程题库与双榜分开维护。** 当前 `js/data/real-test-results.js` 的快照与运行记录均为空。盲选的两份解法由编辑编写，个人选择不计模型成绩。[第三方双榜](https://hlgdw.pages.dev/#/ai) 与决策台手填值也不计入。发布自测结果需至少 5 个不同模型 ID，每个版本 12 题各独立运行 3 次，核实原始记录后按 [实测说明](scripts/real-test/README.md) 离线校验。原始答卷留在仓库外。
 

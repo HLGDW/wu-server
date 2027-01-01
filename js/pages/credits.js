@@ -48,7 +48,7 @@ export default function render(page, { signal } = {}) {
       <div class="credits-main">
         <section aria-labelledby="creditCity">
           <h2 id="creditCity">城市实景摄影</h2>
-          <p>城市页、创作台与城市分享封面共用以下照片。点摄影师姓名可打开原始发布页。单张照片的使用范围以对应许可为准。</p>
+          <p>城市页、海报馆与城市分享封面共用以下照片。点摄影师姓名可打开原始发布页。单张照片的使用范围以对应许可为准。</p>
           <details><summary>查看 ${cities.length} 座城市的照片与授权</summary>
             <ul class="city-credits">${cities.map(({ slug, name, photo }) =>
               `<li><div><h3><a href="#/region/${esc(slug)}">${esc(name)}</a></h3>

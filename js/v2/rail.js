@@ -78,14 +78,14 @@ export function composition(p, { hero = false, print = false } = {}) {
       (hero || print ? 'loading="eager"' : 'loading="lazy"') + '>'
     : '';
   const logo = print ? mark.replace('.svg','.png') : mark;
-  const edition = brand ? p.title : labels[p.type] + '  /  ' + number(p.number);
+  const edition = brand ? (hero ? p.zh : p.title) : labels[p.type] + '  /  ' + number(p.number);
   return '<div class="cr-art cr-' + esc(p.layout) + ' cr-' + p.type + '" data-slug="' + esc(p.slug) + '">' +
     art + '<div class="cr-print">' +
       (brand ? '' : '<span class="cr-glyph" aria-hidden="true">' + esc(p.glyph) + '</span>') +
       logo + '<div class="cr-copy">' +
       '<' + heading + ' class="cr-title">' + title.map(line => '<span>' + esc(line) + '</span>').join(' ') + '</' + heading + '>' +
       '<p class="cr-sub">' + esc(zh) + '</p></div>' +
-      '<span class="cr-credit">' + (brand ? 'V2' : 'HLGDW') + ' &nbsp;/&nbsp; ' + esc(edition) + '</span>' +
+      '<span class="cr-credit">' + (hero ? 'HLGDW X' : brand ? 'V2' : 'HLGDW') + ' &nbsp;/&nbsp; ' + esc(edition) + '</span>' +
     '</div></div>';
 }
 
@@ -97,6 +97,82 @@ function waitForArt(slot) {
       else if (img.getAttribute('src')?.endsWith('.svg')) img.src = '/assets/hlgdw-logo.png';
     }
   }));
+}
+
+// Two public entry points, available even if the poster schedule fails to load.
+const features = [
+  ['0.005 s', '巴黎百米 · 决胜十米', '#/trace/paris?at=90m'],
+  ['$5,576,000', 'DeepSeek 的训练账本', '#/trace/deepseek']
+];
+
+function bindLaunch(el, signal) {
+  const range = el.querySelector('#xLaunchRange');
+  const link = el.querySelector('#xLaunchOpen');
+  const change = el.querySelector('#xLaunchSwitch');
+  const rail = el.querySelector('.cr-stage');
+  let active = 0;
+  function select(i) {
+    active = i;
+    const [readout,title,url] = features[active];
+    const next = features[1-i][1];
+    link.href = url;
+    link.querySelector('strong').textContent = readout;
+    link.querySelector('span').textContent = title;
+    link.setAttribute('aria-label', '进入 TRACE · ' + title);
+    change.textContent = '切换专题 ⇄';
+    change.title = next;
+    change.setAttribute('aria-label','切换至 ' + next);
+    range.setAttribute('aria-label', '向右拨动进入 ' + title);
+  }
+  select(history.state?.xFeature === 1 ? 1 : 0);
+  function fade() {
+    const value = range.valueAsNumber / 100;
+    range.setAttribute('aria-valuetext', value >= .7 ? '松开进入专题' : '向右拨动或按回车进入专题');
+    rail.style.opacity = String(1 - value * .6);
+  }
+  function reset() {
+    range.value = '0';
+    rail.style.removeProperty('opacity');
+    range.setAttribute('aria-valuetext','向右拨动或按回车进入专题');
+  }
+  function enter() {
+    reset();
+    // Follow the same link as a tap so the site's history restores this control.
+    link.focus({preventScroll:true});
+    link.click();
+  }
+  reset();
+  range.addEventListener('input',fade,{signal});
+  // Native range controls fire 'change' on every arrow press. Only spring back
+  // on a short pointer stroke, so keyboard users can progress across the ruler.
+  let dragging = false;
+  range.addEventListener('pointerdown',()=> { dragging = true; },{signal});
+  range.addEventListener('change',()=> {
+    if (range.valueAsNumber >= 70) enter();
+    else if (dragging) reset();
+    dragging = false;
+  },{signal});
+  range.addEventListener('blur', reset, {signal});
+  range.addEventListener('pointercancel',reset,{signal});
+  range.addEventListener('keydown', e => {
+    dragging = false;
+    e.stopPropagation();
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      enter();
+    } else if (e.key === 'Escape') reset();
+    else if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+      e.preventDefault();
+      range.valueAsNumber += ['ArrowLeft','ArrowDown'].includes(e.key) ? -10 : 10;
+      fade();
+      if (range.valueAsNumber >= 70) enter();
+    }
+  },{signal});
+  change.addEventListener('click',() => {
+    reset();
+    select(1-active);
+    history.replaceState({...history.state,xFeature:active}, '');
+  },{signal});
 }
 
 export async function mountRail(el, { signal }) {
@@ -113,7 +189,13 @@ export async function mountRail(el, { signal }) {
     '<button type="button" class="cr-skip" data-step="-1" aria-label="上一张">←</button>' +
     '<div class="cr-dots"></div>' +
     '<button type="button" class="cr-skip" data-step="1" aria-label="下一张">→</button></div>' +
-    '<span class="sr-only" aria-live="polite" aria-atomic="true"></span>';
+    '<span class="sr-only" aria-live="polite" aria-atomic="true"></span>' +
+    '<section class="x-launch" aria-label="TRACE 互动专题">' +
+      '<a id="xLaunchOpen" aria-live="polite"><b lang="en">TRACE</b><strong></strong><span></span></a>' +
+      '<label class="x-runner"><input type="range" id="xLaunchRange" min="0" max="100" value="0" step="1"><span>向右拨动进入 ↗</span></label>' +
+      '<button id="xLaunchSwitch" type="button"></button>' +
+    '</section>';
+  bindLaunch(el, signal);
   const find = key => el.querySelector(key);
   const stage = find('.cr-stage');
   const cta = find('.cr-cta');
@@ -144,6 +226,7 @@ export async function mountRail(el, { signal }) {
       clearTimeout(timer);
       timer = undefined;
     }
+    stage.classList.add('cr-paused');
     tick?.pause();
   }
   function resume() {
@@ -156,6 +239,7 @@ export async function mountRail(el, { signal }) {
     if (timer !== undefined) return;
     began = performance.now();
     timer = setTimeout(() => advance(index + 1, false), remaining);
+    stage.classList.remove('cr-paused');
     tick?.play();
   }
   function restart() {
@@ -229,6 +313,7 @@ export async function mountRail(el, { signal }) {
     if (button?.hasAttribute('data-step')) advance(index + Number(button.dataset.step));
   });
   listen(el,'keydown',event => {
+    if (event.target.closest('.x-launch')) return;
     const to = { ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:selection.length-1 };
     if (!Object.hasOwn(to,event.key) || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();

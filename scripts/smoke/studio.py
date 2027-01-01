@@ -1,4 +1,4 @@
-"""HLGDW 4.0 browser checks. Python 3.10+, Playwright and Chrome.
+"""HLGDW X browser checks. Python 3.10+, Playwright and Chrome.
 
     python -B scripts/smoke/studio.py --output ../studio.json
     python -B scripts/smoke/studio.py --only training,pace --widths 390,1440
@@ -151,24 +151,16 @@ def pace(page):
 
 
 def assistant(page):
-    visit(page, "ai-assistant", "#decisionRows [data-measure]")
-    page.locator("#assistTest summary").click()
-    page.locator("#assistSeconds").fill("1.234")
-    page.locator("#assistCost").fill("0.0125")
-    page.locator('#assistTiming button[type="submit"]').click()
-    page.locator("#assistRuns").fill("123")
-    page.locator("#decisionChoice").select_option(index=1)
-    row = page.locator("#decisionRows [data-measure]").first
-    require(row.locator("dd").all_inner_texts() == ["1.234", "0.0125", "1.5375"], "cost or time mismatch")
-    text = download(page, "#decisionMarkdown").decode("utf-8-sig")
-    require(all(part in text for part in ("我的选择", "1.234", "0.0125", "1.5375", "配套工作流"))
-            and "尚未选定" not in text, "decision Markdown missing choice, measurements or workflows")
-    require(png(download(page, "#decisionPng")) == (1080, 1440), "decision card PNG size")
-    require(page.locator("#assistWorkflows a.as-flow-open").count(), "missing follow-up workflows")
-    page.reload()
-    rendered(page, "#decisionRows [data-measure]")
-    require(all(value == "—" for value in page.locator("#decisionRows dd").all_inner_texts()),
-            "private measurements persisted")
+    # Removed interactive tools have a canonical public landing page. Old form
+    # values must not appear in the URL, browser storage or destination content.
+    for path in ("ai-assistant", "workflows", "lab/intelligence/workflows", "field-notes"):
+        visit(page, path + "?note=private-assistant-123", ".signal h1")
+        page.wait_for_url("**/#/ai")
+        require(not page.locator("#assistTest, #decisionRows, #decisionMarkdown").count(),
+                "retired assistant controls")
+        require(page.evaluate("""() => ![location.href,document.body.innerText,
+          JSON.stringify(localStorage),JSON.stringify(sessionStorage)]
+          .some(text => text.includes('private-assistant-123'))"""), "archived state propagated")
 
 
 def credits(page):
@@ -183,6 +175,8 @@ def credits(page):
 
 def hefei(page):
     visit(page, "region/hefei", "[data-region-area]")
+    require(page.locator('#page a[href="#/world/cities/hefei"]').count(), "missing Hefei city link")
+    require(page.locator('#page a[href="#/track/calendar"]').count(), "missing calendar return")
     venues = page.locator(".region-venue:visible")
     count = venues.count()
     page.locator("[data-region-area]").select_option(label="肥西县")

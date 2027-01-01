@@ -6,9 +6,11 @@ import { initFooter } from './profile.js';
 import { initPoster, closePoster } from './poster.js';
 import { activeLayer, syncLayers, trapFocus, reducedMotion, navigateTo } from './utils.js';
 import { resolveArticle } from './content.js';
+import { isGood, essentials } from './x/catalog.js';
 
 // 独立页面所需的样式与模块并行加载，按固定顺序插在 mobile 之前。
 const pageStyles = {
+  trace: 'x/trace', goods: 'x/goods',
   signal: 'v2/signal', ledger: 'v2/signal', edition: 'v2/edition',
   posters: 'v2/rail', current: 'v2/current', motion: 'v2/track',
   'ai-assistant': 'ai ai-assistant real-test', ai: 'ai real-test', 'real-test': 'ai real-test',
@@ -43,6 +45,8 @@ function styleFor(type) {
 }
 
 const routes = new Map([
+  ['trace', () => import('./x/trace.js')],
+  ['goods', () => import('./x/goods.js')],
   ['current', () => import('./v2/current.js')],
   ['signal', () => import('./v2/ai.js')],
   ['ledger', () => import('./v2/ledger.js')],
@@ -101,7 +105,7 @@ const entry = document.body.dataset.entry;
 const landingPage = !entry && ['', '#/', '#/home'].includes(location.hash);
 if (entry) {
   history.replaceState(history.state, '', '/' + (location.hash || entry));
-  document.title = 'HLGDW V2 · CURRENT';
+  document.title = 'HLGDW X · BEYOND THE FINISH.';
 }
 const root = document.documentElement;
 const home = document.querySelector('main');
@@ -110,14 +114,16 @@ let controller, previous, screen, scrollBeforeArticle = 0, transition;
 let page = document.getElementById('page');
 
 function routeType(key, params) {
+  if (/^trace(?:\/(?:paris|deepseek))?$/.test(key)) return 'trace';
+  if (key === 'goods') return 'goods';
   if (key === 'studio/posters') return 'posters';
   if (['v2','explore','studio/versions','studio/resources','my/following'].includes(key)) return 'current';
   if (/^today(?:\/(?:archive|recap|overnight|\d{4}-\d{2}-\d{2}|plate(?:\/\d{4}-\d{2}-\d{2})?))?$/.test(key)) return 'edition';
   if (/^ledger(?:\/[^/]+)?$/.test(key)) return 'ledger';
   if (key === 'ai/aa' || (key === 'ai' && ['model','compare','board'].some(k => params.has(k)))) return 'ai';
-  if (/^ai(?:\/(?:latest|models|calendar|pulse|insights|timeline|radar|item\/[^/]+))?$/.test(key)) return 'signal';
+  if (/^ai(?:\/(?:latest|models|calendar|pulse|insights|timeline|radar|people|primer|companies|history|following|item\/[^/]+))?$/.test(key)) return 'signal';
   if (key === 'track/classic' || (key === 'track' && ['view','tab','event'].some(k => params.has(k)))) return 'track';
-  if (/^track(?:\/(?:calendar|records|athletes|data|results))?$/.test(key)) return 'motion';
+  if (/^track(?:\/(?:calendar|records|athletes|data|results|discussions))?$/.test(key)) return 'motion';
   if (/^arena(?:\/(?:race|baton))?$/.test(key)) return 'arena';
   if (/^lab\/intelligence(?:\/(?:models(?:\/[^/]+)?|compare|cost|hardware|benchmark|news|workflows))?$/.test(key)) return 'intelligence';
   if (/^lab(?:\/(?:chrono|scope|logic|circuit|clock|embed|tools(?:\/[a-z0-9-]+)?))?$/.test(key)) return 'lab';
@@ -141,11 +147,26 @@ function routeType(key, params) {
   return landing.get(key) ?? key;
 }
 
+// Retired rooms can remain in bookmarks and V2 backups. Resolve them once,
+// dropping stale form inputs rather than carrying private state into the new page.
+function migratedPath(path) {
+  if (path === '#/features/verilog-carry' || path === '#/journal/features/verilog-carry') return '#/features';
+  const item = path.match(/^#\/(store|studio\/collection)\/([a-z0-9-]+)$/);
+  if (item && !isGood(item[2])) return '#/'+item[1];
+  if (item?.[1] === 'studio/collection' && !essentials.includes(item[2])) return '#/store/'+item[2];
+  if (/^#\/(?:explore|v2|labs|studio(?:\/(?!posters(?:\/|$)|collection(?:\/|$)).*)?)$/.test(path)) return '#/goods';
+  if (/^#\/(?:ai\/real-test|ai-assistant|workflows|field-notes|lab\/intelligence\/(?:benchmark|workflows))(?:\/|$)/.test(path)) return '#/ai';
+  if (/^#\/lab(?:\/(?!intelligence(?:\/|$)).*)?$/.test(path)) return '#/track';
+  if (path === '#/press' || path === '#/collection') return '#/goods';
+  if (path === '#/real-test') return '#/ai';
+  return path;
+}
+
 function resolve() {
   const raw = location.hash || '#/home';
-  const [path, query = ''] = raw.split('?');
+  const [path, rawQuery = ''] = raw.split('?');
   const hash = path === '#/ai-ranking' ? '#/ai/aa' : path.replace(/^#(?!\/)/, '#/');
-  const canonical = hash
+  const alias = hash
     .replace(/^#\/track\/fifth-lane$/, '#/arena')
     .replace(/^#\/track\/relay$/, '#/arena/baton')
     .replace(/^#\/track\/(athletes|meets)\//, '#/$1/')
@@ -162,6 +183,8 @@ function resolve() {
     .replace(/^#\/journal\/(news|notes)(?=\/|$)/, '#/$1')
     .replace(/^#\/journal\/(?:weekly|archive)(?=\/|$)/, '#/weekly')
     .replace(/^#\/collection\//, '#/studio/collection/').replace(/^#\/$/, '#/home');
+  const canonical = migratedPath(alias);
+  const query = alias === canonical ? rawQuery : '';
   const url = canonical + (query ? '?' + query : '');
   if (raw !== url) history.replaceState(history.state, '', url);
   const key = canonical.slice(2);
@@ -220,6 +243,9 @@ async function render(event) {
   const route = resolve();
   const point = beginVisit(route, event?.oldURL);
   const { hash, key, type, url } = route;
+  const traceScene = type === 'trace' && key !== 'trace';
+  root.toggleAttribute('data-x-trace', traceScene);
+  root.toggleAttribute('data-x-share', traceScene && route.params.get('view') === 'share');
   const old = previous;
   previous = url;
   root.dataset.ready = 'false';
@@ -242,7 +268,7 @@ async function render(event) {
   }
   const returning = activeLayer() === 'detailPage';
   if (returning) reader.closeDetail();
-  updateNav(hash);
+  updateNav(hash, route.params);
   if (returning && screen === url) {
     activateHome(type === 'home');
     document.title = page.querySelector('h1')?.textContent ? page.querySelector('h1').textContent + ' · HLGDW' : defaultTitle;
@@ -290,9 +316,14 @@ async function render(event) {
         await module.default(view, { ...route, signal });
       } catch (error) {
         if (signal.aborted) return;
+        if (traceScene) {
+          root.removeAttribute('data-x-trace');
+          root.removeAttribute('data-x-share');
+        }
         view.innerHTML = '<div class="error-state" role="alert"><h1>暂时无法读取此页</h1><p></p><button class="btn ghost">重试</button></div>';
         view.querySelector('p').textContent = error instanceof TypeError ? '请检查网络连接或刷新页面。' : error.message;
-        view.querySelector('button').addEventListener('click', render, { once: true });
+        // A failed module import can stay rejected in this document's module map.
+        view.querySelector('button').addEventListener('click', () => location.reload(), { once: true });
       }
     }
     if (signal.aborted || previous !== url) return;
@@ -300,7 +331,8 @@ async function render(event) {
     if (heading) {
       const title = heading.textContent.trim();
       document.title = title + ' · HLGDW';
-      if (routes.has(type) && type !== 'search' && type !== 'my' && key !== 'arena/baton' && !view.querySelector('.error-state')) remember(url, title);
+      if (routes.has(type) && type !== 'search' && type !== 'my' && key !== 'arena/baton' &&
+          !view.querySelector('.error-state') && !(traceScene && view.querySelector('[data-retry]'))) remember(url, title);
     }
   }
   const anchor = anchors.get(key);
@@ -319,6 +351,8 @@ async function render(event) {
 history.scrollRestoration = 'manual';
 initLibrary();
 initNav();
+// The public shell and the first route work even when a radar feed is offline.
+import('./x/delta.js').then(({initDelta})=>initDelta()).catch(()=>{});
 initFooter();
 initPoster();
 syncLayers();

@@ -4,17 +4,16 @@ import { following, toggleFollow, wasRead, clearReads, readingBackup, restoreRea
 import { getFeed, itemLink } from './feed.js';
 
 const rooms = [
-  ['LAB','实验室','lab','计时、信号与电子工程', [['lab/chrono','计时链路'],['lab/tools','计算工具'],['reaction','起跑反应'],['arena','第五道']]],
-  ['WORLD','世界','world','沿着赛历，在地图上遇见一座城', [['world/cities','城市指南'],['world/cities/hefei','合肥'],['region','经典城市']]],
-  ['STUDIO','创作台','studio','从第一张海报到自己的作品集', [['studio/templates','模板库'],['studio/collection','好物馆'],['studio/works','我的作品'],['studio/labs','未来实验室']]],
-  ['ARCHIVE','档案馆','studio/versions','回到那些让工作室改变方向的时刻', [['studio/posters','海报馆'],['studio/resources','资源馆'],['today/archive','往期日刊'],['story','五姓故事']]]
+  ['TRACE','互动复盘','trace','沿标尺回到转折时刻', [['trace/paris','巴黎百米'],['trace/deepseek','训练成本']]],
+  ['WORLD','世界','world','沿着赛历，在地图上遇见一座城', [['world/cities','城市巡礼'],['world/cities/hefei','合肥'],['region','经典城市']]],
+  ['GOODS','好物与探索','goods','收藏工作室的设计', [['studio/posters','海报馆'],['studio/collection','好物馆'],['today/archive','往期日刊']]]
 ];
 const resources = [
-  ['01','AI 工具档案','field-notes','翻阅工具与免费云的使用记录。'],
-  ['02','工作流','workflows','按任务查找以往保存的步骤。'],
-  ['03','模型选择','ai-assistant','保留经典需求选择与模型组合。'],
-  ['04','工程实测','ai/real-test','查看评测方法，参加解法盲选。'],
-  ['05','创作素材','studio/collection','筛选模板、下载原件与工作室好物。']
+  ['01','行业人物','ai/people','从公开发言回到原始材料。'],
+  ['02','榜单历史','ai/history','按日期核对两份榜单。'],
+  ['03','AI 知识库','ai/primer','理解新闻中的术语。'],
+  ['04','赛事讨论','track/discussions','从争议回到比赛证据。'],
+  ['05','好物馆','studio/collection','浏览工作室精选周边。']
 ];
 const past = [
   ['V2','CURRENT','today','从新闻、讨论到赛事，按日归档。',[['ai','AI 资讯'],['today/plate','日刊版画'],['studio/posters','海报馆']]],

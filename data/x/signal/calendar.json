@@ -1,0 +1,38 @@
+[
+  {
+    "id": "aaai-27",
+    "name": "AAAI 2027",
+    "summary": "人工智能大会",
+    "city": "蒙特利尔",
+    "date": "2027-02-16",
+    "end": "2027-02-23",
+    "url": "https://aaai.org/conference/aaai/aaai-27/"
+  },
+  {
+    "id": "gtc-27",
+    "name": "NVIDIA GTC 2027",
+    "summary": "开发者大会与展览",
+    "city": "圣何塞",
+    "date": "2027-03-15",
+    "end": "2027-03-18",
+    "url": "https://www.nvidia.com/gtc/"
+  },
+  {
+    "id": "iclr-27",
+    "name": "ICLR 2027",
+    "summary": "学习表征国际会议",
+    "city": "旧金山",
+    "date": "2027-04-26",
+    "end": "2027-04-30",
+    "url": "https://iclr.cc/Conferences/2027"
+  },
+  {
+    "id": "icml-27",
+    "name": "ICML 2027",
+    "summary": "国际机器学习大会",
+    "city": "里约热内卢",
+    "date": "2027-07-31",
+    "end": "2027-08-06",
+    "url": "https://icml.cc/Conferences/2027"
+  }
+]

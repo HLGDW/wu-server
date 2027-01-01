@@ -137,3 +137,36 @@
   .mt-lead img { transition:transform .5s var(--ease) }
   .mt-lead:is(:hover,:focus-visible) img { transform:scale(1.025) }
 }
+
+/* TRACK · cities and discussions */
+.mt-world { display:flex; flex-wrap:wrap; align-items:center; gap:0 clamp(20px,3.2vw,50px); padding-block:8px; border-block:1px solid var(--line); margin-bottom:clamp(22px,3vw,42px); }
+.mt-world a, .mt-city, .mt-topic button { display:inline-flex; align-items:center; min-height:44px; color:var(--text); font-weight:560; font-size:.93rem; }
+.mt-city, .mt-world a:first-child { color:var(--mt-key); }
+.mt-event .mt-city { display:flex; min-height:36px; }
+.mt-lane + .mt-world { border-top:0; margin-bottom:8px; }
+.mt-topic { display:grid; grid-template-columns:minmax(150px,24%) minmax(0,1fr); gap:clamp(18px,4vw,64px); border-top:1px solid var(--line); padding:clamp(25px,3.5vw,52px) 0; }
+.mt-topic h2 { font-size:clamp(1.4rem,2.35vw,2.45rem); line-height:1.35; font-weight:660; text-wrap:balance; }
+.mt-topic h2 a { display:inline-block; padding:4px 0; }
+.mt-topic p { max-width:45em; color:var(--muted); line-height:1.88; margin:13px 0; }
+.mt-byline { display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+.mt-byline > span { color:var(--mt-key); font-weight:600; }
+.mt-byline time { color:var(--muted); font-size:.84rem; line-height:1.55; }
+.mt-byline .mt-source { color:var(--text); line-height:1.58; }
+.mt-topic-full { border-top:0; padding-top:12px; }
+.mt-topic-full aside { padding:6px 0 6px 22px; border-inline-start:2px solid var(--mt-key); margin:30px 0; }
+.mt-topic-full aside h3 { font-size:.95rem; color:var(--mt-key); }
+.mt-topic-full aside p { margin:12px 0 0; color:var(--text); }
+.mt-topic-full .mt-back { margin-top:30px; }
+.mt-topic-full .mt-row { border-block:1px solid var(--line); padding-block:8px; }
+.mt-topic-full .mt-row button { color:var(--text); }
+@media (max-width:700px) {
+  .mt-topic { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .mt-byline { gap:2px 14px; flex-direction:row; flex-wrap:wrap; align-items:center; }
+  .mt-byline > span { font-size:.93rem; }
+  .mt-world { gap:0 20px; }
+  .mt-world a { font-size:.865rem; }
+  .mt-title nav a { min-width:42px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mt-root :is(a,button) { transition:none; }
+}

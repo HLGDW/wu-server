@@ -1,4 +1,4 @@
-import { activeLayer, copyText, esc, reducedMotion, storageGet, toast } from '../utils.js';
+import { publicLink, activeLayer, copyText, esc, reducedMotion, storageGet, toast } from '../utils.js';
 import { atDistance, compare, METHOD, references, sources } from '../race/compare.js';
 import { cityPhotos } from '../data/city-photos.js';
 
@@ -100,7 +100,7 @@ const markup = `<article class="rl" aria-labelledby="rl-heading">
     <div class="rl-report">
       <p></p><small data-tier="simulation"></small>
       <div class="rl-actions">
-        <a class="btn primary" id="rl-studio">生成对决卡</a>
+        <button type="button" class="btn primary" id="rl-studio">生成对决卡</button>
         <button class="btn ghost" id="rl-copy">复制结果链接</button>
         <button class="btn ghost" id="rl-save">保存对决</button>
       </div>
@@ -118,7 +118,7 @@ const markup = `<article class="rl" aria-labelledby="rl-heading">
     <div class="rl-sources">${sourceList()}</div>
     <p>模型 v1 按参照选手起跑后到冲线的时间比例计算位置，反应时独立处理。输入个人分段后，优先穿过个人计时点，采用单调三次 Hermite 插值（${METHOD}），起步速度为零。只有终点成绩时无法还原真实加速过程。</p>
     <p>与过去的自己对比时，以博尔特的节奏估算历史跑动，历史反应时假设为 0.150 秒。保留计时方式差异，不对手计时做额外换算。模拟范围 5–60 秒，反应时 0.080–0.500 秒，仅用于假设场景。</p>
-    <a href="#/track-lab">查看经典百米实验室与三人对比 →</a>
+    <a href="#/track-lab">查看经典百米模拟与三人对比 →</a>
   </details>
   <p role="status" class="sr-only" id="rl-status"></p>
 </article>`;
@@ -298,7 +298,6 @@ export default function render(page, { params = new URLSearchParams(), signal })
     $('.rl-score span').textContent = race.card.subtitle;
     $('.rl-report p').textContent = race.summary;
     $('.rl-report small').textContent = race.card.note;
-    $('#rl-studio').href = '#/studio/duel?' + race.input.query;
     $('#rl-save').textContent = '保存对决';
     time = race.freeze;
     setView('track');
@@ -423,6 +422,17 @@ export default function render(page, { params = new URLSearchParams(), signal })
   play.addEventListener('click', toggle);
   $('#rl-restart').addEventListener('click', () => { seekTo(0); toggle(); });
   $('#rl-finish').addEventListener('click', () => setView('finish'));
+  $('#rl-studio').addEventListener('click', async () => {
+    const {makePoster} = await import('../poster.js');
+    if (signal.aborted) return;
+    const vs = race.input.vs;
+    await makePoster({
+      url: publicLink('#/race-lab'+(['bolt','su'].includes(vs)?'?vs='+vs:'')),
+      tag:'第九道', action:'扫码进入第九道', title:race.card.title, lead:'模拟对决，分段为估算。扫码进入第九道。',
+      date:new Date().toISOString().slice(0,10),
+      race:{ time:format(race.you.finish), gap:race.card.value, summary:race.summary }
+    });
+  }, {signal});
   $('#rl-copy').addEventListener('click', event => copyText(race.card.url, event.currentTarget));
   $('#rl-save').addEventListener('click', async event => {
     const button = event.currentTarget;

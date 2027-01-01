@@ -8,10 +8,10 @@ import { emptyPassport, readPassport, validPassport, toggleStamp } from '../spac
 import { savedCard, validDuels } from '../space/duels.js';
 import { annualFields } from '../space/annual.js';
 import { backupDrafts, validDrafts, listDrafts, clearPhotos } from '../studio/drafts.js';
-import { getTemplate } from '../studio/registry.js';
+import { displayRecord, liveRecord } from '../x/visibility.js';
 import { cities, findCity } from '../city/index.js';
 import {
-  getResume, kinds, legacyKinds, listSaved, localKey, localList, managedKeys, spaceKeys, notifyLibraryChange, validList
+  kinds, legacyKinds, listSaved, localKey, localList, managedKeys, spaceKeys, notifyLibraryChange, validList
 } from '../library.js';
 
 const backupType = 'HLGDW-space';
@@ -21,7 +21,7 @@ const groups = new Map([[1, legacyKeys], [2, managedKeys], [3, spaceKeys]]);
 const labels = {
   saved: '收藏与关注', reading: '阅读进度', recent: '最近浏览', pb: '田径成绩',
   ranks: '榜单快照', search: '搜索历史', training: '训练记录',
-  passport: '城市足迹', duels: '第九道对决', studio: '创作草稿'
+  passport: '城市足迹', duels: '第九道对决', studio: '旧版草稿'
 };
 // 只在当前标签页记住该次访问的内部列表位置，整页位置由路由管理。
 const shelfVisits = new Map();
@@ -147,7 +147,7 @@ function recordCount(name) {
 }
 
 function followedModels() {
-  return listSaved().filter(item => item.kind === '模型');
+  return listSaved().filter(item => liveRecord(item) && item.kind === '模型');
 }
 
 function watchedId(href) {
@@ -289,7 +289,7 @@ function weekMarkup(rows, today) {
 }
 
 function resumeMarkup() {
-  const entry = getResume();
+  const entry = localList('reading').find(item => liveRecord(item) && !item.done && item.pixel > 0 && item.percent < 100);
   const article = resolveArticle(entry?.href)?.article;
   const href = entry?.href || '#/weekly';
   const title = entry?.title || '打开本期周刊';
@@ -305,7 +305,7 @@ function resumeMarkup() {
 }
 
 function recentMarkup(order) {
-  const recent = localList('recent');
+  const recent = localList('recent').filter(liveRecord).map(displayRecord);
   // 刚点过的项目会被写到历史首位。返回时维持点击前的顺序，避免焦点被列表裁掉。
   if (order?.length) recent.sort((a, b) => order.indexOf(a.href) - order.indexOf(b.href));
   const progress = new Map(localList('reading').map(item => [item.href, item]));
@@ -326,7 +326,7 @@ function savedMarkup(saved, filter, page) {
     return `<div class="space-empty">
       <p>点一下「收藏」，下次就能在这里找到。</p>
       <div class="space-links"><a href="#/track">看赛历</a><a href="#/notes">制作手记</a>
-        <a href="#/store">逛好物</a><a href="#/workflows">找工作流</a></div>
+        <a href="#/store">逛好物</a><a href="#/trace">看专题</a></div>
     </div>`;
   }
   const available = ['全部', ...kinds.filter(kind => saved.some(item => item.kind === kind))];
@@ -386,18 +386,13 @@ function duelMarkup() {
 
 function draftMarkup() {
   const drafts = listDrafts();
-  if (!drafts.length) return '<p class="space-empty">在创作台保存草稿，就能在这里接着编辑。</p>';
-  return `<ul class="space-list">${drafts.map(row => {
-    const name = getTemplate(row.template).name;
-    return `<li><a href="#/studio/${esc(row.template)}?draft=${esc(row.id)}">
-      <small>${esc(name)} · ${localDate(new Date(row.updatedAt))}</small>${esc(row.fields.title || name)}</a>
-      <span aria-hidden="true">↗</span></li>`;
-  }).join('')}</ul>`;
+  return `<p class="space-empty">${drafts.length ? '本机保留 '+drafts.length+' 份旧版草稿，可从数据页备份。' :
+    '在 TRACE 钉住你想回看的瞬间。'}</p>`;
 }
 
 const sections = [
   ['overview', '总览'], ['saved', '收藏'], ['recent', '最近'], ['passport', '护照'],
-  ['studio', '作品与对决'], ['data', '备份']
+  ['studio', '对决回放'], ['data', '备份']
 ];
 
 export default function space(view, { signal, params = new URLSearchParams() }) {
@@ -448,7 +443,7 @@ export default function space(view, { signal, params = new URLSearchParams() }) 
         <div id="spaceRuns"></div>
       </section>
       <section aria-labelledby="spaceDrafts">
-        <div class="space-title"><h2 id="spaceDrafts">创作草稿</h2><a href="#/studio">打开创作台 ↗</a></div>
+        <div class="space-title"><h2 id="spaceDrafts">本机记录</h2><a href="#/my?tab=updates">进入变更雷达 ↗</a></div>
         <div id="spaceDesigns"></div>
       </section>
     </div>
@@ -527,7 +522,7 @@ export default function space(view, { signal, params = new URLSearchParams() }) 
     event.target.closest('button').focus({ preventScroll: true });
   });
   function renderSaved() {
-    const rows = listSaved();
+    const rows = listSaved().filter(liveRecord).map(displayRecord);
     const reset = filter !== '全部' && !rows.some(record => record.kind === filter);
     if (reset) { filter = '全部'; page = 1; }
     const size = filter === '全部' ? rows.length : rows.filter(row => row.kind === filter).length;
@@ -597,7 +592,7 @@ export default function space(view, { signal, params = new URLSearchParams() }) 
       holder.removeAttribute('aria-busy');
       holder.innerHTML = `<div class="space-empty space-watch-empty">
         <p>在 AI 双榜关注模型后，这里会显示名次和变化。</p>
-        <div class="space-links"><a href="#/ai">AI 双榜</a><a href="#/ai-desk">AI 动态</a></div>
+        <div class="space-links"><a href="#/ai/aa">AI 双榜</a><a href="#/ai/latest">AI 动态</a></div>
       </div>`;
     } else if (context.state === 'loading') {
       holder.setAttribute('aria-busy', 'true');
@@ -611,7 +606,7 @@ export default function space(view, { signal, params = new URLSearchParams() }) 
           </div>` : '';
       holder.innerHTML = `${retry}<ul class="space-watch-list">${saved.map(entry => watchRowMarkup(entry, context)).join('')}</ul>
         <div class="space-watch-foot"><p>当前排名与上一次在本机查看的榜单对比，未访问的期次不补记。</p>
-          <div class="space-links"><a href="#/ai">AI 双榜</a><a href="#/ai-desk">AI 动态</a></div></div>`;
+          <div class="space-links"><a href="#/ai/aa">AI 双榜</a><a href="#/ai/latest">AI 动态</a></div></div>`;
     }
     if (inWatch) {
       const link = modelFocus
@@ -640,7 +635,7 @@ export default function space(view, { signal, params = new URLSearchParams() }) 
     node.innerHTML = fields ? `<strong>${esc(fields.value)}</strong>
       <div><h2>我的年度回顾</h2><p>${esc(fields.detail)}</p>
       <small>${esc(fields.note)}</small></div>
-      <a href="#/studio/annual">制作回顾海报 ↗</a>` : '';
+      <a href="#/my">查看年度记录 ↗</a>` : '';
   }
   activate();
   renderAnnual();

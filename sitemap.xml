@@ -11,43 +11,21 @@
   <url><loc>https://hlgdw.pages.dev/share/weekly-w2</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/weekly-w3</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-mark-8k</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-slides</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-training</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-wallpaper-2</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-mat</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-calendar</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-posters</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-scores</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-workflows</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-lab-notes</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-cap</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-towel</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-bottle</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-handbook</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-wallpaper</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-tee</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-badge</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-rules-card</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-training-pro</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-wallpaper-3</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-pcb-ruler</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-bib-pocket</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-brass-bookmark</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-split-board</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-relay-plan</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-meet-order</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-pace-band</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-lap-watch</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-adc-steps</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-uart-clock</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-fixed-point</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-fft-bins</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-ai-budget</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-ai-votes</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-shot-list</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-brief-pack</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-time-block</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/store-publish-check</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-city-hefei</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-city-fuyang</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/store-city-shanghai</loc></url>
@@ -87,54 +65,27 @@
   <url><loc>https://hlgdw.pages.dev/share/features-photo-finish</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/features-su-60</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/features-record-gap</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/features-verilog-carry</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/features-two-tracks</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/race-lab</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/race-lab-duel-su-bingtian</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/race-lab-duel-usain-bolt</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace-paris</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace-paris-40m</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace-paris-90m</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace-paris-100m</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace-deepseek</loc></url>
+  <url><loc>https://hlgdw.pages.dev/share/trace-deepseek-paper</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-arena</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-arena-race</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-arena-baton</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/v1-lab</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/v1-lab-tools</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/v1-lab-chrono</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-lab-intelligence</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-world</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-world-cities</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/v1-studio</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/v1-studio-templates</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-studio-collection</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/v1-journal</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/journal-bolt-958</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/journal-photo-finish</loc></url>
   <url><loc>https://hlgdw.pages.dev/share/journal-human-limit</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-v0-1</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-verilog-01</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-verilog-02</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-verilog-03</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-fpga-01</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-fpga-02</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-dsp-01</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-dsp-02</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-android-01</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-zhdoc-01</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-zhdoc-02</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-sports-01</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/ai-real-test-rt-sports-02</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-duel</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-city</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-brand</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-pb</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-training</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-weekly</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-article</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-meet</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-result</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-athlete</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-ai-model</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-ai-compare</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-ranking</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-product</loc></url>
-  <url><loc>https://hlgdw.pages.dev/share/template-annual</loc></url>
 </urlset>

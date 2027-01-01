@@ -1,4 +1,5 @@
 // Build-time allowlist. No browser state, ranking feeds, drafts or user data.
+import { liveRecord } from './x/visibility.js';
 import { getCatalogue } from './catalogue.js';
 import { ARTICLES, NEWS, newsHref } from './content.js';
 import { cities } from './city/index.js';
@@ -30,7 +31,7 @@ function product(item) {
   };
   if (item.art === 'city') {
     return { ...row, ...photoInfo(item.photo), title: item.name, style: 'edition',
-      primary: item.cityName.toUpperCase(), caption: '城市限定创作套组', secondary: item.short.split(' · ')[0] };
+      primary: item.cityName.toUpperCase(), caption: '城市实景档案', secondary: item.short.split(' · ')[0] };
   }
   if (item.art === 'tool') {
     return { ...row, style: 'tool', primary: item.short.replace(/(分析台|试算|时间单|腕带|秒表|实验台|分频台|定位台|预算尺|计分台|排期台|交接单|分配器|核对表)$/, '\n$1'), caption: '离线工具  /  ZIP',
@@ -88,7 +89,18 @@ export async function getShareManifest() {
     })),
     ...trackEntries(),
     ...[
-      ['v1', 'BEYOND THE FINISH.', 'HLGDW V1', '终点之外，世界才刚刚开始。沿五色丝带，从一场百米走进实验室、世界、创作和期刊。'],
+      ['trace','trace','TRACE · 判读台','沿着证据与比赛分段，回到关键的一刻。','TRACE','每一刻，都有依据','HLGDW X   /   TRACE'],
+      ['trace-paris','trace/paris','巴黎百米 · 从第八到冠军','拖动标尺，复盘巴黎奥运会男子百米决赛。','0.005','从第八到冠军','PARIS 2024   /   MEN’S 100 M'],
+      ['trace-paris-40m','trace/paris?at=40m&view=share','巴黎百米 40 米 · 此时他还在第八','莱尔斯 4.76 秒通过 40 米。后面 60 米发生了什么？','40M','此时他还在第八','PARIS 2024   /   4.76 S'],
+      ['trace-paris-90m','trace/paris?at=90m&view=share','巴黎百米 90 米 · 还差百分之一秒','90 米处，汤普森 8.92 秒，莱尔斯 8.93 秒。','90M','还差百分之一秒','PARIS 2024   /   8.92 VS 8.93'],
+      ['trace-paris-100m','trace/paris?at=100m&view=share','巴黎百米终点 · 0.005 秒的胜负','9.784 与 9.789，两人公布的成绩都是 9.79。','0.005','终点的五毫秒','PARIS 2024   /   100 M'],
+      ['trace-deepseek','trace/deepseek','DeepSeek · 557.6 万美元算了什么？','沿着 V3 技术报告与 R1 发布的时间线，核对训练成本的边界。','V3','训练的价格','DEEPSEEK   /   TRACE'],
+      ['trace-deepseek-paper','trace/deepseek?at=paper&view=share','DeepSeek-V3 · 三个阶段的账单','278.8 万 H800 GPU 小时，每小时按 2 美元折算。','557.6','万美元如何估算','DEEPSEEK   /   TECHNICAL REPORT']
+    ].map(([key,path,title,intro,primary,secondary,caption])=>({
+      key, href:'#/'+path, title, intro, primary, secondary, caption, style:'volume'
+    })),
+    ...[
+      ['v1', 'BEYOND THE FINISH.', 'HLGDW V1', '终点之外，世界才刚刚开始。沿五色丝带，从一场百米走进田径、世界、好物和期刊。'],
       ['arena','数字竞技场','ARENA','选择一组研究分段，输入个人百米用时，逐米回看差距。'],
       ['arena/race','百米回放','100 M','拖动时间轴，从三个视角读一场虚拟对决。'],
       ['arena/baton','接力挑战','RELAY','与朋友分享接力棒。开一条新的接力链，轮流完成挑战。'],
@@ -100,7 +112,7 @@ export async function getShareManifest() {
       ['world/cities','城市指南','CITIES','从合肥和阜阳出发，探索一座座城市的场馆与田径记忆。'],
       ['studio','工作室创作台','STUDIO','用照片、成绩与文字排一张海报，在浏览器中完成创作。'],
       ['studio/templates','创作模板库','PRESS','从四十套模板出发，切换画幅，编辑图层，导出本机作品。'],
-      ['studio/collection','好物馆','COLLECTION','选一件趁手的工具，收下离线资源，打开在线模板或看看设计手稿。'],
+      ['studio/collection','好物馆','COLLECTION','从品牌周边到运动随身物件，看看入选理由与设计细节。'],
       ['journal','终点之外 · 创刊号','JOURNAL','一场百米有多长？用秒表、相机与一张分段表，分别作答。']
     ].map(([path,title,primary,intro])=>({
       key:path==='v1'?'v1':'v1-'+path.replaceAll('/','-'),href:'#/'+path,title,primary,intro,secondary:title,
@@ -128,13 +140,13 @@ export async function getShareManifest() {
   const keys = new Set(), routes = new Set(), titles = new Set();
   return entries.map(({ href, title, intro, schema = 'WebPage', key = href.slice(2).replace('/', '-'), ...entry }) => {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(key) ||
-        !/^#\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*|race-lab\?vs=(?:bolt|su))$/.test(href) ||
+        !/^#\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*|trace\/(?:paris\?at=(?:40|90|100)m|deepseek\?at=paper)&view=share|race-lab\?vs=(?:bolt|su))$/.test(href) ||
         !title?.trim() || !intro?.trim() || keys.has(key) || routes.has(href) || titles.has(title)) {
       throw Error('Invalid or duplicate public share: ' + key);
     }
     keys.add(key);
     routes.add(href);
     titles.add(title);
-    return { ...entry, key, href, title, intro, schema, cover: '/assets/share-' + key + '.jpg' };
+    return { ...entry, key, href, title, intro, schema, archived:!liveRecord({href,title}), cover: '/assets/share-' + key + '.jpg' };
   });
 }

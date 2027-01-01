@@ -3,9 +3,9 @@ import { copyText, publicLink } from '../utils.js';
 
 const journeys = [
   ['ARENA', '重放一次 12 秒的百米', 'arena/race?time=12.00'],
-  ['LAB', '拆开电子计时器', 'lab/chrono'],
+  ['TRACE', '重看巴黎百米决赛', 'trace/paris?at=90m'],
   ['WORLD', '看合肥此刻的日光', 'world?city=hefei'],
-  ['STUDIO', '选一张海报模板', 'studio/templates'],
+  ['POSTERS', '收藏一张品牌海报', 'studio/posters'],
   ['JOURNAL', '读创刊号《终点之外》', 'journal/issues/001'],
 ];
 
@@ -29,8 +29,8 @@ export default function render(page, { signal } = {}) {
         <h2 id="vNotesTitle">V1 新增了什么？</h2>
         <ul>
           <li>拖动百米回放，看见每一段的身位差。个人分段为估算。</li>
-          <li>在 6 台仪器上试验，用 40 个模板记录成果。</li>
-          <li>续读、训练和作品记录留在本机，换设备前请先备份，照片需另存。</li>
+          <li>打开城市巡礼，在合肥留下第一枚城市印章。</li>
+          <li>续读、训练和城市记录留在本机，换设备前请先备份。</li>
         </ul>
         <div>
           <a href="#/my?tab=data">备份与恢复 <span aria-hidden="true">↗</span></a>

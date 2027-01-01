@@ -7,11 +7,9 @@ import { calculators, estimate } from '../estimates.js';
 
 const base='#/lab/intelligence';
 const link=id=>base+'/models/'+encodeURIComponent(id);
-const tabs=[['models','图鉴'],['compare','对比'],['cost','成本'],['hardware','显存'],['benchmark','实测'],['news','动态'],['workflows','工作流']];
+const tabs=[['models','图鉴'],['compare','对比'],['cost','成本'],['hardware','显存'],['news','动态']];
 const stations={
-  benchmark:[['ai/real-test/blind','解法盲选','先审阅两份解法，揭晓后对照判据。'],['ai/real-test','工程题库','从电路、时序与代码中挑一道，带着测试向量核验。'],['ai-assistant','决策台','录下自己的耗时和开销，比较同一个任务。']],
   news:[['ai-desk','AI 动态','沿着站内编辑记录查找原始发布。'],['ai','综合能力榜','查看分数、名次与上期变化。'],['ai/arena','人类盲测榜','用另一种评价方式对照。']],
-  workflows:[['workflows','工作流库','记录输入、步骤和交付标准。'],['field-notes','真实踩坑档案','翻阅工具与云服务的使用限制。'],['studio/templates/ai-model','做一张模型笔记','把观察排成一张能带走的图。']]
 };
 
 const compact=n=>n.toLocaleString('zh-CN',{maximumSignificantDigits:7});
@@ -78,9 +76,7 @@ function compare(box,all,catalog,params,rows,notes) {
       return;
     }
     const share=base+'/compare?'+new URLSearchParams({compare:choices.map(m=>m.id).join(',')});
-    const poster=new URLSearchParams({title:'双榜对照',detail:'两榜分别读数，横线表示未见于本期前 20。',note:'HLGDW · 模型图鉴',
-      rows:choices.map(m=>[m.name,'综合 '+rank(m,'aa'),'盲测 '+rank(m,'arena')].join('|')).join(';')});
-    tools.innerHTML=`<button class="btn ghost">复制对比链接</button><a href="#/studio/templates/l-compare?${esc(poster)}">做对比海报 ↗</a><a href="#/ai-assistant">同题实测 ↗</a>`;
+    tools.innerHTML='<button class="btn ghost">复制对比链接</button><a href="#/ai/history">查看榜单历史 ↗</a>';
     tools.querySelector('button').onclick=e=>copyText(publicLink(share),e.currentTarget);
   };
   box.onchange=draw;
@@ -108,12 +104,12 @@ async function detail(box,m,rows,notes,signal) {
 
 export default async function render(page,{key,signal,params}) {
   const [,,mode='models',id]=key.split('/');
-  const title=calculators[mode]?.title||({benchmark:'工程实测',news:'AI 动态',workflows:'工作流',compare:'并排对比'})[mode]||'模型图鉴';
+  const title=calculators[mode]?.title||({news:'AI 动态',compare:'并排对比'})[mode]||'模型图鉴';
   const tab=([key,label])=>`<a href="${base}/${key}" ${mode===key?'aria-current="page"':''}>${label}</a>`;
   const extra=tabs.slice(4);
   const selected=extra.find(([key])=>key===mode);
   page.innerHTML=`<div class="iq">
-    ${id?`<a class="iq-label" href="${base}" data-return-list>← 返回图鉴</a>`:'<a class="iq-label" href="#/lab">← 实验室</a>'}
+    ${id?`<a class="iq-label" href="${base}" data-return-list>← 返回图鉴</a>`:'<a class="iq-label" href="#/ai">← AI 资讯</a>'}
     <h1>${esc(title)}</h1>
     <nav aria-label="模型工具">${tabs.slice(0,4).map(tab).join('')}
       <details><summary>${selected?selected[1]:'更多'}</summary>

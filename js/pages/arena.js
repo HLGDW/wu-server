@@ -1,7 +1,7 @@
 import { esc, publicLink, storageGet, toast } from '../utils.js';
 import { defaultProfile, getProfile, profiles, sources } from '../arena/data.js';
 import { appendLeg, batonPath, compactBaton, decodeBaton, encodeBaton } from '../arena/baton.js';
-import { atDistance, parseRace, relayRace, simulate, studioLink } from '../arena/engine.js';
+import { atDistance, parseRace, relayRace, simulate } from '../arena/engine.js';
 import { saveBaton, saveRace } from '../arena/storage.js';
 import { mountTrack } from '../arena/track.js';
 
@@ -20,7 +20,7 @@ function entry(baton, chain) {
     <label class="ar-entry">我的百米成绩<span><input type="text" inputmode="decimal" name="time" autocomplete="off" required placeholder="12.00" aria-describedby="ar-error ar-hint"> s</span></label>
     ${chain ? '' : `<label>${baton ? '接力节奏参照' : '对手 / 节奏参照'}<select name="perf" aria-describedby="ar-error">${options}</select></label>`}
     <div class="ar-note">
-      <p id="ar-hint"><span hidden>来自 CHRONO 的基准用时。<br></span>5.00–60.00 秒，含起跑反应</p>
+      <p id="ar-hint">5.00–60.00 秒，含起跑反应</p>
       <button class="ar-local" type="button" aria-expanded="false" aria-controls="ar-history" aria-label="带入成绩，来自训练日或个人成绩">带入成绩</button>
     </div>
     <div class="ar-history" id="ar-history" hidden></div>
@@ -115,7 +115,7 @@ function results(race, chain, sample) {
       <button class="ar-copy">${chain ? '复制接力链接' : '复制对决链接'}</button>
       ${typeof navigator.share === 'function' ? '<button class="ar-share">分享</button>' : ''}
       <button class="ar-save">保存到 MY</button>
-      <a href="${esc(studioLink(race, !!chain))}">制作海报 ↗</a>
+      <button class="ar-poster" type="button">制作海报 ↗</button>
       ${chain ? '<button class="ar-compat" hidden>复制兼容链接</button>' : ''}
     </div>
     <label class="ar-manual" hidden>长按或全选复制<input readonly type="text" value="${esc(publicLink(url))}"></label></div>
@@ -129,7 +129,6 @@ const shortcuts = [
   ['#/arena/track-mode', '跑道模式', '训练、赛历与赛果'],
   ['#/arena/training', '训练日', '记录每次训练'],
   ['#/arena/pb', '个人成绩', '查看我的最佳成绩'],
-  ['#/lab/chrono', '计时实验', '把成绩带回第五道'],
   ['#/track', '田径频道', '赛历与深度报道']
 ];
 function hub(hash) {
@@ -138,7 +137,7 @@ function hub(hash) {
       `<a href="${path}" title="${desc}">${title}<span aria-hidden="true">↗</span></a>`).join('')}
     </nav>
     <details class="ar-detail"><summary>经典工具</summary>
-      <a href="#/race-lab">经典第九道 ↗</a><a href="#/track-lab">百米实验室 ↗</a>
+      <a href="#/race-lab">经典第九道 ↗</a><a href="#/track-lab">百米模拟 ↗</a>
     </details>`;
 }
 function header(hash, chain) {
@@ -271,7 +270,6 @@ export default async function render(page, { hash = '#/arena', params = new URLS
         if (!input.has('time')) input.set('time', '12.00');
         const parsed = parseRace(input);
         show(simulate(parsed), !params.has('time'));
-        if (parsed.row.from === 'chrono') $('#ar-hint span').hidden = false;
       } catch (error) {
         show(demo(), true);
         renderError(form, error, false);
@@ -283,7 +281,6 @@ export default async function render(page, { hash = '#/arena', params = new URLS
   field('time').addEventListener('focus', event => event.target.select(), { signal });
   form.addEventListener('input', event => {
     clearError(form);
-    if (event.target === field('time')) $('#ar-hint span').hidden = true;
   }, { signal });
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -291,7 +288,6 @@ export default async function render(page, { hash = '#/arena', params = new URLS
     const fields = new FormData(form);
     const query = new URLSearchParams(fields);
     query.set('perf', chain ? chain.r : fields.get('perf') + (fields.get('extra') ? ',' + fields.get('extra') : ''));
-    if (params.get('from') === 'chrono' && fields.get('time') === params.get('time')) query.set('from', 'chrono');
     try {
       const input = parseRace(query);
       if (baton) {
@@ -302,7 +298,6 @@ export default async function render(page, { hash = '#/arena', params = new URLS
       show(simulate(input), false);
       history.replaceState(history.state, '', input.link);
       status.textContent = current.caption + ' ' + current.value + '。' + current.summary;
-      $('#ar-hint span').hidden = current.row.from !== 'chrono';
       if (matchMedia('(max-width: 850px)').matches) $('.ar-finish').focus();
     } catch (error) { renderError(form, error); }
   }, { signal });
@@ -314,7 +309,6 @@ export default async function render(page, { hash = '#/arena', params = new URLS
     if (button.dataset.fill) {
       const input = field(button.dataset.fill);
       input.value = $('.ar-history select').value;
-      if (button.dataset.fill === 'time') $('#ar-hint span').hidden = true;
       if (button.dataset.fill === 'ghost') { $('.ar-options').open = true; field('extra').value = ''; }
       $('.ar-history').hidden = true;
       $('.ar-local').setAttribute('aria-expanded', 'false');
@@ -329,6 +323,16 @@ export default async function render(page, { hash = '#/arena', params = new URLS
       const ok = chain ? saveBaton(compatible) : saveRace(current.row);
       status.textContent = ok ? '已保存到本机 MY。' : '保存失败，请检查本机存储或在 MY 中备份数据。';
       toast(status.textContent);
+    }
+    if (button.matches('.ar-poster')) {
+      const race = current;
+      import('../poster.js').then(({makePoster}) => {
+        if (!signal.aborted) return makePoster({
+          url: publicLink('#/arena/race'), tag:'第五道', action:'扫码进入第五道', title:'百米对决 · 模拟',
+          lead:'跨场次模拟，分段为估算。扫码进入第五道。', date:new Date().toISOString().slice(0,10),
+          race:{ time:format(race.you.finish), gap:race.value, summary:race.summary }
+        });
+      }).catch(() => toast('暂时无法生成，请重试。'));
     }
     if (button.matches('.ar-share')) {
       const url = publicLink(preferred);

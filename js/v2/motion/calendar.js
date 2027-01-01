@@ -1,3 +1,4 @@
+import { cityForMeet } from '../../x/world-season.js';
 import { esc } from '../../utils.js';
 import { calendarText, saveCalendar } from '../../pages/track.js';
 import { calendarDate, controls, source } from './format.js';
@@ -22,6 +23,11 @@ function grid({month, day, ...rest}) {
   </section>`;
 }
 
+function cityLink(row) {
+  const city = cityForMeet(row);
+  return city ? `<a class="mt-city" href="#/world/cities/${city.slug}">${city.name} · 城市巡礼 ↗</a>` : '';
+}
+
 function meeting(row) {
   const today = dateInZone(row.zone);
   const phase = row.endDate < today ? '已过赛期' : row.startDate <= today ? '比赛日' : '已排期';
@@ -30,7 +36,7 @@ function meeting(row) {
       <time datetime="${row.startDate}">${calendarDate(row)}</time>
       <span><b>${esc(row.name)}</b><small>${esc(row.location)} · ${esc(row.zone)}</small></span>
     </a>
-    <div>${source(row.source,row.sourceName)}<small>${phase} · ${row.verifiedAt} 核对</small></div>
+    <div>${cityLink(row)}${source(row.source,row.sourceName)}<small>${phase} · ${row.verifiedAt} 核对</small></div>
     <button type="button" data-mt-calendar="${row.slug}" aria-label="下载${esc(row.name)}日历">＋ 日历</button>
   </li>`;
 }
@@ -44,7 +50,7 @@ function detail(row) {
     <p>2027 年当地比赛日 · ${esc(row.zone)}</p>
     <p class="mt-mute">${esc(row.highlightNote)}</p>
     <div class="mt-row"><button type="button" class="btn primary" data-mt-calendar="${row.slug}">加入日历 .ics</button>
-      ${source(row.source, sourceLabel)}</div>
+      ${source(row.source, sourceLabel)} ${cityLink(row)}</div>
     <small>核对于 ${row.verifiedAt} · 以官方最新公告为准</small>
     <a class="mt-back" href="#/track/calendar" data-route-back>← 返回赛历</a>
   </section>`;
@@ -57,6 +63,11 @@ export function calendar(root, route) {
   if (selected) {
     root.insertAdjacentHTML('beforeend', detail(selected));
   } else {
+    root.insertAdjacentHTML('beforeend', `<nav class="mt-world" aria-label="赛历与城市">
+      <a href="#/world/cities">城市巡礼 →</a><a href="#/world/cities/beijing">北京</a>
+      <a href="#/world/cities/paris">巴黎</a><a href="#/world/cities/doha">多哈</a>
+      <a href="#/world/cities/hefei">合肥</a><a href="#/region">经典城市</a>
+    </nav>`);
     const months = Array.from({length:12},(_,i)=>['2027-' + String(i+1).padStart(2,'0'), (i+1) + ' 月']);
     root.insertAdjacentHTML('beforeend', `<p class="mt-mute">${params.has('meet') ? '未找到指定赛事。' : ''}按主办城市的日历日展示，赛程以官方最新公告为准。</p>`);
     active = controls(root, route, [['series','全部赛事',Object.entries(seriesLabels)],['month','全年',months]],

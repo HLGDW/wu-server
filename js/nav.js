@@ -2,41 +2,26 @@ import { siteAPI } from './api.js';
 import { reducedMotion, syncLayers, toast } from './utils.js';
 
 const primary = [
-  ['home', '今日'], ['ai', 'AI 资讯'], ['track', '田径'], ['journal', '期刊'], ['explore', '探索']
+  ['home', '首页'], ['ai', 'AI 情报'], ['track', '田径'], ['trace', '判读'], ['goods', '好物与探索']
 ];
-const names = ['Today', 'Signal', 'Track', 'Journal', 'Explore'];
+const names = ['Home', 'Signal', 'Track', 'Trace', 'Goods & World'];
+const pocketNames = ['首页', 'AI', '田径', 'TRACE', '好物'];
 
 const groups = [
-  ['今日', [['today','完整日刊'], ['today/overnight','隔夜资讯'], ['today/plate','日刊版画'],
+  ['首页', [...primary, ['my', '我的空间']]],
+  ['AI 情报', [['ai/latest','最新快讯'], ['ai/pulse','圈内热议'], ['ai/people','关键人物'],
+    ['ai/companies','公司档案'], ['ai/models','模型中心'], ['ai/aa','模型双榜'], ['ai/history','榜单历史'],
+    ['ai/primer','AI 基础知识'], ['ai/calendar','发布日历'], ['ai/insights','深度观察'], ['ai/following','我的关注']]],
+  ['田径', [['track/calendar','赛季赛历'], ['track/records','纪录'], ['track/athletes','运动员档案'],
+    ['track/discussions','赛场讨论'], ['arena','第五道'], ['race-lab','第九道'], ['reaction','起跑反应'],
+    ['track-lab', '百米模拟'], ['training','训练日'], ['pb','个人成绩'], ['tools','田径工具箱']]],
+  ['TRACE', [['trace/paris','巴黎百米决赛'], ['trace/deepseek','DeepSeek 训练账本']]],
+  ['好物与探索', [['studio/collection','好物馆'], ['world/cities','城市巡礼'], ['world/cities/hefei','合肥'],
+    ['region','经典城市'], ['studio/posters','海报馆'], ['journal','数字期刊'], ['weekly','每周发布']]],
+  ['日刊', [['today','完整日刊'], ['today/overnight','隔夜资讯'], ['today/plate','日刊版画'],
     ['today/archive','往期日刊'], ['today/recap','月度与年度回顾'], ['ledger','来源与更正']]],
-  ['AI 资讯', [['ai','AI 头版'], ['ai/latest','最新快讯'], ['ai/pulse','圈内热议'],
-    ['ai/models','模型中心'], ['ai/radar','双榜趋势'], ['ai/timeline','AI 时光机'],
-    ['ai/calendar','发布日历'], ['ai/insights','深度观察']]],
-  ['当前版本', [['explore','探索'], ['studio/posters','海报馆'], ['studio/versions','数字博物馆'],
-    ['studio/resources','资源馆'], ['my/following','我的关注'], ['v2','V2 导览']]],
-  ['经典入口', [['v1', 'V1 导览'], ['arena', '数字竞技场'], ['arena/baton', '接力挑战'],
-    ['lab', '工程实验室'], ['lab/chrono', '计时链路'], ['lab/intelligence', '模型图鉴']]],
-  ['探索', [['world', '世界地图'], ['studio/templates', '模板库'], ['studio/collection', '全部好物'],
-    ['journal', '数字期刊'], ['my', '我的空间'], ['my?tab=tape', '时间胶囊']]],
-  ['发现', [
-    ['home', '首页'], ['story', '名字的由来'], ['space', '经典版空间'], ['store', '经典好物'],
-    ['weekly', '每周发布'], ['region', '经典城市'], ['features', '原创专题'], ['labs', '未来实验室']
-  ]],
-  ['田径', [
-    ['track', '田径频道'], ['race-lab', '第九道'], ['track/calendar', '赛历'], ['track/records', '纪录'], ['track/athletes', '运动员档案'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
-    ['tools', '田径工具箱']
-  ]],
-  ['训练', [
-    ['training', '训练日'], ['reaction', '起跑反应'], ['pace', '节奏卡'], ['pb', '个人成绩'], ['bib', '纪念号码布']
-  ]],
-  ['AI', [
-    ['ai/aa', '综合能力榜'], ['ai/real-test', '工程 AI 实测'], ['ai/real-test/blind', '解法盲选'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
-    ['workflows', '工作流库'], ['field-notes', '真实踩坑档案']
-  ]],
-  ['工作室', [
-    ['studio', '创作台'], ['notes', '制作手记'], ['contact', '联系反馈'], ['sponsor', '赞助与合作'],
-    ['changelog', '更新日志'], ['standards', '内容准则'], ['credits', '来源与许可'], ['privacy', '隐私与数据']
-  ]]
+  ['工作室', [['my/following','阅读记录'], ['contact', '联系反馈'], ['sponsor', '赞助与合作'],
+    ['changelog', '更新日志'], ['standards', '内容准则'], ['credits', '来源与许可'], ['privacy', '隐私与数据']]]
 ];
 const sections = {
   'race-lab': 'track', 'track-mode': 'track', athletes: 'track', meets: 'track', features: 'weekly',
@@ -87,6 +72,11 @@ function markCurrent(container, id) {
 // Direct deep links have no previous in-site entry. The router uses this
 // destination only in that case; the browser owns actual back/forward travel.
 function fallback(page, child, section) {
+  if (page === 'lab' && child === 'intelligence' && location.hash.split('?')[0] === '#/lab/intelligence') return 'ai';
+  if (page === 'studio' && child === 'collection' && location.hash.startsWith('#/studio/collection/')) return 'studio/collection';
+  if (page === 'studio' && child === 'posters' && new URLSearchParams(location.hash.split('?')[1]).has('p')) return 'studio/posters';
+  if (page === 'studio' && ['collection','posters'].includes(child)) return 'goods';
+  if (page === 'trace' && child) return 'trace';
   if (child && ['world', 'arena', 'lab', 'journal', 'studio'].includes(page)) {
     if (location.hash.split('?')[0].split('/').length > 3) {
       if (page === 'journal') return 'journal';
@@ -135,8 +125,8 @@ export function updateNav(target = '#/home') {
   const [page, child] = (target || '#/home').replace(/^#\/?/, '').split(/[/?]/, 2);
   const group = Object.hasOwn(sections, page) ? sections[page] : page;
   const section = page === 'lab' && child === 'intelligence' ? 'ai'
-    : ({arena:'track',today:'home',ledger:'home',lab:'explore',world:'explore',store:'explore',studio:'explore',
-        region:'explore',weekly:'journal',space:'my',v1:'explore',v2:'explore'})[group] || group;
+    : ({arena:'track',today:'home',ledger:'home',lab:'goods',world:'goods',store:'goods',studio:'goods',
+        region:'goods',weekly:'goods',space:'my',journal:'goods',explore:'goods',v1:'goods',v2:'goods'})[group] || group;
   home = group === 'home';
   backLink.hidden = home;
   backLink.href = '#/' + fallback(page, child, group);
@@ -259,10 +249,12 @@ export function initNav() {
   const keyboard = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
   header.innerHTML = `
     <button class="nav-skip" type="button">跳至正文</button>
-    <a class="brand" href="#/home" aria-label="HLGDW 首页">
-      <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async">
+    <a class="brand" href="#/home" aria-label="HLGDW X 首页">
+      <img src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534" loading="eager" decoding="async"><span aria-hidden="true">X</span>
     </a>
     <a class="nav-back" data-route-back href="#/home" hidden><span aria-hidden="true"></span>返回</a>
+    <span class="x-share-caption">TRACE <small>分享瞬间</small></span>
+    <a id="xDelta" href="#/my?tab=updates" hidden></a>
     <nav aria-label="主导航">${primary.map(([id,label], i) =>
       `<a href="#/${id}" data-r="#/${id}"><span lang="en">${names[i]}</span>${label}</a>`).join('')}</nav>
     <div class="right">
@@ -331,7 +323,8 @@ export function initNav() {
   const pocket = document.createElement('nav');
   pocket.id = 'pocketNav';
   pocket.setAttribute('aria-label', '常用栏目');
-  pocket.innerHTML = links(primary);
+  pocket.innerHTML = primary.map(([id,label],i) =>
+    `<a href="#/${id}" data-r="#/${id}" aria-label="${i === 3 ? 'TRACE 判读' : label}">${pocketNames[i]}</a>`).join('');
   document.body.prepend(header, drawer, pocket);
   // initFooter 在本轮初始化中填充页脚。两种布局复用一个回顶按钮。
   queueMicrotask(() => {

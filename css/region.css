@@ -409,3 +409,14 @@
 @media (prefers-reduced-motion: reduce), (max-width: 1024px) {
   .city-frame img, .city-frame:hover img { transform: none; transition: none; }
 }
+
+.region-page .city-cross { display:flex; flex-wrap:wrap; gap:0 clamp(16px,3vw,40px); padding-block:6px 18px; }
+.region-page .city-cross a { display:inline-flex; min-height:44px; align-items:center; font-size:.92rem; }
+.region-page .city-cross a:first-child { color:var(--accent); }
+.region-page .city-frame::before { background:linear-gradient(17deg,#030306f2,#03030688 44%,transparent 94%); }
+.region-page .city-cover-name { font-weight:740; line-height:1.1; }
+@media(max-width:520px) {
+  .region-page .city-cross a { font-size:.83rem; }
+  .region-page .city-cross { gap:0 12px; }
+  .region-page .city-head { flex-wrap:wrap; }
+}

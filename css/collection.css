@@ -119,3 +119,16 @@ html:has(#cl-filters[open]) { overflow:hidden; }
   .cl-grid .cl-instrument small { letter-spacing:0; }
   .cl-back { font-size:.85rem; }
 }
+
+.cl-entry .cl-reason, .cl-wrap .cl-reason { color:var(--muted); font-size:.9rem; line-height:1.75; margin-top:9px; }
+.cl-wrap .cl-lead { margin-top:16px; }
+.cl-wrap .cl-back { gap:8px 16px; flex-wrap:wrap; }
+.cl-wrap .cl-offline { margin:12px 0; color:var(--muted); }
+.cl-wrap .cl-offline button { margin-left:10px; text-decoration:underline; min-height:44px; }
+.cl-wrap .cl-grid .cl-art { aspect-ratio:4/3; border-radius:4px; }
+.cl-wrap .cl-focus .cl-art { border-radius:4px; }
+.cl-wrap .cl-focus small { display:block; margin-top:6px; }
+@media (max-width:540px) {
+  .cl-entry .cl-reason { font-size:.83rem; }
+  .cl-wrap .cl-lead { align-items:start; gap:10px; }
+}

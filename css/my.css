@@ -54,6 +54,16 @@
 .my-counts dt { font-size: .83rem; color: var(--muted); }
 .my-counts dd { font: clamp(2.15rem,3.7vw,3.6rem)/1.1 Anton, var(--my-mono); }
 .my-week .my-counts { margin-bottom: 0; }
+.my-delta .my-counts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.my-delta .my-counts div { border-inline-start: 2px solid var(--accent); padding-inline-start: 14px; }
+.my-delta .my-counts div:nth-child(2) { border-color: #1fb6a6; }
+.my-delta .my-counts div:nth-child(3) { border-color: #e63946; }
+.my-delta .my-counts div:nth-child(4) { border-color: #2e7cd6; }
+.my-delta .my-list { margin-block: 14px; }
+@media (max-width: 580px) {
+  .my-delta .my-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .my-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 6px; }
+}
 .my-hero :is(dt,small) { color: #ccc; }
 .my-actions, .my-count-links, .my-year { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .my-actions:empty { display: none; }

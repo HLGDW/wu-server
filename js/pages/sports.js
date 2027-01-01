@@ -1,3 +1,4 @@
+import { cityForMeet } from '../x/world-season.js';
 import { athletes, meets } from '../data/sports.js';
 import { esc, copyText, publicLink } from '../utils.js';
 import { CALENDAR_2027, downloadICS, meetStatus, calendarFile, calendarValue, saveCalendar } from './track.js';
@@ -32,14 +33,14 @@ function trail(section, href, current) {
   </nav>`;
 }
 
-function actions(row, kind, primary, studio) {
+function actions(row, kind, primary) {
   const runner = kind === 'athletes';
   const path = '#/' + kind + '/' + row.slug;
-  const card = '#/studio/' + (runner ? 'athlete' : 'meet') + '?' + new URLSearchParams({
-    title: row.name, ...studio
-  });
+  const city = runner ? null : cityForMeet(row);
+  const next = city ? ['#/world/cities/' + city.slug, '城市巡礼 · ' + city.name]
+    : ['#/track/records', '查看田径纪录'];
   return `<div class="sp-actions">${primary}
-    <a class="btn ${primary ? 'ghost' : 'primary'}" href="${esc(card)}">制作${runner ? '成绩' : '赛事'}卡</a>
+    <a class="btn ${primary ? 'ghost' : 'primary'}" href="${esc(next[0])}">${esc(next[1])}</a>
     <button type="button" class="save-item" data-save="${esc(path)}" data-kind="${runner ? '运动员' : '赛事'}" data-title="${esc(row.name)}">收藏</button>
     <button type="button" class="btn ghost" data-copy-sport="${esc(path)}">复制链接</button>
   </div>`;
@@ -63,7 +64,7 @@ function hero(value, unit, caption, extra = '') {
 
 function renderAthlete(a) {
   const top = a.results[0];
-  const page = '#/track?tab=athletes';
+  const page = '#/track/athletes';
   const related = [];
   if (a.story) related.push(['#/news/' + a.story, a.name + ' · 赛场报道']);
   const meet = meets.find(m => m.slug === a.relatedMeet);
@@ -90,9 +91,7 @@ function renderAthlete(a) {
         <h1 tabindex="-1">${esc(a.name)}</h1>
         <p class="sp-en" lang="en">${esc(a.englishName)}</p>
         <p class="sp-summary">${esc(a.summary)}</p>
-        ${actions(a, 'athletes', race, {
-          value: top.mark + ' ' + a.unit, detail: top.event + ' · ' + top.meet, note: top.date + ' · ' + top.note
-        })}
+        ${actions(a, 'athletes', race)}
       </div>
       ${hero(top.mark, a.unit, top.meet, `<small>正式成绩 · ${esc(top.date)}</small>`)}
     </header>
@@ -208,7 +207,7 @@ function wireClock(view, m, index, signal) {
 }
 
 function renderMeet(m, calendar) {
-  const page = '#/track?tab=calendar';
+  const page = '#/track/calendar';
   const dates = m.startDate.slice(5).replace('-', '.') + (m.endDate === m.startDate ? '' : '–' + m.endDate.slice(8));
   const ics = '<button type="button" class="btn primary td-ics-btn">下载 .ics</button>';
   const row = ([value, label]) => `<li><span>${esc(value)}</span>${esc(label)}</li>`;
@@ -226,7 +225,7 @@ function renderMeet(m, calendar) {
         <h1 tabindex="-1">${esc(m.name)}</h1>
         <p class="sp-en" lang="en">${esc(m.englishName)}</p>
         <p class="sp-summary">${esc(calendar.highlightNote)}</p>
-        ${actions(m, 'meets', ics, { value: dates, detail: m.location, note: '2027 · ' + m.englishName })}
+        ${actions(m, 'meets', ics)}
         <small class="sp-aside">按比赛地日历日导出全天事件。<a href="/downloads/calendar.ics" download="HLGDW-2027.ics">下载全部六场 ↓</a></small>
       </div>
       ${hero(dates, '', '2027 · 距比赛地首日零点', '<strong role="timer" aria-live="off"></strong>')}

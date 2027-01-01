@@ -6,8 +6,20 @@ import {
   normalizeSearch as normalize, compactSearch as compact, searchTokens, indexSearch, rankSearch, searchHistory
 } from './search.js';
 
-// V1 的公开路由。用户草稿、照片、实验结果和私人记录不进入搜索索引。
+import {liveQuery} from './x/visibility.js';
+// X 的公开路由。用户草稿、照片、实验结果和私人记录不进入搜索索引。
 const v1 = [
+  ['互动复盘','trace','沿着同一条标尺，核对比赛读数和行业说法。','TRACE'],
+  ['巴黎百米决赛','trace/paris','回到 90 米，看莱尔斯如何逆转汤普森。','巴黎 奥运 100m 五毫秒'],
+  ['DeepSeek 训练成本','trace/deepseek','追踪 557.6 万美元的出处与边界。','深度求索 V3 成本'],
+  ['关键人物','ai/people','从公开发言找到来源。','AI 产品负责人'],
+  ['公司档案','ai/companies','查阅 AI 公司与模型。','AI 厂商'],
+  ['AI 知识库','ai/primer','从行业新闻读懂概念。','术语 词条'],
+  ['榜单历史','ai/history','分榜查阅真实快照。','排名变化 趋势'],
+  ['我的 AI 关注','ai/following','查看本机关注。','AI 订阅'],
+  ['赛事讨论','track/discussions','查阅比赛话题与证据。','田径讨论'],
+  ['好物与探索','goods','逛好物、城市、海报与刊物。','GOODS WORLD 城市巡礼'],
+
   ['今日版','today','浏览今日新闻、比赛与日刊版画。','today 每日头版'],
   ['隔夜资讯','today/overnight','按所在时区查看夜间消息。','overnight 昨夜'],
   ['日刊档案','today/archive','按日期查找往期日刊。','历史 归档'],
@@ -16,11 +28,10 @@ const v1 = [
   ['来源与更正','ledger','查阅消息来源与更新记录。','ledger 溯源'],
   ['圈内热议','ai/pulse','AI 社区正在讨论什么。','pulse 热点 热搜'],
   ['AI 快讯','ai/latest','按日期读人工智能行业动态。','AI 新闻'],
-  ['模型中心','ai/models','模型情报、双榜与实测方法。','AI'],
+  ['模型中心','ai/models','模型情报、双榜与历史。','AI'],
   ['AI 发布日历','ai/calendar','查看有出处的发布信息。','日程'],
   ['AI 时光机','ai/timeline','回顾大模型和产品的发布历史。','时间线'],
   ['AI 深度观察','ai/insights','阅读行业报道与观点。','深读'],
-  ['探索','explore','进入实验室、城市和创作台。','explore'],
   ['我的关注','my/following','本机关注和未读。','关注 订阅'],
   ['海报馆','studio/posters','浏览、下载 HLGDW 品牌与专题海报。','图库 壁纸'],
   ['数字博物馆','studio/versions','回顾历代版本与品牌作品。','历史'],
@@ -28,36 +39,30 @@ const v1 = [
   ['V2 导览','v2','HLGDW CURRENT','今日 旗舰'],
   ['V1 导览', 'v1', '从一场百米开始，走过 HLGDW 的五个世界。', 'BEYOND THE FINISH 终点之外 新版 导览'],
   ['竞技场', 'arena', '回放一场百米，或把接力棒交给朋友。', 'ARENA 田径 跑步'],
-  ['百米回放', 'arena/race', '输入成绩，拖动时间轴查看每一段的距离。', '竞速 对决 冲线 模拟 第九道'],
+  ['第五道 · 百米回放', 'arena/race', '输入成绩，拖动时间轴查看每一段的距离。', '竞速 对决 冲线 模拟 第九道'],
   ['接力棒', 'arena/baton', '生成接力链接，把下一棒交给朋友。', '接力 BATON'],
-  ['工程实验室', 'lab', '用浏览器测算计时误差、观察波形和总线时序。', 'LAB 工程 仪器 信号'],
-  ['快捷计算', 'lab/tools', '电路、采样、计数器、串口与 ADC 计算。', '工程计算器 电子工具箱'],
   ['AI 情报站', 'lab/intelligence', '从模型图鉴进入对比、成本和显存估算。', 'INTELLIGENCE AI 模型'],
   ['模型图鉴', 'lab/intelligence/models', '按模型查阅信息和能力说明。', 'AI 模型库 大模型'],
   ['模型对比', 'lab/intelligence/compare', '并排查看候选模型，比较公开数据。', 'AI 比较 compare'],
   ['成本估算', 'lab/intelligence/cost', '按输入和输出用量估算模型调用成本。', 'AI 价格 费用 Token'],
   ['显存估算', 'lab/intelligence/hardware', '按模型规模和量化精度估算显存需求。', 'GPU 显卡 本地部署'],
-  ['工程实测', 'lab/intelligence/benchmark', '从实际工程任务了解模型表现。', 'AI 测评 benchmark'],
   ['模型动态', 'lab/intelligence/news', '查阅模型发布与行业动向。', 'AI 新闻'],
-  ['AI 工作流', 'lab/intelligence/workflows', '按任务选择合适的工具组合。', 'Agent 工作流'],
   ['世界地图', 'world', '在地球上查看城市与当地时间。', 'WORLD 地球 时区 日光'],
   ['全球城市索引', 'world/cities', '通过城市名、英文名或时区查找目的地。', '世界 城市指南 时区'],
-  ['模板库', 'studio/templates', '选择运动、品牌、城市、工程或期刊模板。', 'STUDIO 海报设计 创作 模板'],
-  ['创作工程', 'studio/works', '继续编辑本机保存的设计。', '草稿 作品'],
   ['好物馆', 'studio/collection', '浏览工作室精选好物与设计。', 'COLLECTION 藏品 周边'],
-  ['期刊', 'journal', '沿着赛道，读比赛、信号与工程。', 'JOURNAL 杂志'],
+  ['期刊', 'journal', '从比赛读到终点判读。', 'JOURNAL 杂志'],
   ['创刊号', 'journal/issues/001', '打开 001 期，阅读三篇互动文章。', 'JOURNAL 期刊'],
-  ['我的空间', 'my', '打开本机的运动档案、作品、实验和数据备份。', 'MY 个人中心'],
+  ['我的空间', 'my', '打开本机的运动档案、阅读和数据备份。', 'MY 个人中心'],
   ['运动档案', 'my?tab=motion', '回顾保存在本机的运动数据。', 'MY 个人记录'],
   ['城市足迹', 'my?tab=passport', '在本机查看城市护照和足迹。', 'MY 护照'],
   ['收藏与下载', 'my?tab=saved', '查看收藏的内容和下载记录。', 'MY 收藏夹'],
-  ['历史与实验', 'my?tab=history', '查看历史、期刊划线与本机实验记录。', 'MY 我的实验 实验存档 划线本'],
+  ['阅读历史', 'my?tab=history', '查看历史、期刊划线与收藏。', 'MY 已读 划线本'],
   ['时间胶囊', 'my?tab=tape', '打开本机的时间胶囊。', 'MY TAPE'],
   ['数据备份', 'my?tab=data', '在本机管理备份、导入与导出。', 'MY 恢复'],
 ];
 
 const routes = [
-  ['首页', 'home', '浏览五个世界，打开本期期刊。'],
+  ['首页', 'home', '从品牌首页进入互动复盘。'],
   ['经典版空间', 'space', '回到读过的文章，管理本机收藏、关注与阅读记录。', '最近访问 收藏夹 个人数据 导入 导出'],
   ['故事', 'story', '在 V1 导览中点选五个姓氏，读懂 HLGDW。', '关于我们 个人介绍'],
   ['田径', 'track', '读短跑与田赛报道，查看下一场比赛倒计时。', '田径新闻'],
@@ -65,11 +70,9 @@ const routes = [
   ['AI 资讯', 'ai', '浏览行业快讯、圈内热议与模型发布。', 'ai-ranking'],
   ['AI 大模型 Top 20 榜单', 'ai/aa', '按 Artificial Analysis 智能指数查看模型表现。', '排行榜 AA 综合能力榜'],
   ['Arena 榜单', 'ai/arena', '按 Arena 的评分查看模型排名。', 'LMArena 人类盲测榜'],
-  ['真实踩坑档案', 'field-notes', '查看工具实测、使用限制和适用人群。', 'Field Notes'],
   ['每周发布', 'weekly', '本期田径周报、AI 使用技巧和 AI 圈动态。', '周刊'],
   ['下期投票', 'poll', '选择下一期最想读的话题。', '选题'],
   ['公开讨论墙', 'discuss', '参与本周话题，查看大家的讨论。', '社区 留言'],
-  ['未来实验室 Labs', 'labs', '查看实验项目的进展，为感兴趣的项目催更。'],
   ['灵感好物 Store', 'store', '浏览数字产品和概念周边。', '商店 商品'],
   ['加入我们', 'join', '联系工作室，说明你想参与的共创项目。', '加入共创'],
   ['联系反馈', 'contact', '提交建议、问题或合作意向。', '联系我'],
@@ -87,16 +90,13 @@ const routes = [
 
 const tools = [
   ['第九道', 'race-lab', '输入百米成绩，看看冠军冲线时你在哪。', '百米模拟 反应时 第9道 Race Lab Ghost Run'],
-  ['创作台', 'studio', '用个人成绩、城市和照片制作海报。', 'Studio 海报 壁纸 号码布 城市限定'],
-  ['工程 AI 实测', 'ai/real-test', '试做工程题，查看推导与实测依据。', 'REAL TEST FPGA DSP Verilog'],
-  ['解法盲选', 'ai/real-test/blind', '两份解法，选出更可靠的一份。', 'AI 盲测'],
   ['城市护照', 'space?tab=passport', '在本机记录足迹。', '城市 足迹'],
-  ['原创专题', 'features', '从终点摄影到数字工程。', 'Originals'],
+  ['原创专题', 'features', '从经典比赛到终点摄影。', 'Originals'],
   ['运动员档案', 'track?tab=athletes', '查阅比赛成绩与原始出处。', 'Athletes'],
   ['训练日', 'training', '记录每次训练，查看周跑量和赛季成绩。', '训练日志 训练日记 训练打卡 训练记录 周跑量 training'],
   ['节奏卡', 'pace', '选一张照片，配上成绩、训练记录和个人短句，导出横版或竖版卡片。', '配速卡 节奏卡片 训练卡 运动海报 pace'],
   ['起跑反应测试', 'reaction', '看到 GO 立刻点按，查看最近十次的最佳反应和中位数。', '起跑反应 反应测试 反应时间 反应速度 reaction'],
-  ['百米实验室', 'track-lab', '输入百米成绩，比较选手冲线时的身位差。', '百米模拟器 百米赛道实时模拟器 100米 TrackLab 跑步'],
+  ['百米模拟', 'track-lab', '输入百米成绩，比较选手冲线时的身位差。', '百米模拟器 百米赛道实时模拟器 100米 TrackLab 跑步'],
   ['个人 PB 档案', 'pb', '保存短跑成绩、查看趋势，让两次成绩同场回放。', '百米 个人最好成绩 和自己比赛'],
   ['纪念号码布生成器', 'bib', '填写号码和昵称，制作自己的纪念号码布与手机壁纸。', '百米 参赛 跑步'],
   ['田径工具箱', 'tools', '换算速度、估算分段或设置训练倒计时。', '跑步计算器'],
@@ -106,8 +106,6 @@ const tools = [
   ['接力成绩估算', 'tools?tool=relay', '用各棒成绩估算接力总用时。'],
   ['训练倒计时', 'tools?tool=timer', '设置训练用时，打开计时器。', '计时器'],
   ['赛事倒计时', 'tools?tool=calendar', '查看离比赛日还有多久。', '赛历'],
-  ['AI 决策台', 'ai-assistant', '按任务、预算和能力偏好比较候选模型。', '决策台 模型决策台 AI模型决策台 决策卡 选模型 模型选择助手 AI模型选择助手 推荐大模型'],
-  ['Agent 工作流库', 'workflows', '按场景挑选任务模板，复制到自己的 AI 工具。', 'Agent Hub 提示词 指令 模板'],
 ];
 
 const plain = value => typeof value === 'string' ? value.trim() : '';
@@ -161,8 +159,11 @@ const base = [
   ...Object.entries(ARTICLES).map(([key, article]) => articleEntry(article, '#/weekly/' + key)),
   entry('快捷操作', '复制当前页面链接', () => {
     const [path, query] = location.hash.split('?');
-    const draft = path.startsWith('#/studio') && new URLSearchParams(query).has('draft');
-    return copyText(publicLink(draft ? path : location.hash || '#/home'));
+    const retained = /^#\/(?:trace\/(?:paris|deepseek)|ai\/(?:people|primer|companies)|track\/discussions|studio\/posters)$/.test(path);
+    const allowed = ['person','term','company','topic','p'];
+    const fields = [...new URLSearchParams(query)].filter(([k,v])=>allowed.includes(k)&&/^[a-z0-9-]+$/.test(v));
+    const target = path.startsWith('#/trace/') ? location.hash : path+(retained&&fields.length?'?'+new URLSearchParams(fields):'');
+    return copyText(publicLink(target || '#/home'));
   }, '将当前页地址复制到剪贴板。', '分享'),
   entry('快捷操作', '阅读田径周报第一期', '#/weekly/w1', ARTICLES.w1.title),
   entry('快捷操作', '下载 2027 田径赛历', () => {
@@ -201,24 +202,28 @@ async function modelEntries() {
 
 // 目录只加载公开检索字段，周榜和可全文查找的原文仍从各自的数据源读取。
 const publicIndex = () => import('./data/search-index.js');
+async function signalRows(name) {
+  const response=await fetch('/data/x/signal/'+name+'.json',{signal:AbortSignal.timeout(7000)});
+  if (!response.ok) throw Error(name);
+  return response.json();
+}
 const sources = new Map([
+  ['人物',async ()=>(await signalRows('people')).map(p=>
+    entry('AI 动态',p.name,'#/ai/people?person='+encodeURIComponent(p.id),p.role,p.company+' '+p.focus.join(' '),'关键人物'))],
+  ['词条',async ()=>(await signalRows('concepts')).map(p=>
+    entry('AI 动态',p.term,'#/ai/primer?term='+encodeURIComponent(p.id),p.oneLiner,p.english,'AI 知识库'))],
+  ['公司',async ()=>(await signalRows('companies')).map(p=>
+    entry('AI 动态',p.name,'#/ai/companies?company='+encodeURIComponent(p.id),p.summary,p.aliases.join(' '),'公司档案'))],
+
   ['今日版', async () => {
     const { getFeed, itemLink } = await import('./v2/feed.js');
     const { items, date } = await getFeed();
     return items.filter(row => row.desk === 'ai').map(row => entry('AI 资讯', row.title_zh || row.title,
       itemLink(row, date), row.summary, [row.title, ...row.tags].join(' '), row.source.name));
   }],
-  ['工程仪器', async () => (await import('./lab/index.js')).labIndex.map(row =>
-    entry('工程仪器', row.title, row.href, row.summary, '工程 LAB 实验', row.href.includes('/tools/') ? '快捷计算' : '仪器台', row.aliases))],
   ['世界地图', async () => (await import('./world/nodes.js')).nodes.map(node =>
     entry('世界城市', node.name, '#/world/cities/' + node.slug, [node.en, node.zone].join(' · '),
       '世界 城市 WORLD 地图 ' + node.slug, node.area + (node.guide ? ' · 城市指南' : ' · 时区'), [node.en, node.slug]))],
-  ['创作台模板', async () => {
-    const { templates, series, formats } = await import('./press/catalog.js');
-    return templates.map(t => entry('新版模板', t.name, '#/studio/templates/' + t.id, t.description,
-      ['STUDIO 海报 模板', t.id, t.city, ...t.sizes.flatMap(size => [size, formats[size][2]])].join(' '),
-      series[t.series][0] + ' · 模板库', [t.id]));
-  }],
   ['互动期刊', async () => (await import('./data/issue.js')).issue.map(row =>
     withBody(entry('期刊', row.title, row.href, row.lead, 'JOURNAL 期刊 ' + row.tag, '创刊号 · ' + row.tag, [row.mark]), ...row.chapters))],
   ['城市', async () => (await publicIndex()).cities.filter(row => row.slug !== 'hefei').map(row =>
@@ -227,21 +232,12 @@ const sources = new Map([
     entry('田径', row.name, '#/athletes/' + row.slug, row.summary, row.englishName, '运动员档案'))],
   ['原创专题', async () => (await publicIndex()).FEATURES.map(row =>
     entry('文章', row.title, '#/features/' + row.slug, row.summary, row.tag, '原创专题'))],
-  ['创作模板', async () => (await publicIndex()).templates.map(row =>
-    entry('实用工具', row.name, '#/studio/' + row.id, row.description, row.id, '创作台'))],
-  ['工程题库', async () => (await publicIndex()).tasks.map(row =>
-    entry('实用工具', row.title, '#/ai/real-test/' + row.id, row.prompt, row.domain, '工程 AI 实测'))],
   ['榜单', modelEntries],
-  ['档案', async () => (await getData('field-notes')).notes.filter(note => plain(note?.name))
-    .map(note => entry('踩坑档案', note.name, '#/field-notes?tool=' + encodeURIComponent(note.name),
-      [note.verdictText, note.free].filter(Boolean).join(' '), note.forWho, note.category))],
   ['好物', async () => (await publicIndex()).catalogue.map(item => ({
     ...entry('灵感好物', item.name, item.href, item.desc, [item.short, item.spec, item.file, item.series, item.scenario].filter(Boolean).join(' '),
       [item.cat, item.format, item.price].join(' · '), item.aliases),
     image: item.image,
   }))],
-  ['工作流', async () => (await publicIndex()).WORKFLOWS.map(flow =>
-    entry('工作流', flow.title, '#/workflows?id=' + encodeURIComponent(flow.id), flow.desc, 'Agent 提示词', flow.cat, flow.aliases))],
   ['赛事', async () => {
     const { season, eventLink } = await import('./v2/motion/season.js');
     return season.map(meet => entry('赛事', meet.name, eventLink(meet), meet.highlightNote,
@@ -253,8 +249,6 @@ const sources = new Map([
     return items.filter(p => ['live','archived'].includes(statusOf(p))).map(p =>
       entry('海报', p.zh, '#/studio/posters?p=' + p.slug, p.title, p.glyph + ' ' + p.slug, labels[p.type]));
   }],
-  ['实验室', async () => (await getData('labs')).items.filter(item => plain(item?.name) && !['track-lab', 'agent-hub'].includes(item.id))
-    .map(item => entry('未来实验室', item.name, '#/labs', item.desc, item.id, item.status))],
   ['地区', async () => (await import('./regions.js')).REGIONS.map(region => {
     const slug = textOf(region.slug, region.id);
     const name = textOf(region.name, region.title, slug);
@@ -322,30 +316,30 @@ const sources = new Map([
 const loaded = new Map();
 const pending = new Map();
 const categories = {
-  '工程仪器': '工具', '世界城市': '世界', '新版模板': '模板', '期刊': '文章',
-  '快速跳转': '栏目', '实用工具': '工具', '快捷操作': '工具', '未来实验室': '工具',
-  '文章检索': '文章', 'AI 模型': '模型', '灵感好物': '好物', '工作流': '工作流', '赛事': '赛事', '踩坑档案': '档案',
+  '世界城市': '世界', '期刊': '文章',
+  '快速跳转': '栏目', '实用工具': '工具', '快捷操作': '工具',
+  '文章检索': '文章', 'AI 模型': '模型', '灵感好物': '好物', '赛事': '赛事',
   '地区': '地区', '田径': '田径', '田径知识': '田径', '田径资讯': '文章', '文章': '文章',
   'AI 动态': 'AI 动态', '制作手记': '文章'
 };
 const historyKey = localKey('search');
-const quick = ['arena', 'lab', 'world', 'studio/templates', 'journal', 'my']
+const quick = ['trace', 'ai', 'track', 'world/cities', 'goods', 'my']
   .map(path => base.find(item => item.target === '#/' + path));
 const actions = base.filter(item => item.group === '快捷操作');
 // 命令使用明确的路由表，输入内容永远不会被解析为 URL 或执行代码。
 const commandPaths = {
   home:'home', arena:'arena', race:'arena/race', baton:'arena/baton', track:'track',
-  training:'training', pb:'pb', lab:'lab', chrono:'lab/chrono', scope:'lab/scope',
-  logic:'lab/logic', circuit:'lab/circuit', clock:'lab/clock', embed:'lab/embed',
-  tools:'lab/tools', intelligence:'lab/intelligence', compare:'lab/intelligence/compare',
-  cost:'lab/intelligence/cost', hardware:'lab/intelligence/hardware', benchmark:'lab/intelligence/benchmark',
-  world:'world', studio:'studio', templates:'studio/templates', collection:'studio/collection',
+  training:'training', pb:'pb', trace:'trace', paris:'trace/paris', deepseek:'trace/deepseek',
+  signal:'ai', people:'ai/people', history:'ai/history', goods:'goods', tools:'tools',
+  intelligence:'lab/intelligence', compare:'lab/intelligence/compare',
+  cost:'lab/intelligence/cost', hardware:'lab/intelligence/hardware',
+  world:'world', cities:'world/cities', posters:'studio/posters', collection:'studio/collection',
   journal:'journal', my:'my', tape:'my?tab=tape', v1:'v1'
 };
 const commands = Object.entries(commandPaths).map(([name,path]) => {
   const target = '#/' + path;
   const route = base.find(item => item.target === target);
-  return entry('快捷操作', '>' + name, target, route?.summary || '直接打开对应的实验仪器。', '', route?.title || '工程实验室');
+  return entry('快捷操作', '>' + name, target, route?.summary || '直接打开对应页面。', '', route?.title || '快捷操作');
 });
 commands.push(
   entry('快捷操作', '>复制本页链接', actions[0].target, '复制当前页面的分享地址。'),
@@ -425,7 +419,7 @@ function search(query) {
 
 function readHistory() {
   try {
-    return searchHistory(JSON.parse(storageGet(historyKey, '[]')));
+    return searchHistory(JSON.parse(storageGet(historyKey, '[]'))).filter(liveQuery);
   } catch { /* 损坏或不可访问的历史不阻止搜索。 */ }
   return [];
 }
@@ -709,7 +703,7 @@ export function initPalette() {
   filters = element('div', 'palette-filters');
   filters.setAttribute('role', 'toolbar');
   filters.setAttribute('aria-label', '按类型筛选');
-  for (const name of ['全部', '工具', '文章', '世界', '模板', '好物', '工作流', '模型', '赛事', '档案', '栏目', '地区', '田径', 'AI 动态']) {
+  for (const name of ['全部', '工具', '文章', '世界', '好物', '模型', '赛事', '栏目', '地区', '田径', 'AI 动态']) {
     const button = element('button', '', name);
     button.type = 'button';
     button.dataset.filter = name;

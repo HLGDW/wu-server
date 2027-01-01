@@ -33,6 +33,8 @@ RELOAD = {
     "#/ai", "#/sponsor", "#/field-notes", "#/news/0",
     "#/store/slides", "#/workflows", "#/space", "#/pb",
     "#/training", "#/pace", "#/credits", "#/reaction", "#/story", "#/store/mark-8k",
+    "#/trace/paris?at=90m", "#/trace/deepseek?at=paper", "#/goods",
+    "#/world/cities/hefei", "#/ai/primer", "#/track/calendar", "#/studio/templates",
 }
 SECTIONS = (
     "home track ai weekly store contact sponsor field-notes changelog track-lab "
@@ -41,6 +43,24 @@ SECTIONS = (
     "story join poll discuss labs ai/arena ai-ranking space pb tools bib workflows ai-assistant"
 )
 LEGACY = "home join track ai weekly story reaction contact discuss"
+X_SECTIONS = (
+    "trace trace/paris trace/paris?at=40m&view=share trace/paris?at=90m trace/paris?at=100m "
+    "trace/paris?at=92.5m&compare=kerley%2Cjacobs&view=share trace/deepseek trace/deepseek?at=paper "
+    "trace/deepseek?at=open-r1&view=share goods studio/collection studio/collection/cap studio/posters studio/posters?n=30 "
+    "ai/latest ai/people ai/companies ai/calendar ai/models ai/primer ai/history ai/pulse ai/insights "
+    "ai/timeline ai/radar ai/following ai/aa track/calendar track/records track/athletes track/discussions "
+    "track/data track/results arena race-lab world world/cities world/cities/hefei world/cities/beijing "
+    "world/cities/doha world/cities/paris today today/archive ledger journal my my/following"
+)
+# Explicit compatibility targets, independent of the application's route resolver.
+ARCHIVE = {
+    "goods": "v2 explore labs studio studio/labs studio/templates studio/templates/city studio/works "
+             "studio/versions studio/resources studio/city?city=hefei&work=poster",
+    "ai": "ai-assistant workflows field-notes ai/real-test ai/real-test/blind lab/intelligence/benchmark",
+    "track": "lab lab/chrono lab/scope lab/logic lab/circuit lab/clock lab/embed lab/tools lab/tools/adc-steps",
+    "features": "features/verilog-carry",
+    "studio/collection": "studio/collection/fft-bins",
+}
 
 
 def all_routes():
@@ -59,10 +79,13 @@ def all_routes():
         return json.JSONDecoder().raw_decode(js, match.end())[0]
 
     routes = {"": {}, "/rss.html": {}}
-    for name in SECTIONS.split():
+    for name in (*SECTIONS.split(), *X_SECTIONS.split()):
         routes["#/" + name] = {}
     for name in LEGACY.split():
         routes["#" + name] = {}
+    for target, aliases in ARCHIVE.items():
+        for key in aliases.split():
+            routes["#/" + key] = {"archived": "#/" + target}
     news, weekly = read("NEWS"), read("ARTICLES")
     products = json.loads((ROOT / "data/store.json").read_text(encoding="utf-8-sig"))["items"]
     if not (news and weekly and products):
@@ -77,10 +100,17 @@ def all_routes():
     # Keep exact titles for the original four. For new items, verify the slug,
     # public cover, detail headline, save target and real download or intent.
     original = {item["id"]: item["name"] for item in products}
+    goods = json.loads((ROOT / "data/x/goods/catalogue.json").read_text(encoding="utf-8-sig"))["items"]
+    active = {item["id"] for item in goods} | {slug for slug in PRODUCTS if slug.startswith("city-")}
+    if not active or not active.issubset(PRODUCTS):
+        raise ValueError("Missing independent product expectations for X goods")
     for slug in dict.fromkeys([*original, *PRODUCTS]):
+        if slug not in active:
+            routes["#/store/" + slug] = {"archived": "#/store"}
+            continue
         routes["#/store/" + slug] = {"product": slug, "legacyName": original.get(slug),
                                      "download": DOWNLOADS.get(slug)}
-    routes["#/store?page=all"] = {"catalogue": list(PRODUCTS)}
+    routes["#/store?page=all"] = {"catalogue": sorted(active)}
     return routes
 
 

@@ -6,7 +6,7 @@ export function reactionPanel() {
       <p class="home-kicker" lang="en">STARTING BLOCKS</p>
       <h1 id="reactionTitle">你的起跑反应<br>有多快？</h1>
       <p>点一次准备。看到 <strong lang="en">GO</strong>，立刻再点一次。<br>也可以选中计时区，按空格或回车。</p>
-      <a class="home-more" href="#/track-lab">去百米实验室跑一场 ↗</a>
+      <a class="home-more" href="#/track-lab">去百米模拟跑一场 ↗</a>
     </div>
     <div class="start-console">
       <button id="reactionPad" type="button" data-state="idle" aria-describedby="reactionNote">

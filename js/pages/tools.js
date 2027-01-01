@@ -236,7 +236,7 @@ export default function render(view, { signal, params }) {
     </div>
     <span class="sr-only" role="status" id="tools-status"></span>
     <nav class="tools-more" aria-label="更多田径应用"><a href="#/pb">记录个人成绩</a>
-      <a href="#/track-lab">百米实验室</a><a href="#/bib">制作纪念号码布</a>
+      <a href="#/track-lab">百米模拟</a><a href="#/bib">制作纪念号码布</a>
       <a href="#/store/training">下载训练记录表</a></nav>
   </section>`;
   const result = view.querySelector('.tools-result');

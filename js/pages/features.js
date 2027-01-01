@@ -1,4 +1,5 @@
-import { FEATURES } from '../data/features.js';
+import { FEATURES as archive } from '../data/features.js';
+const FEATURES = archive.filter(row => row.slug !== 'verilog-carry');
 import { esc, safeURL } from '../utils.js';
 import { bindReader } from '../reading-progress.js';
 import { readState } from '../library.js';
@@ -150,7 +151,6 @@ function bindLab(lab, signal) {
 
 function story(item) {
   const next = FEATURES[(FEATURES.indexOf(item) + 1) % FEATURES.length];
-  const studio = new URLSearchParams({ title:item.title, detail:item.summary, note:'HLGDW · 原创专题' });
   return `<article class="fo-story">
     <progress class="fo-progress" max="100" value="0" aria-label="专题阅读进度"></progress>
     <header><a href="#/features" data-return-list>← 原创专题</a><span>${esc(item.tag)} · 约 ${per(item)} 分钟</span></header>
@@ -161,7 +161,6 @@ function story(item) {
         <div class="fo-controls">
           <button type="button" class="save-item" data-save="${item.href}" data-title="${esc(item.title)}" data-kind="专题">收藏</button>
           <button type="button" data-share-feature>复制链接</button>
-          <a href="#/studio/article?${esc(studio.toString())}">制作分享卡 ↗</a>
         </div>
       </div>
     </div>

@@ -1,0 +1,334 @@
+{
+  "snapshots": [
+    {
+      "date": "2026-12-28",
+      "board": "arena",
+      "sourceCommit": "31f23270a7ca902583ba147e6a458483149bfd23",
+      "sourceName": "LMArena Leaderboard (Text Overall)",
+      "sourceUrl": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+      "method": "arena-overall",
+      "models": [
+        {
+          "id": "gpt-6-3-astra-max",
+          "name": "GPT-6.3 Astra (Max)",
+          "rank": 1
+        },
+        {
+          "id": "gemini-4-carbon-high",
+          "name": "Gemini 4 Carbon (High)",
+          "rank": 2
+        },
+        {
+          "id": "gemini-4-argon-high",
+          "name": "Gemini 4 Argon (High)",
+          "rank": 3
+        },
+        {
+          "id": "gemini-4-neon-xhigh",
+          "name": "Gemini 4 Neon (xHigh)",
+          "rank": 4
+        },
+        {
+          "id": "claude-fable-5-1-max",
+          "name": "Claude Fable 5.1 (Max)",
+          "rank": 5
+        },
+        {
+          "id": "claude-opus-5-5-high",
+          "name": "Claude Opus 5.5 (High)",
+          "rank": 6
+        },
+        {
+          "id": "muse-wonder-max",
+          "name": "Muse Wonder (Max)",
+          "rank": 7
+        },
+        {
+          "id": "gemini-4-hydrogen-xhigh",
+          "name": "Gemini 4 Hydrogen (xHigh)",
+          "rank": 8
+        },
+        {
+          "id": "claude-opus-5-max",
+          "name": "Claude Opus 5 (Max)",
+          "rank": 9
+        },
+        {
+          "id": "gemini-helium-xhigh",
+          "name": "Gemini Helium (xHigh)",
+          "rank": 10
+        },
+        {
+          "id": "claude-opus-5-high",
+          "name": "Claude Opus 5 (High)",
+          "rank": 11
+        },
+        {
+          "id": "claude-opus-4-6-high",
+          "name": "Claude Opus 4.6 (High)",
+          "rank": 12
+        },
+        {
+          "id": "gemini-3-8-flash-high",
+          "name": "Gemini 3.8 Flash (High)",
+          "rank": 13
+        },
+        {
+          "id": "claude-opus-4-6",
+          "name": "Claude Opus 4.6",
+          "rank": 14
+        },
+        {
+          "id": "mimo-v2-6-pro",
+          "name": "MiMo-V2.6-Pro",
+          "rank": 15
+        },
+        {
+          "id": "muse-spark-1-3-max",
+          "name": "Muse Spark 1.3 (Max)",
+          "rank": 16
+        },
+        {
+          "id": "claude-fable-5-high",
+          "name": "Claude Fable 5 (High)",
+          "rank": 17
+        },
+        {
+          "id": "claude-opus-4-7-high",
+          "name": "Claude Opus 4.7 (High)",
+          "rank": 18
+        },
+        {
+          "id": "gemini-3-7-flash-high",
+          "name": "Gemini 3.7 Flash (High)",
+          "rank": 19
+        },
+        {
+          "id": "qwen3-8-max",
+          "name": "Qwen3.8-Max",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "board": "aa",
+      "sourceCommit": "75990761194460ed45d01a5114c188c108212753",
+      "sourceName": "Artificial Analysis Intelligence Index v5.1.1",
+      "sourceUrl": "https://artificialanalysis.ai/evaluations/artificial-analysis-intelligence-index",
+      "method": "aa-v5.1.1",
+      "models": [
+        {
+          "id": "claude-opus-5-6-max",
+          "name": "Claude Opus 5.6 (max)",
+          "rank": 1
+        },
+        {
+          "id": "claude-fable-5-2-max",
+          "name": "Claude Fable 5.2 (max)",
+          "rank": 2
+        },
+        {
+          "id": "gpt-6-3-astra-max",
+          "name": "GPT-6.3 Astra (max)",
+          "rank": 3
+        },
+        {
+          "id": "gemini-4-neon-xhigh",
+          "name": "Gemini 4 Neon (xhigh)",
+          "rank": 4
+        },
+        {
+          "id": "claude-sonnet-5-6-max",
+          "name": "Claude Sonnet 5.6 (max)",
+          "rank": 5
+        },
+        {
+          "id": "gemini-4-carbon-high",
+          "name": "Gemini 4 Carbon (high)",
+          "rank": 6
+        },
+        {
+          "id": "gemini-helium-xhigh",
+          "name": "Gemini Helium (xhigh)",
+          "rank": 7
+        },
+        {
+          "id": "gpt-6-2-sol-max",
+          "name": "GPT-6.2 Sol (max)",
+          "rank": 8
+        },
+        {
+          "id": "gpt-6-1-terra-max",
+          "name": "GPT-6.1 Terra (max)",
+          "rank": 9
+        },
+        {
+          "id": "muse-wonder-full-max",
+          "name": "Muse Wonder Full (max)",
+          "rank": 10
+        },
+        {
+          "id": "minimax-m4-max",
+          "name": "MiniMax-M4 (max)",
+          "rank": 11
+        },
+        {
+          "id": "kimi-k3-1-pro-max",
+          "name": "Kimi K3.1 Pro (max)",
+          "rank": 12
+        },
+        {
+          "id": "muse-wonder-max",
+          "name": "Muse Wonder (max)",
+          "rank": 13
+        },
+        {
+          "id": "deepseek-v4-1-flash-1214-max",
+          "name": "DeepSeek V4.1 Flash 1214 (max)",
+          "rank": 14
+        },
+        {
+          "id": "qwen4-max",
+          "name": "Qwen4 Max",
+          "rank": 15
+        },
+        {
+          "id": "muse-ember-1-1-max",
+          "name": "Muse Ember 1.1 (max)",
+          "rank": 16
+        },
+        {
+          "id": "glm-5-4-max",
+          "name": "GLM-5.4 (max)",
+          "rank": 17
+        },
+        {
+          "id": "mistral-5-flash-max",
+          "name": "Mistral 5 Flash (max)",
+          "rank": 18
+        },
+        {
+          "id": "amazon-ergo",
+          "name": "Amazon Ergo",
+          "rank": 19
+        },
+        {
+          "id": "grok-4-7-xhigh",
+          "name": "Grok 4.7 (xhigh)",
+          "rank": 20
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "board": "arena",
+      "sourceCommit": "75990761194460ed45d01a5114c188c108212753",
+      "sourceName": "LMArena Leaderboard (Text, Style-Controlled)",
+      "sourceUrl": "https://arena.ai/leaderboard/chat/text",
+      "method": "arena-style-controlled",
+      "models": [
+        {
+          "id": "gpt-6-3-astra-max",
+          "name": "GPT-6.3 Astra (Max)",
+          "rank": 1
+        },
+        {
+          "id": "gemini-4-carbon-high",
+          "name": "Gemini 4 Carbon (High)",
+          "rank": 2
+        },
+        {
+          "id": "gemini-4-argon-high",
+          "name": "Gemini 4 Argon (High)",
+          "rank": 3
+        },
+        {
+          "id": "gemini-4-neon-xhigh",
+          "name": "Gemini 4 Neon (xHigh)",
+          "rank": 4
+        },
+        {
+          "id": "muse-wonder-max",
+          "name": "Muse Wonder (Max)",
+          "rank": 5
+        },
+        {
+          "id": "claude-fable-5-2-max",
+          "name": "Claude Fable 5.2 (Max)",
+          "rank": 6
+        },
+        {
+          "id": "claude-fable-5-high",
+          "name": "Claude Fable 5 (High)",
+          "rank": 7
+        },
+        {
+          "id": "claude-opus-4-6-high",
+          "name": "Claude Opus 4.6 (High)",
+          "rank": 8
+        },
+        {
+          "id": "claude-opus-5-5-high",
+          "name": "Claude Opus 5.5 (High)",
+          "rank": 9
+        },
+        {
+          "id": "claude-fable-5-1-max",
+          "name": "Claude Fable 5.1 (Max)",
+          "rank": 10
+        },
+        {
+          "id": "claude-opus-4-7-high",
+          "name": "Claude Opus 4.7 (High)",
+          "rank": 11
+        },
+        {
+          "id": "gemini-3-8-flash-high",
+          "name": "Gemini 3.8 Flash (High)",
+          "rank": 12
+        },
+        {
+          "id": "muse-spark-1-3-max",
+          "name": "Muse Spark 1.3 (Max)",
+          "rank": 13
+        },
+        {
+          "id": "gemini-helium-xhigh",
+          "name": "Gemini Helium (xHigh)",
+          "rank": 14
+        },
+        {
+          "id": "claude-opus-4-6",
+          "name": "Claude Opus 4.6",
+          "rank": 15
+        },
+        {
+          "id": "gemini-4-hydrogen-xhigh",
+          "name": "Gemini 4 Hydrogen (xHigh)",
+          "rank": 16
+        },
+        {
+          "id": "claude-opus-4-7",
+          "name": "Claude Opus 4.7",
+          "rank": 17
+        },
+        {
+          "id": "muse-spark-1-2-xhigh",
+          "name": "Muse Spark 1.2 (xHigh)",
+          "rank": 18
+        },
+        {
+          "id": "claude-opus-5-6-medium",
+          "name": "Claude Opus 5.6 (Medium)",
+          "rank": 19
+        },
+        {
+          "id": "claude-sonnet-5-6-medium",
+          "name": "Claude Sonnet 5.6 (Medium)",
+          "rank": 20
+        }
+      ]
+    }
+  ]
+}

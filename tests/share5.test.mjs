@@ -38,7 +38,9 @@ test('旧 31 条链接及每个已发布实体都有唯一的可分享路径', a
     '#/ai/real-test', '#/race-lab', '#/race-lab?vs=su', '#/race-lab?vs=bolt'
   ];
   for (const route of expected) assert.ok(routes.has(route), route);
-  assert.deepEqual([...routes].filter(href => href.includes('?')).sort(), ['#/race-lab?vs=bolt', '#/race-lab?vs=su']);
+  assert.deepEqual([...routes].filter(href => href.includes('?')).sort(), ['#/race-lab?vs=bolt', '#/race-lab?vs=su',
+    '#/trace/deepseek?at=paper&view=share', '#/trace/paris?at=100m&view=share',
+    '#/trace/paris?at=40m&view=share', '#/trace/paris?at=90m&view=share']);
   assert.ok(![...routes].some(href => /^#\/(space|training|pb|pace|bib)\b/.test(href)));
   assert.deepEqual((await readdir(path('share'))).filter(f => f.endsWith('.html')).sort(),
     [...ids].map(key => key + '.html').sort());
@@ -48,16 +50,17 @@ test('分享入口与 OG、Twitter、结构化数据、封面和原始署名一�
   const titles = new Set();
   for (const row of shares) {
     const page = await readFile(path('share/' + row.key + '.html'), 'utf8');
+    assert.equal(page.includes('content="noindex, follow"'),row.archived,row.key);
     const canonical = origin + 'share/' + row.key;
     const image = origin + row.cover.slice(1);
     for (const fragment of [
-      '<title>' + esc(row.title) + ' · HLGDW</title>', '<body data-entry="' + row.href + '">',
+      '<title>' + esc(row.title) + ' · HLGDW</title>', '<body data-entry="' + esc(row.href) + '">',
       'rel="canonical" href="' + canonical + '"', 'name="description" content="' + esc(row.intro) + '"',
       'property="og:url" content="' + canonical + '"', 'property="og:title" content="' + esc(row.title) + '"',
       'property="og:image" content="' + image + '"', 'property="og:image:type" content="image/jpeg"',
       'property="og:image:width" content="1200"', 'property="og:image:height" content="630"',
       'name="twitter:image" content="' + image + '"', 'name="twitter:card" content="summary_large_image"',
-      '<noscript><article', 'href="/' + row.href + '"'
+      '<noscript><article', 'href="/' + esc(row.href) + '"'
     ]) assert.ok(page.includes(fragment), row.key + ' ' + fragment);
     const data = JSON.parse(page.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
     assert.equal(data.url, canonical);
@@ -77,11 +80,11 @@ test('分享入口与 OG、Twitter、结构化数据、封面和原始署名一�
   assert.equal(titles.size, shares.length);
 });
 
-test('站点地图只有规范地址，覆盖所有已生成分享页，排除个人状态和别名', async () => {
+test('站点地图只有规范地址，仅覆盖在刊分享页，排除个人状态和别名', async () => {
   const sitemap = await readFile(path('sitemap.xml'), 'utf8');
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   assert.equal(new Set(urls).size, urls.length);
-  assert.deepEqual(urls, [origin, origin + 'rss', ...shares.map(row => origin + 'share/' + row.key)]);
+  assert.deepEqual(urls, [origin, origin + 'rss', ...shares.filter(row=>!row.archived).map(row => origin + 'share/' + row.key)]);
   for (const url of urls) assert.doesNotMatch(url, /[?#]|\.html$/);
 });
 

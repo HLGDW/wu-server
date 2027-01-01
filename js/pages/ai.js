@@ -6,8 +6,8 @@ import { copyText, esc, navigateTo, toast } from '../utils.js';
 import { makePoster } from '../poster.js';
 
 const sections = [
-  ['ai', '双榜'], ['lab/intelligence', '模型图鉴'], ['ai/real-test', '工程实测'], ['ai-assistant', '决策台'],
-  ['ai-desk', 'AI 动态'], ['workflows', '工作流'], ['field-notes', '工具档案']
+  ['ai', 'AI 资讯'], ['lab/intelligence', '模型图鉴'], ['ai/history', '榜单历史'],
+  ['ai/people', '人物'], ['ai/primer', '知识库']
 ];
 
 export function aiSections(current) {
@@ -240,15 +240,10 @@ export default async function render(page, { hash, params, signal }) {
   page.innerHTML = `<div class="ai-lab">
     ${aiSections('ai')}
     <header class="ai-title">
-      <h1>AI 实验室</h1>
+      <h1>AI 模型双榜</h1>
       <p>第三方双榜 · ${esc(data.updatedAt || '日期未知')}（${freshness(data.updatedAt)}）</p>
     </header>
-    <aside class="rt-entry" aria-label="HLGDW 工程实测">
-      <span lang="en" aria-hidden="true">A/B</span>
-      <p><strong>工程 AI 实测</strong>用同一道题，核对不同答案。</p>
-      <div class="ai-actions"><a class="ai-link" href="#/ai/real-test">浏览题库</a>
-        <a class="btn ghost" href="#/ai/real-test/blind">盲选解法</a></div>
-    </aside>
+    <a class="ai-link" href="#/ai/history">查阅两份榜单的历史快照 ↗</a>
     <section id="modelCompare" class="ai-workbench" aria-labelledby="compareTitle">
       <div>
         <h2 id="compareTitle" tabindex="-1">模型对比台</h2>
@@ -261,7 +256,6 @@ export default async function render(page, { hash, params, signal }) {
           <button type="button" class="btn ghost" id="compareLeaders">对比两榜榜首</button>
           <button type="button" id="clearCompare">清空</button>
           <button type="button" class="btn ghost" id="shareCompare">复制对比链接</button>
-          <a class="ai-link" id="compareStudio" hidden>制作对比卡</a>
         </div>
       </div>
       <p class="ai-fine" role="status" id="compareStatus"></p>
@@ -323,13 +317,6 @@ export default async function render(page, { hash, params, signal }) {
     find('#clearCompare').hidden = !selected.length;
     find('#shareCompare').hidden = !selected.length;
     find('#shareCompare').disabled = selected.length < 2;
-    const studio = find('#compareStudio');
-    studio.hidden = selected.length < 2;
-    studio.href = '#/studio/ai-compare?' + new URLSearchParams({
-      title: BOARDS[key].label, value: 'TOP 20',
-      detail: picked.map(item => item.name + (item.ranks[key] ? ' #' + item.ranks[key].rank : ' 未上榜')).join(' · '),
-      note: BOARDS[key].source + ' · 双榜文件 ' + (data.updatedAt || '日期未知')
-    });
     find('#compareStatus').textContent = message || (selected.length >= 2
       ? `已选 ${selected.length} / ${LIMIT} 个模型`
       : selected.length ? '再选 1 个即可对比。' : '');

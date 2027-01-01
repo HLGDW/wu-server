@@ -1,6 +1,6 @@
 // Never cache an API reply, a reader's input, search parameters or large downloads.
 // Network always wins. Keep the last public copy only for an interrupted connection.
-const CACHE = 'hlgdw-public-v2-current-1';
+const CACHE = 'hlgdw-public-x-1';
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const name of await caches.keys()) {

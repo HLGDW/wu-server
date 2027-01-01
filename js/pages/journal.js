@@ -6,9 +6,6 @@ import { esc, toast, copyText, publicLink } from '../utils.js';
 
 const name = 'journal-highlights';
 const parts = [288,176,167,161,166]; // Berlin video splits, hundredths of a second.
-const press = (title,detail) => '#/studio/templates/h-quote?' + new URLSearchParams({
-  title:detail.slice(0,60), value:'001', detail:title, note:'HLGDW JOURNAL'
-});
 const cover = () => `<div class="jn-head">
   <div><img class="jn-print-logo" src="/assets/hlgdw-logo.svg" alt="HLGDW" width="1521" height="534"><span>HLGDW &nbsp; / &nbsp; JOURNAL &nbsp; 001</span><h1>终点之外</h1>
   <p>一场百米有多长？用秒表、相机与一张分段表，分别作答。</p>
@@ -63,7 +60,7 @@ function story(item, printing=false) {
       <div class="jn-actions">
        <button data-share-feature>复制链接</button>
        <button class="save-item" data-save="${item.href}" data-kind="文章" data-title="${item.title}">收藏</button>
-       <button data-print>打印 / PDF</button><a href="${esc(press(item.title,item.lead))}">做引语卡 ↗</a>
+       <button data-print>打印 / PDF</button><a href="#/trace/paris">互动复盘 ↗</a>
       </div><div class="jn-toc">${item.chapters.map(([title])=>`<button data-toc>${title}</button>`).join('')}</div>
       <div class="jn-markbar"><span>可在同一段内选择文字</span><button data-mark>保存划线</button></div>`}
     ${item.chapters.map(([title,...paragraphs],k)=>`<section data-part>
@@ -117,7 +114,7 @@ async function highlights(page,item,signal) {
       p.append(text.slice(start));
     }
     book.innerHTML=notes.length ? '<h2>本篇划线</h2>'+notes.map((r,k)=>`<div><p>${esc(r.quote)}</p>
-      <button data-remove="${k}">移除</button>${r.quote.length<=60?`<a href="${esc(press(item.title,r.quote))}">做引语卡 ↗</a>`:''}</div>`).join('') : '';
+      <button data-remove="${k}">移除</button></div>`).join('') : '';
     book.querySelectorAll('button').forEach((btn,k)=>btn.onclick=async()=>{
       if(await saveGroup(name,state,state.value.filter(r=>r.id!==notes[k].id))) paint();
       else toast('移除失败，请重新载入后再试。');

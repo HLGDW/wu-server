@@ -1,3 +1,4 @@
+import { traceKey, traceRoute } from './x/trace-links.js';
 // Shared UI primitives. Content from feeds, the API and URL parameters is plain text.
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => entities[ch]);
@@ -8,9 +9,16 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 export function publicLink(href) {
   // Keep every custom state inside the fragment. Only the two public demo
   // opponents have a fixed share page. Never turn personal splits into a path.
-  const route = typeof href === 'string' && href.startsWith('#/') ? href : '#/home';
+  let route = typeof href === 'string' && href.startsWith('#/') ? href : '#/home';
+  const trace = route.match(/^#\/trace\/(paris|deepseek)\?(.+)$/);
+  if (trace) {
+    const q = new URLSearchParams(trace[2]);
+    route = traceRoute({id:trace[1],at:q.get('at'),compare:(q.get('compare')||'').split(',')});
+    if (!q.has('compare')) route=route.replace('&compare=lyles,thompson','');
+  }
   let key;
-  if (route === '#/v1') key = 'v1';
+  if (/^#\/trace(?:\/|$)/.test(route)) key = traceKey(route);
+  else if (route === '#/v1') key = 'v1';
   else if (/^#\/(?:arena(?:\/race|\/baton)?|lab(?:\/tools|\/chrono|\/intelligence)?|world(?:\/cities)?|studio(?:\/templates|\/collection)?|journal)$/.test(route))
     key = 'v1-' + route.slice(2).replaceAll('/', '-');
   else if (/^#\/journal\/features\/(?:bolt-958|photo-finish|human-limit)$/.test(route))

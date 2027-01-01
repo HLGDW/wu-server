@@ -6,7 +6,8 @@ import { day, deskNames, external, stamp, statusNames, stories } from './desk.js
 
 const summaryLabels = new Map([['feed','来源摘要'],['editor','编辑注'],['machine','机译']]);
 const tabs = [
-  ['latest','快讯'], ['pulse','热议'], ['models','模型'], ['calendar','日历'], ['radar','双榜']
+  ['latest','快讯'], ['pulse','热议'], ['people','人物'], ['companies','公司'], ['models','模型'],
+  ['primer','知识库'], ['calendar','日历'], ['radar','双榜'], ['history','历史'], ['following','关注']
 ];
 
 export function header(key, feed, title = 'AI 资讯') {
@@ -101,10 +102,10 @@ export function row(item, { evidence = false, labeled = false } = {}) {
     </div></li>`;
 }
 
-export function brief(item) {
+export function brief(item, render = esc) {
   const type = summaryLabels.get(item.summary_type);
   return item.summary && item.summary !== item.title ?
-    `<p class="sig-brief">${type ? `<small>${esc(type)}</small> ` : ''}${esc(item.summary)}</p>` : '';
+    `<p class="sig-brief">${type ? `<small>${esc(type)}</small> ` : ''}${render(item.summary)}</p>` : '';
 }
 
 const notices = new Map([
@@ -155,7 +156,7 @@ export function bind(view, rows, signal) {
       <button autofocus type="button" data-sig-close>关闭</button></div>
       <h3>${esc(item.title)}</h3>${evidencePanel(item)}
       <a class="sig-deep" href="${refURL(item, true)}">查看完整记录</a>`;
-    view.append(dialog);
+    (view.querySelector('.signal') || view).append(dialog);
     dialog.addEventListener('close', event => {
       event.target.remove();
       if (!signal.aborted && opener.isConnected) opener.focus({ preventScroll: true });

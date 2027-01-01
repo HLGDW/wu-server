@@ -1,0 +1,89 @@
+{
+  "revision": "2027-01-01",
+  "items": [
+    {
+      "id": "relay-ruling",
+      "date": "2026-12-03",
+      "category": "赛制与判罚",
+      "title": "交接棒踩线，该看人还是看棒？",
+      "summary": "世界田联《竞赛规则与技术规则》收录了接力区内的交接判定。交接从接棒者第一次触棒开始，到接棒者单独持棒结束。",
+      "question": "先停在第一次触棒，再看交棒者松手那一帧。如果接棒者的脚已经踩出区，哪一帧能帮助判定棒的位置？",
+      "source": "世界田联",
+      "url": "https://www.worldathletics.org/en/organisation/documents/book-of-rules",
+      "related": "#/track-desk/relay-zone-and-baton",
+      "label": "接力判罚速查",
+      "dateType": "文件更新",
+      "href": "#/track/discussions?topic=relay-ruling"
+    },
+    {
+      "id": "yan-rising-star",
+      "date": "2026-12-01",
+      "category": "竞技状态",
+      "title": "严子怡两次越过 70 米，如何看她的稳定性？",
+      "summary": "严子怡在厦门投出 71.74 米，在名古屋以 70.46 米夺得亚运会女子标枪冠军。",
+      "question": "比较两场的最好一投之外，能否找到每轮成绩和有效试投率？两次高峰还不足以描述一整个赛季。",
+      "source": "中国体育报 · 国家体育总局",
+      "url": "https://www.sport.gov.cn/n20001280/n20745751/c30203266/content.html",
+      "related": "#/athletes/yan-ziyi",
+      "label": "查看严子怡档案",
+      "dateType": "报道发布",
+      "href": "#/track/discussions?topic=yan-rising-star"
+    },
+    {
+      "id": "beijing-relay",
+      "date": "2026-11-16",
+      "category": "战术复盘",
+      "title": "北京世锦赛，百米主力该不该兼项混合接力？",
+      "summary": "北京世锦赛男子和女子百米决赛分别排在 2027 年 9 月 11 日、12 日晚，混合 4 × 100 米接力决赛安排在 13 日。",
+      "question": "假如你排棒次，会把刚跑完个人决赛的选手放进阵容，还是留给合练更多的接力队员？最终参赛名单以赛前公告为准。",
+      "source": "中国体育报 · 国家体育总局",
+      "url": "https://www.sport.gov.cn/n20001280/n20067662/n20067613/c30168372/content.html",
+      "related": "#/meets/world-athletics-championships-beijing-2027",
+      "label": "北京世锦赛赛程",
+      "dateType": "报道发布",
+      "href": "#/track/discussions?topic=beijing-relay"
+    },
+    {
+      "id": "chen-record",
+      "date": "2026-09-26",
+      "category": "竞技状态",
+      "title": "陈妤颉的 11.06 秒，和谁比才有意义？",
+      "summary": "陈妤颉在名古屋跑出 11.06 秒，将亚运会女子百米赛会纪录提高 0.09 秒。",
+      "question": "拿赛会纪录衡量历史位置，拿同一名选手的合法风速成绩跟踪状态。换成第二种比较，结论会变吗？",
+      "source": "中国体育报 · 国家体育总局",
+      "url": "https://www.sport.gov.cn/n4/n30039867/n30039910/c30074822/content.html",
+      "related": "#/news/chen-yujie-1106",
+      "label": "阅读赛场报道",
+      "dateType": "报道发布",
+      "href": "#/track/discussions?topic=chen-record"
+    },
+    {
+      "id": "shoe-approval",
+      "date": "2026-03-19",
+      "category": "装备科技",
+      "title": "一双碳板鞋，够不够资格上跑道？",
+      "summary": "世界田联将鞋类规定单列为 C2.1A。此处引用的版本于 2026 年 4 月 20 日生效，赛前需核对规则库中的现行版本。",
+      "question": "把同一双鞋分别放进公路赛和场地赛，除了碳板，还应核对哪些项目限制、型号和批准条件？",
+      "source": "世界田联",
+      "url": "https://www.worldathletics.org/en/organisation/documents/book-of-rules",
+      "related": "#/track-desk?section=official",
+      "label": "查阅官方入口",
+      "dateType": "文件更新",
+      "href": "#/track/discussions?topic=shoe-approval"
+    },
+    {
+      "id": "paris-100m",
+      "date": "2024-08-04",
+      "category": "战术复盘",
+      "title": "还剩 10 米，莱尔斯如何追回第一？",
+      "summary": "巴黎奥运会男子百米决赛，莱尔斯在 90 米时仍落后，终点以 0.005 秒优势夺冠。",
+      "question": "把标尺停在 90 米与终点，对照官方分段用时。仅凭这两组数，能分清谁在加速、谁在减速吗？",
+      "source": "巴黎奥运会 · 田径官方成绩册",
+      "url": "https://iaafmedia.s3.amazonaws.com/misc/olympics/OG2024_ATHLETICS.pdf#page=5",
+      "related": "#/trace/paris",
+      "label": "进入巴黎百米复盘",
+      "dateType": "官方赛果",
+      "href": "#/track/discussions?topic=paris-100m"
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+[
+  {
+    "id": "pre-training",
+    "term": "预训练",
+    "english": "Pre-training",
+    "oneLiner": "模型先从大量数据中学习语言规律和通用知识。",
+    "whyItMatters": "报道写「训练花费」时，先看数字是否还包括后续的长文本训练和对齐。",
+    "category": "训练阶段",
+    "aliases": [],
+    "source": {
+      "name": "DeepSeek-V3 技术报告",
+      "url": "https://arxiv.org/abs/2412.19437"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "context-extension",
+    "term": "上下文扩展",
+    "english": "Context extension",
+    "oneLiner": "通过额外训练或调整位置编码，让模型处理更长的输入。",
+    "whyItMatters": "窗口写着 128K，只说明能容纳的长度。要判断能否找到中间那行数字，还得看长文本检索测试。",
+    "category": "训练阶段",
+    "aliases": [
+      "上下文窗口"
+    ],
+    "source": {
+      "name": "DeepSeek-V3 技术报告",
+      "url": "https://arxiv.org/abs/2412.19437"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "post-training",
+    "term": "后训练",
+    "english": "Post-training",
+    "oneLiner": "在基础模型上继续训练，改善指令跟随、推理或回答风格。",
+    "whyItMatters": "同一底座可以分出不同产品。比较两个版本时，先确认它们在哪个阶段分开。",
+    "category": "训练阶段",
+    "aliases": [],
+    "source": {
+      "name": "DeepSeek-V3 技术报告",
+      "url": "https://arxiv.org/abs/2412.19437"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "ablation",
+    "term": "消融实验",
+    "english": "Ablation study",
+    "oneLiner": "在其他条件尽量相同时去掉一项设计，观察结果怎样变。",
+    "whyItMatters": "如果最终训练账单明确排除消融实验，尝试失败方案的成本就没有算进去。",
+    "category": "评测与证据",
+    "aliases": [
+      "消融研究"
+    ],
+    "source": {
+      "name": "DeepSeek-V3 技术报告",
+      "url": "https://arxiv.org/abs/2412.19437"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "capex",
+    "term": "资本开支",
+    "english": "CapEx",
+    "oneLiner": "公司为服务器、机房等长期资产投入的资金。",
+    "whyItMatters": "同一批机器可以训练多个模型，再用于推理。把整座机房的投资都算给一个版本，会把成本算高。",
+    "category": "算力与成本",
+    "aliases": [
+      "资本性支出"
+    ],
+    "source": {
+      "name": "Alphabet 2025 年二季度业绩会",
+      "url": "https://abc.xyz/investor/events/event-details/2025/2025-Q2-Earnings-Call/default.aspx"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "gpu-hours",
+    "term": "GPU 卡时",
+    "english": "GPU-hours",
+    "oneLiner": "一块 GPU 使用一小时计一个卡时。100 块卡并行跑 10 小时，合计 1,000 卡时。",
+    "whyItMatters": "把卡时乘以假设租价能估算算力费用。实际采购、研究人力和前期试错要另查。",
+    "category": "算力与成本",
+    "aliases": [
+      "GPU 小时",
+      "GPU 时",
+      "卡时"
+    ],
+    "source": {
+      "name": "DeepSeek-V3 技术报告",
+      "url": "https://arxiv.org/abs/2412.19437"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "moe",
+    "term": "混合专家",
+    "english": "MoE",
+    "oneLiner": "模型把工作分给一组专家模块，每处理一个词元只激活其中一部分。",
+    "whyItMatters": "总参数关系到存储需求，每个词元的激活参数更接近单步计算规模。看发布稿时要分清这两个数。",
+    "category": "模型结构",
+    "aliases": [
+      "混合专家架构"
+    ],
+    "source": {
+      "name": "DeepSeek-V3 技术报告",
+      "url": "https://arxiv.org/abs/2412.19437"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "distillation",
+    "term": "知识蒸馏",
+    "english": "Distillation",
+    "oneLiner": "用教师模型的输出或示范来训练另一个模型。",
+    "whyItMatters": "学生能模仿一部分解题方法，能否迁移到新任务要另测。相似回答也不足以单独证明蒸馏关系。",
+    "category": "训练阶段",
+    "aliases": [
+      "蒸馏"
+    ],
+    "source": {
+      "name": "DeepSeek-R1 论文",
+      "url": "https://arxiv.org/abs/2501.12948"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "reinforcement-learning",
+    "term": "强化学习",
+    "english": "Reinforcement learning",
+    "oneLiner": "模型尝试多种解法，根据反馈调整后续选择。",
+    "whyItMatters": "一道题可以按最终答案给分，也可以按过程给分。奖励什么，会影响模型学到什么。",
+    "category": "训练阶段",
+    "aliases": [
+      "RL"
+    ],
+    "source": {
+      "name": "DeepSeek-R1 论文",
+      "url": "https://arxiv.org/abs/2501.12948"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "open-weights",
+    "term": "开放权重",
+    "english": "Open weights",
+    "oneLiner": "开发者发布可下载的模型参数，使用范围由具体许可决定。",
+    "whyItMatters": "复现实验还需要数据、训练流程和算力。拿到权重并不保证能还原训练过程。",
+    "category": "评测与证据",
+    "aliases": [],
+    "source": {
+      "name": "Hugging Face · Open-R1",
+      "url": "https://huggingface.co/blog/open-r1"
+    },
+    "relatedTraceIds": [
+      "deepseek"
+    ]
+  },
+  {
+    "id": "inference",
+    "term": "推理服务",
+    "english": "Inference",
+    "oneLiner": "训练完成后，模型接收新输入并生成结果的过程。",
+    "whyItMatters": "看云服务成本时，要同时看输入长度、输出长度、并发量和延迟。",
+    "category": "算力与成本",
+    "aliases": [
+      "推理配置",
+      "推理成本"
+    ],
+    "source": {
+      "name": "PagedAttention 论文",
+      "url": "https://arxiv.org/abs/2309.06180"
+    },
+    "relatedTraceIds": []
+  },
+  {
+    "id": "reasoning",
+    "term": "推理模型",
+    "english": "Reasoning model",
+    "oneLiner": "完成复杂问题时，可以在给出答案前投入更多计算的模型。",
+    "whyItMatters": "比较正确率时也要看允许思考多久、能否调用工具。给足时间和要求即时回答是两种测试。",
+    "category": "模型结构",
+    "aliases": [
+      "深度思考"
+    ],
+    "source": {
+      "name": "Anthropic · Claude 3.7",
+      "url": "https://www.anthropic.com/news/claude-3-7-sonnet"
+    },
+    "relatedTraceIds": []
+  },
+  {
+    "id": "benchmark",
+    "term": "基准测试",
+    "english": "Benchmark",
+    "oneLiner": "用约定的题目、工具权限和评分方法衡量模型表现。",
+    "whyItMatters": "遇到「刷榜」争议，先看测试题是否公开、是否可能进入训练集，再看第三方能否用同样条件复现。",
+    "category": "评测与证据",
+    "aliases": [
+      "评测",
+      "评估基准",
+      "刷榜"
+    ],
+    "source": {
+      "name": "斯坦福 · HELM 论文",
+      "url": "https://arxiv.org/abs/2211.09110"
+    },
+    "relatedTraceIds": []
+  },
+  {
+    "id": "multimodal",
+    "term": "多模态",
+    "english": "Multimodal",
+    "oneLiner": "一个系统可以处理文字、图像、音频等多种形式的信息。",
+    "whyItMatters": "能读一张图、能画一张图、能连续修改同一张图，是三种不同能力。",
+    "category": "模型结构",
+    "aliases": [
+      "跨模态"
+    ],
+    "source": {
+      "name": "OpenAI · GPT-4o",
+      "url": "https://openai.com/index/hello-gpt-4o/"
+    },
+    "relatedTraceIds": []
+  },
+  {
+    "id": "agent",
+    "term": "智能体",
+    "english": "Agent",
+    "oneLiner": "系统根据任务进展决定下一步行动，调用工具，再根据结果调整计划。",
+    "whyItMatters": "判断演示有多难，留意每一步由谁决定、需要多少次人工确认、出错后能否恢复。",
+    "category": "模型结构",
+    "aliases": [
+      "工具调用"
+    ],
+    "source": {
+      "name": "Anthropic · 智能体研究",
+      "url": "https://www.anthropic.com/research/building-effective-agents"
+    },
+    "relatedTraceIds": []
+  },
+  {
+    "id": "kv-cache",
+    "term": "键值缓存",
+    "english": "KV cache",
+    "oneLiner": "保存已经计算过的注意力键和值，生成下一个词元时可以复用。",
+    "whyItMatters": "长对话会占用更多显存。优化缓存能让同一台机器服务更多用户。",
+    "category": "算力与成本",
+    "aliases": [
+      "KV 缓存",
+      "KV Cache"
+    ],
+    "source": {
+      "name": "PagedAttention 论文",
+      "url": "https://arxiv.org/abs/2309.06180"
+    },
+    "relatedTraceIds": []
+  }
+]

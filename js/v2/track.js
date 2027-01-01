@@ -8,11 +8,11 @@ import { calendarDate, controls, heading, source } from './motion/format.js';
 
 const tabs = [
   ['track','今日','田径'], ['track/calendar','赛历','2027 赛历'], ['track/records','纪录','纪录档案'],
-  ['track/athletes','选手','运动员'], ['arena','第五道 ↗','第五道']
+  ['track/athletes','选手','运动员'], ['track/discussions','讨论','讨论精选']
 ];
 const other = { 'track/data': '田径资料台', 'track/results': '赛果回顾' };
 const channel = (key, title) => `<header class="mt-title">
-    <div><h1>${esc(title)}</h1><span lang="en">TRACK / MOTION</span></div>
+    <div><h1>${esc(title)}</h1><span lang="en">TRACK</span></div>
     <nav aria-label="田径频道">${tabs.map(([k,label]) =>
       `<a href="#/${k}"${k === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
   </header>`;
@@ -24,13 +24,15 @@ function today() {
   const day = dateInZone(beijing.zone, now);
   const events = season.filter(row => dateInZone(row.zone,now) <= row.endDate).slice(0,3);
   const stories = trackBrief(day).filter(row => row.kind === 'news');
+  const remaining = (Date.parse(beijing.startDate) - Date.parse(day)) / 86400000;
+  const countdown = remaining > 0 ? '距开幕日 ' + remaining + ' 天' : day <= beijing.endDate ? '比赛日' : '已完赛';
   const feature = day < beijing.startDate ? '世锦赛前瞻' : day > beijing.endDate ? '世锦赛赛程回顾' : '世锦赛赛程';
   return `<div class="mt-front">
     <figure>
       <a class="mt-lead" href="${eventLink(beijing)}">
         <img src="/${esc(photo.hero)}" srcset="/${esc(photo.thumb)} 480w, /${esc(photo.hero)} 1200w" sizes="(max-width: 850px) 100vw, (max-width:1280px) 60vw, 716px" width="${photo.width}" height="${photo.height}" alt="${esc(photo.alt)}">
         <div class="mt-lead-copy">
-          <span lang="en">10 – 19 SEP 2027</span>
+          <span><span lang="en">10 – 19 SEP 2027</span>　${countdown}</span>
           <strong lang="en">BEIJING<span>.</span></strong>
           <h2>北京${feature} <span aria-hidden="true">↗</span></h2>
           <p>男子百米决赛 9 月 11 日，女子决赛 9 月 12 日。</p>
@@ -47,6 +49,10 @@ function today() {
       <p class="mt-mute">2027 年比赛地日期，以官方最新公告为准。</p>
     </section>
   </div>
+  <nav class="mt-world" aria-label="赛场延伸">
+    <a href="#/world/cities/beijing">北京 · 主办城市 ↗</a><a href="#/world/cities">城市巡礼 ↗</a>
+    <a href="#/track/discussions">讨论精选 ↗</a><a href="#/trace/paris">TRACE · 巴黎百米 ↗</a>
+  </nav>
   <div class="mt-desk">
     <section>${heading('赛场选读','#/track/data','资料台')}
       ${stories.map(row => `<div class="mt-story">
@@ -64,6 +70,10 @@ function today() {
     </section>
   </div>
   <a class="mt-lane" href="#/arena"><span>LANE 05</span><b>对手冲线时，你还差几米？</b><span>模拟百米 →</span></a>
+  <nav class="mt-world" aria-label="田径互动">
+    <a href="#/arena">第五道 ↗</a><a href="#/race-lab">第九道 ↗</a>
+    <a href="#/reaction">起跑反应 ↗</a><a href="#/track-lab">百米模拟 ↗</a>
+  </nav>
   <div class="mt-end"><a href="#/track/data">训练工具与资料 →</a><a href="#/track/classic">经典田径频道 →</a></div>`;
 }
 
@@ -84,8 +94,8 @@ function roster(root, route) {
 }
 
 function desk() {
-  const tools = [['track-mode','赛场模式'],['track-lab','百米实验室'],['reaction','起跑反应'],['arena/baton','接力挑战'],
-    ['training','训练日志'],['pb','个人成绩'],['pace','节奏卡'],['bib','号码布'],['tools','工具箱'],['lab/chrono','计时链路']];
+  const tools = [['track-mode','赛场模式'],['track-lab','百米模拟'],['reaction','起跑反应'],['arena/baton','接力挑战'],
+    ['training','训练日志'],['pb','个人成绩'],['pace','节奏卡'],['bib','号码布'],['race-lab','第九道'],['arena','第五道']];
   return `<div class="mt-desk">
     <section>${heading('公告与解读','#/track-desk?section=news','全部导读')}
       ${TRACK_NEWS.filter(row => row.tag === '官方公告').slice(0,4)
@@ -113,6 +123,10 @@ export default async function render(view, route) {
   if (key === 'track') root.insertAdjacentHTML('beforeend',today());
   else if (key === 'track/data') root.insertAdjacentHTML('beforeend',desk());
   else if (key === 'track/athletes') roster(root,route);
+  else if (key === 'track/discussions') {
+    const {discussions} = await import('./motion/discussions.js');
+    if (!signal.aborted) await discussions(root,route);
+  }
   else if (key === 'track/calendar') {
     const {calendar} = await import('./motion/calendar.js');
     if (!signal.aborted) calendar(root,route);

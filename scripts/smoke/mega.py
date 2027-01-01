@@ -1,4 +1,4 @@
-"""HLGDW 5.0 read-only Playwright checks, with a fresh context per flow and viewport.
+"""HLGDW X read-only Playwright checks, with a fresh context per flow and viewport.
 
     python -B scripts/smoke/mega.py --output ../mega.json
     python -B scripts/smoke/mega.py --widths 390,1440 --only race,studio,passport
@@ -71,8 +71,11 @@ def race(page):
     page.locator("#rl-save").click()
     page.locator("#rl-save").filter(has_text="已保存").wait_for()
     page.locator("#rl-studio").click()
-    ready(page, "#st-canvas")
-    require("76.7" in page.locator('[data-field=value]').input_value(), "duel card drift")
+    page.locator("#posterModal.open #posterDl[href]").wait_for()
+    require(png(download(page, "#posterDl")) == (1080, 1440), "duel poster size")
+    page.keyboard.press("Escape")
+    page.locator("#posterModal.open").wait_for(state="detached")
+    require("76.7" in page.locator(".rl-score").inner_text(), "duel result lost")
     visit(page, "race-lab?time=12.00&vs=ghost&ghost=12.50", "#rl-result")
     require("0.50" in page.locator(".rl-score").inner_text(), "ghost run lead")
     page.locator(".rl-optional summary").click()
@@ -86,27 +89,31 @@ def race(page):
 
 
 def studio(page):
-    visit(page, "studio", "[data-template]")
-    require(page.locator("[data-template]").count() == 15, "template count")
-    visit(page, "studio/pb", "#st-canvas")
-    title = page.locator("[data-field=title]")
-    original = title.input_value()
-    title.fill("我的第九道")
-    page.locator("#st-undo").click()
-    require(title.input_value() == original, "undo")
-    page.locator("#st-redo").click()
-    require(title.input_value() == "我的第九道", "redo")
-    page.locator("#st-theme").select_option("editorial")
-    page.locator("#st-size").select_option("og")
-    page.locator("#st-save").click()
-    page.locator("#st-notice").filter(has_text="已存入").wait_for()
-    require(png(download(page, "#st-export")) == (1200, 630), "wrong exported PNG size")
-    page.locator("#st-format").select_option("json")
-    backup = download(page, "#st-export")
-    require("我的第九道" in json.dumps(json.loads(backup), ensure_ascii=False), "title absent in JSON")
-    require(b"data:image" not in backup and b"blob:" not in backup, "JSON contains image")
-    visit(page, "studio?tab=drafts", "[data-remove]")
-    require("我的第九道" in page.locator("#page").inner_text(), "missing saved draft")
+    for path in ("studio", "studio/pb?title=hidden-123", "studio/templates/w-city-card",
+                 "studio?tab=drafts", "studio/works", "studio/duel?time=13.78", "press"):
+        visit(page, path, ".xg-head")
+        page.wait_for_url("**/#/goods")
+        require(not page.locator("#st-canvas, [data-template]").count(), "retired studio")
+    for link in ["studio/collection", "world/cities", "studio/posters", "today",
+                 "today/archive", "journal", "weekly", "ledger"]:
+        require(page.locator(f'.xg a[href="#/{link}"]').count() == 1, "missing " + link)
+    require(page.locator('.xg a[href="/rss.xml"]').count(), "missing RSS")
+    page.locator('.xg a[href="#/studio/collection"]').click()
+    ready(page, ".cl-entry")
+    page.locator("[data-cl-more]").click()
+    ids = page.locator(".cl-preview").evaluate_all("rows => rows.map(a=>a.hash.split('/').pop())")
+    expected = json.loads((ROOT / "data/x/goods/catalogue.json").read_text(encoding="utf-8"))
+    require(ids == [row["id"] for row in expected["items"]], "curation mismatch")
+    require(len(ids) == len(set(ids)) == 16, "curation count")
+    require(page.locator('.cl-tabs button').count() == 3, "extra collection tabs")
+    page.locator('[data-cl-mode="interest"]').click()
+    require(page.locator(".cl-entry").count() == 7, "concepts only")
+    page.locator('.cl-preview[href="#/studio/collection/cap"]').click()
+    ready(page, ".cl-focus")
+    require("不售卖" in page.locator(".cl-focus").inner_text(), "concept status")
+    page.go_back()
+    ready(page, '.cl-preview[href="#/studio/collection/cap"]:focus')
+    require(page.locator('[data-cl-mode="interest"][aria-pressed=true]').count(), "filter lost")
 
 
 def passport(page):
@@ -147,41 +154,41 @@ def city(page):
     require(y > 0, "city return test must scroll")
     card.click()
     ready(page, ".city-tabs")
-    require(page.locator(".city-tabs a").count() == 7, "city tabs")
+    require(page.locator(".city-tabs a").count() == 6, "city tabs")
     page.go_back()
     ready(page, "#city-card-berlin:focus")
     delta = abs(page.evaluate("scrollY") - y)
     require(delta <= 8, f"city scroll drift {delta}px")
-    visit(page, "region/berlin?tab=works", "[data-work]")
-    require(page.locator("[data-work]").count() == 4, "city works")
-    page.locator("[data-work=wallpaper]").click()
-    ready(page, "#st-canvas")
-    require(page.locator("#st-city").input_value() == "berlin", "wrong city")
-    require(png(download(page, "#st-export")) == (1080, 1920), "city wallpaper size")
+    visit(page, "region/berlin?tab=works", ".city-actions")
+    require(not page.locator('[data-work], [href*="studio/templates"]').count(), "archived city design entry")
+    page.locator('.city-actions [href="#/world/cities/berlin"]').click()
+    ready(page, ".world-cover")
+    visit(page, "world/cities?tier=hosts", ".world-index")
+    require(page.locator(".world-index a").count() == 15, "calendar city filter")
+    for slug, path in [
+        ("paris", "track/calendar?meet=paris-diamond-league-2027"),
+        ("beijing", "meets/world-athletics-championships-beijing-2027"),
+        ("doha", "meets/doha-diamond-league-2027")
+    ]:
+        visit(page, "track/calendar", ".mt-world")
+        page.locator(f'.mt-world a[href="#/world/cities/{slug}"]').click()
+        ready(page, ".world-cover")
+        if slug == "paris":
+            require(page.locator('.world a[href="#/trace/paris"]').count(), "Paris replay missing")
+        page.locator(f'.world-meets a[href="#/{path}"]').click()
+        ready(page, f'#page a[href="#/world/cities/{slug}"]')
+        require(page.url.endswith("#/" + path), "wrong hosting city")
+    visit(page, "world/cities/hefei", ".world-cover")
+    page.locator('.world a[href="#/region/hefei?tab=venues"]').click()
+    ready(page, "[data-region-area]")
 
 
 def ai(page):
-    visit(page, "ai/real-test", "[data-domain]")
-    page.locator('[data-domain="Verilog"]').click()
-    require("domain=" in page.url, "missing task filter state")
-    page.reload()
-    ready(page, '[data-domain="Verilog"][aria-pressed=true]')
-    page.locator('a[href="#/ai/real-test/rt-verilog-01"]').first.click()
-    ready(page, "#rt-answer")
-    box = page.locator("#rt-answer")
-    box.fill("1,1,4,7")
-    box.press("Enter")
-    page.locator("#rt-graded.rt-warn").wait_for()
-    box.fill("14,14,1,4")
-    box.press("Enter")
-    page.locator("#rt-graded.rt-good").wait_for()
-    page.locator('.rt-root a[href*="/blind?"]').first.click()
-    ready(page, "[data-pick]")
-    require(page.locator("[data-pick]").count() == 2, "blind answer pair")
-    first = page.locator(".rt-root h1").inner_text()
-    page.locator("[data-pick]").first.press("Enter")
-    page.locator("#rt-reveal [data-next]").click()
-    require(page.locator(".rt-root h1").inner_text() != first, "blind round stuck")
+    for path in ("ai/real-test", "ai/real-test/rt-verilog-01", "ai/real-test/blind"):
+        visit(page, path + "?domain=Verilog", ".signal h1")
+        page.wait_for_url("**/#/ai")
+        require(not page.locator("[data-domain], #rt-list, #rt-answer").count(), "retired tasks")
+    require(page.locator('.signal a[href="#/ai/models"]').count(), "model ranking unavailable")
 
 
 def sports(page):
@@ -199,9 +206,50 @@ def sports(page):
             "legacy event route")
 
 
+def discussions(page):
+    visit(page, "track/discussions", ".mt-topic")
+    count = page.locator(".mt-topic").count()
+    require(count >= 6 and page.locator(".mt-byline .mt-source").count() == count
+            and page.locator(".mt-byline time[datetime]").count() == count, "incomplete attribution")
+    page.locator(".mt-controls select").select_option("装备科技")
+    page.locator(".mt-topic h2 a").first.press("Enter")
+    ready(page, ".mt-topic-full aside")
+    page.go_back()
+    ready(page, ".mt-topic h2 a:focus")
+    require(page.locator(".mt-controls select").input_value() == "装备科技", "discussion filter lost")
+    visit(page, "track/discussions?topic=paris-100m&note=private-123", ".mt-topic-full")
+    page.locator("[data-copy-discussion]").click()
+    href = page.evaluate("window.testClipboard")
+    require(href and "private-123" not in href and "topic=paris-100m" in href, "unsafe topic URL")
+    require(page.locator('.mt-topic a[href="#/trace/paris"]').count(), "missing Paris replay")
+
+
+def fallback(page):
+    # Simulate a damaged static snapshot without touching files or writing HTTP data.
+    def malformed(route):
+        route.fulfill(status=200, content_type="application/json", body="invalid-json")
+
+    path = "**/data/x/goods/catalogue.json"
+    page.route(path, malformed)
+    visit(page, "studio/collection", ".cl-offline")
+    require(page.locator(".cl-entry").count() >= 8, "offline goods unavailable")
+    page.unroute(path, malformed)
+    page.locator(".cl-offline button").click()
+    ready(page, ".cl-entry")
+    require(not page.locator(".cl-offline").count(), "catalogue retry failed")
+    path = "**/data/x/track/discussions.json"
+    page.route(path, malformed)
+    visit(page, "track/discussions", ".mt-empty button")
+    page.unroute(path, malformed)
+    page.locator(".mt-empty button").press("Enter")
+    ready(page, ".mt-topic .mt-source")
+    require(page.locator(".mt-topic").count() >= 6, "discussion retry failed")
+
+
 def features(page):
     visit(page, "features", ".fo-tile")
-    require(page.locator(".fo-tile").count() >= 6, "originals count")
+    require(page.locator(".fo-tile").count() >= 5, "originals count")
+    require(not page.locator('.fo-tile[href="#/features/verilog-carry"]').count(), "retired feature")
     page.locator('.fo-tile[href="#/features/bolt-958"]').click()
     ready(page, "[data-feature-lab]")
     page.locator('[data-feature-step="1"]').click()
@@ -215,22 +263,37 @@ def features(page):
 
 def store(page):
     visit(page, "store", "#storeSearch")
-    page.locator('[data-all]').click()
-    require(page.locator("#storeShelf .store-entry").count() >= 50, "collection count")
-    page.locator("#storeSearch").fill("柏林")
-    card = page.locator('#storeShelf a[href="#/store/city-berlin"]').first
+    shop = page.locator("#storeSearch")
+    shop.fill("运动帽")
+    card = page.locator('#storeShelf a[href="#/store/cap"]').first
     card.click()
     ready(page, ".selected-product")
-    page.locator('.selected-product a[href*="#/studio/city?city=berlin"]').first.wait_for()
+    require("运动帽" in page.locator(".selected-product").inner_text(), "wrong product")
     page.go_back()
     ready(page, "#storeSearch")
-    require(page.locator("#storeSearch").input_value() == "柏林", "shop lost search")
+    require(shop.input_value() == "运动帽", "shop lost search")
+    visit(page, "store/city-hefei", ".selected-product")
+    require(page.locator('.selected-product [href="#/world/cities/hefei"]').count(), "city record entry")
+    require(not page.locator('.selected-product [href^="#/studio/city"]').count(), "retired design link")
+    visit(page, "studio/collection/tool-adc?value=secret-123", ".cl-entry")
+    page.wait_for_url("**/#/studio/collection")
+    require(not page.locator(".cl-instrument, [data-cl-poster]").count(), "retired equipment")
 
 
 def search(page):
     # A deep link must work before the command palette has ever been opened.
     visit(page, "search", "#searchRows ol a")
     require(page.locator("#searchRows li").count() == 20, "cold search incomplete")
+    require(not page.locator('.find-page [href*="type=template"], .find-page [href*="type=lab"]').count(),
+            "archived search facets")
+    require(not page.locator('.find-page [href^="#/studio/templates"], .find-page [href="#/lab"]').count(),
+            "archived shortcuts")
+    for term in ("计时链路", "示波与信号", "数字逻辑与电路", "工程题库", "模板创作台"):
+        page.locator('.find-page [name=term]').fill(term)
+        page.locator('.find-page [name=term]').press("Enter")
+        page.locator(".find-page h1").filter(has_text=term).wait_for()
+        page.locator('html[data-ready=true]').wait_for(state="attached")
+        require(not page.locator("#searchRows ol a").count(), "retired search match " + term)
     visit(page, "region", ".city-atlas")
     page.keyboard.press("Control+k")
     page.locator("#paletteInput").fill("柏林")
@@ -249,26 +312,26 @@ def search(page):
     require(page.url.endswith("#/search?type=city"), "clearing query lost type")
     cities = page.evaluate("async () => (await import('/js/city/index.js')).cities.length")
     require(page.locator('#searchRows ol a[href^="#/region/"]').count() == cities, "city results incomplete")
-    page.locator('.find-types [href="#/search?type=product"]').click()
-    next_link = '.find-pager [href="#/search?type=product&page=2"]'
+    page.locator('.find-types [href="#/search?type=world"]').click()
+    next_link = '.find-pager [href="#/search?type=world&page=2"]'
     ready(page, next_link)
     page.locator(next_link).click()
-    ready(page, '.find-pager [href="#/search?type=product"]')
-    require(page.url.endswith("#/search?type=product&page=2"), "filter lost on page 2")
+    ready(page, '.find-pager [href="#/search?type=world"]')
+    require(page.url.endswith("#/search?type=world&page=2"), "filter lost on page 2")
     require(page.locator("#searchRows ol small").first.inner_text().startswith("21 /"), "wrong page offset")
     settled(page)
-    card = page.locator('#searchRows ol a[href^="#/store/"]').nth(10)
+    card = page.locator('#searchRows ol a[href^="#/world/cities/"]').nth(10)
     href = card.get_attribute("href")
     card.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
     y = page.evaluate("scrollY")
     require(y > 0, "search return test must scroll")
     card.click()
-    ready(page, ".selected-product")
+    ready(page, ".world-cover")
     page.go_back()
     ready(page, f'#searchRows ol a[href="{href}"]:focus')
-    require(page.url.endswith("#/search?type=product&page=2"), "search page lost on return")
+    require(page.url.endswith("#/search?type=world&page=2"), "search page lost on return")
     require(abs(page.evaluate("scrollY") - y) <= 8, "search scroll drift")
-    page.locator('.find-pager [href="#/search?type=product"]').click()
+    page.locator('.find-pager [href="#/search?type=world"]').click()
     ready(page, next_link)
     require(page.locator("#searchRows ol small").first.inner_text().startswith("01 /"), "previous page")
 
@@ -325,18 +388,15 @@ def track_mode(page):
 
 
 def labs(page):
-    selected = '.store-tabs [href="#/labs"][aria-current="page"]'
-    visit(page, "labs", selected)
-    cards = page.locator("[data-lab]")
-    names = cards.evaluate_all("els => els.map(e => e.dataset.lab)")
-    require(names, "empty laboratory")
-    page.locator('.store-back [href="#/studio"]').click()
-    ready(page, '.st-tabs [href="#/studio/labs"]')
-    page.locator('.st-tabs [href="#/studio/labs"]').click()
-    ready(page, selected)
-    require(page.url.endswith("#/studio/labs"), "studio laboratory URL")
-    require(cards.evaluate_all("els => els.map(e => e.dataset.lab)") == names, "laboratory alias drift")
-    page.locator('.store-track [href="#/race-lab"]').click()
+    for alias in ("labs", "studio/labs", "lab/labs"):
+        visit(page, alias, ".xg-head")
+        page.wait_for_url("**/#/goods")
+    for path in ("lab", "lab/chrono", "lab/scope", "lab/logic", "lab/circuit", "lab/tools/uart"):
+        visit(page, path + "?q=hidden-123", ".mt-front")
+        page.wait_for_url("**/#/track")
+    for slug in ("arena", "race-lab", "reaction", "track-lab"):
+        require(page.locator(f'.mt-world [href="#/{slug}"]').count(), "lost " + slug)
+    page.locator('.mt-world [href="#/race-lab"]').click()
     ready(page, "#rl-time")
 
 
@@ -348,15 +408,16 @@ INDEX = """async () => {
       '/js/studio/registry.js', '/js/data/real-test-tasks.js', '/js/catalogue.js'].map(url => import(url)));
   const paths = {
     'race-lab': '#rl-time', 'race-lab?vs=su': '#rl-time', 'race-lab?vs=bolt': '#rl-time',
-    'studio': '#st-panel', 'studio?tab=drafts': '#st-panel',
-    'labs': '.store-tabs [href="#/labs"][aria-current="page"]',
-    'studio/labs': '.store-tabs [href="#/labs"][aria-current="page"]',
+    'goods': '.xg-archive', 'studio': '.xg-head', 'studio?tab=drafts': '.xg-head',
+    'labs': '.xg-head', 'studio/labs': '.xg-head',
+    'track': '.mt-front', 'track/calendar': '.mt-event', 'track/discussions': '.mt-topic',
+    'studio/collection': '.cl-entry', 'world/cities': '.world-index',
     'search?q=berlin': '#searchRows ol a[href="#/region/berlin"]',
     'search?type=city': '#searchRows ol a[href="#/region/hefei"]',
     'track-mode': '#tm-form', 'track-mode?view=calendar': '#tm-events .tm-entry',
     'track-mode?view=results': '#tm-events .tm-entry',
-    'studio?tab=tools': '#st-panel', 'ai/real-test': '#rt-list', 'ai/real-test/blind': '[data-pick]',
-    'ai/real-test?view=method': '.rt-root h1', 'ai/real-test?view=versions': '.rt-root h1',
+    'studio?tab=tools': '.xg-head', 'ai/real-test': '.signal h1', 'ai/real-test/blind': '.signal h1',
+    'ai/real-test?view=method': '.signal h1', 'ai/real-test?view=versions': '.signal h1',
     'features': '.fo-index', 'track?tab=athletes': '.track-athletes', 'track?tab=calendar': '.track-calendar',
     'space?tab=passport': '#spacePassport', 'space?tab=studio': '#spaceDrafts',
     'space?tab=data': '#spaceExportV3', 'store': '#storeSearch', 'region': '.city-atlas'
@@ -364,16 +425,25 @@ INDEX = """async () => {
   for (const row of cities) {
     const path = 'region/' + row.slug;
     paths[path] = '.city-cover h1';
-    for (const tab of ['story','venues','officials','events','works','passport']) {
+    paths[path + '?tab=works'] = '.city-actions';
+    for (const tab of ['story','venues','officials','events','passport']) {
       paths[path + '?tab=' + tab] = '.city-tabs [aria-current=page][href$="tab=' + tab + '"]';
     }
   }
   for (const item of athletes) paths['athletes/' + item.slug] = '.sp-athlete';
   for (const item of meets) paths['meets/' + item.slug] = '.sp-meet';
-  for (const item of FEATURES) paths[item.href.slice(2)] = '.fo-story';
-  for (const item of templates) paths['studio/' + item.id] = '#st-canvas';
-  for (const item of tasks) paths['ai/real-test/' + item.id] = '#rt-answer';
-  for (const item of await getCatalogue()) if (item.art) paths[item.href.slice(2)] = '.selected-product';
+  for (const item of FEATURES) paths[item.href.slice(2)] = item.slug === 'verilog-carry' ? '.fo-index' : '.fo-story';
+  for (const item of templates) paths['studio/' + item.id] = '.xg-head';
+  for (const item of tasks) paths['ai/real-test/' + item.id] = '.signal h1';
+  const [{nodes}, {essentials,isGood}, {season}, topics] = await Promise.all([
+    import('/js/world/nodes.js'), import('/js/x/catalog.js'), import('/js/v2/motion/season.js'),
+    fetch('/data/x/track/discussions.json').then(r => r.json())
+  ]);
+  for (const item of topics.items) paths[item.href.slice(2)] = '.mt-topic-full';
+  for (const item of nodes) paths['world/cities/' + item.slug] = '.world-cover h1';
+  for (const item of season) paths['track/calendar?meet=' + item.slug] = '.mt-detail';
+  for (const id of essentials) paths['studio/collection/' + id] = '.cl-focus';
+  for (const item of await getCatalogue()) paths[item.href.slice(2)] = isGood(item.id) ? '.selected-product' : '#storeSearch';
   return paths;
 }"""
 
@@ -401,9 +471,10 @@ CHECK = """async selector => {
   if (document.querySelectorAll('footer').length !== 1 || !visible(document.querySelector('footer#gfoot')))
     errors.push('footer count ' + document.querySelectorAll('footer').length + ', main ' + visible(document.querySelector('footer#gfoot')));
   if (doc.scrollWidth > innerWidth) errors.push('scrollWidth ' + doc.scrollWidth + ' > ' + innerWidth);
-  if (selector === '#st-canvas' && root.querySelector('#st-export')?.disabled) errors.push('export unavailable');
-  if (selector.includes('tab=works') && root.querySelectorAll('[data-work]').length !== 4)
-    errors.push('expected four works');
+  if (root.querySelector('[data-work], #st-canvas, [href^="#/studio/templates"], [href^="#/studio/city"], [href^="#/lab/chrono"], [href^="#/lab/scope"]'))
+    errors.push('retired entry');
+  if (root.querySelector('.xg-head') && location.hash !== '#/goods') errors.push('stale studio URL');
+  if (root.querySelector('.signal') && location.hash.includes('real-test')) errors.push('stale test URL');
   return {images: imgs.length, errors};
 }"""
 
@@ -412,14 +483,18 @@ def matrix(page, details):
     visit(page, "region", ".city-atlas")
     paths = page.evaluate(INDEX)
     require(all(any(route.startswith(prefix) for route in paths) for prefix in
-                ("region/", "athletes/", "meets/", "features/", "studio/", "ai/real-test/rt-", "store/")),
+                ("region/", "athletes/", "meets/", "features/", "studio/", "ai/real-test/rt-", "store/", "world/cities/", "track/calendar?meet=", "track/discussions?topic=")),
             "empty route catalogue")
     for route, selector in paths.items():
         try:
-            view = page.locator("#page").element_handle()
-            page.evaluate("route => { location.hash = '#/' + route; }", route)
-            view.wait_for_element_state("hidden")
-            view.dispose()
+            # A legacy alias may already have landed on the next canonical route.
+            if page.evaluate("route => location.hash === '#/' + route", route):
+                page.reload(wait_until="domcontentloaded")
+            else:
+                view = page.locator("#page").element_handle()
+                page.evaluate("route => { location.hash = '#/' + route; }", route)
+                view.wait_for_element_state("hidden")
+                view.dispose()
             page.locator('html[data-ready="true"]').wait_for(state="attached")
             result = page.evaluate(CHECK, selector)
         except Exception as exc:
@@ -433,7 +508,7 @@ def matrix(page, details):
 
 def main():
     tests = {t.__name__: t for t in (race, studio, passport, city, ai, sports, features, store,
-                                    search, track_mode, labs, matrix)}
+                                    search, track_mode, labs, discussions, fallback, matrix)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--widths", default="390,768,1024,1440")
     parser.add_argument("--only", help="Comma-separated: " + ", ".join(tests))

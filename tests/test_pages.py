@@ -70,7 +70,7 @@ class SiteManifestTest(unittest.TestCase):
         self.assertEqual(daily, sorted("share/v2/today-" + f.stem + ".html"
                                       for f in (root / "data/v2/daily").glob("????-??-??.json")))
         shares = [name for name in shares if name not in daily]
-        self.assertEqual(len(shares), 135)
+        self.assertEqual(len(shares), 142)
         self.assertEqual(sum(name.startswith("share/store-") for name in shares), 50)
         for slug in ["rules-card", "training-pro", "wallpaper-3", "pcb-ruler", "bib-pocket", "brass-bookmark", "mark-8k"]:
             self.assertIn(f"share/store-{slug}.html", shares)
@@ -78,7 +78,11 @@ class SiteManifestTest(unittest.TestCase):
         sitemap = ET.parse(root / "sitemap.xml")
         urls = [loc.text for loc in sitemap.findall("./{*}url/{*}loc")]
         site = "https://hlgdw.pages.dev/"
-        self.assertEqual(len(urls), 137)
+        shares = [name for name in shares if 'content="noindex, follow"' not in (root / name).read_text(encoding='utf8')]
+        self.assertEqual(len(shares), 86)
+        self.assertIn("share/trace.html", shares)
+        self.assertNotIn("share/v1-lab.html", shares)
+        self.assertEqual(len(urls), len(shares)+2)
         self.assertCountEqual(urls, [site, site + "rss", *(site + path.removesuffix(".html") for path in shares)])
         for bad in ["draft.js", "downloads/key.txt", "downloads/private.json", "downloads/draft.png",
                     "share/../draft.html", "share/draft.js", "downloads/private/note.pdf", "js/private/notes.js", "assets/test/private.webp"]:

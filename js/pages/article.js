@@ -81,7 +81,7 @@ function storyExtras() {
   const records = stats[article.id];
   if (!records) return '';
   const lab = article.id === 'su-bingtian-tokyo-983'
-    ? '<a class="btn ghost" href="#/track-lab">在百米实验室回看前 60 米 →</a>' : '';
+    ? '<a class="btn ghost" href="#/track-lab">在百米模拟回看前 60 米 →</a>' : '';
   return `<dl class="stat-grid">${records.map(([number, label]) =>
     `<div><dt>${esc(label)}</dt><dd>${esc(number)}</dd></div>`).join('')}</dl>${lab}`;
 }

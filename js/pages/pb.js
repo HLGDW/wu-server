@@ -271,7 +271,7 @@ export default function render(view, {signal, params}) {
     </div>
     ${raceMarkup()}${recordMarkup()}
     <nav aria-label="其他田径工具" class="pb-links">
-      <a href="#/track-lab">百米实验室</a><a href="#/tools">田径工具箱</a><a href="#/bib">纪念号码布</a>
+      <a href="#/track-lab">百米模拟</a><a href="#/tools">田径工具箱</a><a href="#/bib">纪念号码布</a>
     </nav></div>`;
   for (const button of view.querySelectorAll('.pb-jump button')) {
     button.addEventListener('click', () => {

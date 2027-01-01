@@ -4,10 +4,12 @@ import { weeklyTraining, localDate, TIMINGS, seconds, EVENTS, byDate } from '../
 import { movement } from '../ranks.js';
 import { annual, metricLabels, labels, names, rows } from './schema.js';
 import { canOpen, encryptionAvailable, sizeOf } from './tape.js';
+import { displayRecord, liveKind, liveQuery, liveRecord } from '../x/visibility.js';
+import { desks, radar, frames, followsX } from '../x/delta.js';
 
 export const tabs = {
-  overview: '总览', motion: '运动档案', training: '训练', passport: '护照', works: '作品',
-  saved: '收藏与下载', history: '历史与实验', tape: '时间胶囊', data: '数据'
+  overview: '总览', updates:'变更雷达', motion: '运动档案', training: '训练', passport: '护照',
+  saved: '收藏与下载', history: '足迹', tape: '时间胶囊', data: '数据'
 };
 const link = (href, text, cls = 'my-link') => `<a class="${cls}" href="${esc(href)}">${esc(text)}</a>`;
 const button = (action, title, value = '', cls = 'my-btn') =>
@@ -56,12 +58,9 @@ function review({ data, issues }, year) {
   const overview = filled.length ? counts(Object.fromEntries(filled.map(([key,n]) => [metricLabels[key], n])))
     : note('这一年还没有可汇总的记录。');
   const now = new Date().getFullYear();
-  const canPrint = year === now && (metrics.trainingDays || metrics.citiesCount ||
-    data.duels.some(r => new Date(r.at).getFullYear() === now && r.at <= Date.now()));
   const snaps = data.annual.snaps;
   return section(year + ' 年记录', `${overview}
-    <div class="my-actions">${filled.length ? button('snapshot','保存年度快照') : ''}
-      ${canPrint ? link('#/studio/annual', '制作今年的训练与足迹海报 ↗') : ''}</div>
+    <div class="my-actions">${filled.length ? button('snapshot','保存年度快照') : ''}</div>
     ${note('按本地日期汇总已发生的记录，草稿按最近修改年份计算。快照最多 6 份。')}
     ${snaps.length ? list(snaps, row => `<div><strong>${row.year} · ${time(row.savedAt)} 存档</strong><small>
       ${Object.entries(row.metrics).filter(([,n]) => n).map(([key,n]) => metricLabels[key] + ' ' + n).join(' · ')}
@@ -72,7 +71,7 @@ function review({ data, issues }, year) {
 
 function overview(state, { year }) {
   const { data, issues } = state;
-  const [action, title, href] = resume(data);
+  const [action, title, href] = resume({...data, reading:data.reading.filter(liveRecord), works:[], studio:[], lab:{items:[]}});
   const ready = data.tape.items.filter(r => !r.openedAt && canOpen(r, data.pb)).length;
   return `<div class="my-hero"><div><p class="my-tag">${dateLabel(today())}</p>
     <h2 tabindex="-1">${esc(title)}</h2><div class="my-actions">${link(href, action + ' ↗', 'my-primary')}
@@ -132,26 +131,43 @@ async function passport({ data, issues }) {
     (pending.length ? section('下一站', `<div class="my-count-links">${pending.map(r => link(cityURL(r.slug),r.name)).join('')}</div>`) : '');
 }
 
-function works({ data }) {
-  return section('继续创作', list(draftList(data), row => detail(row.href, draftTitle(row),
-    [time(row.updatedAt), row.key === 'studio' ? '经典草稿' : 'V1 工程',
-      row.requiresPhoto ? '需重选照片' : row.photo ? '本机照片' : ''].filter(Boolean).join(' · ')) +
-    (row.key === 'works' ? button('drop-work','删除',row.id) : ''), '在创作台保存的草稿和工程会出现在这里。'),
-    link('#/studio/templates','打开创作台 ↗')) + link('#/studio/works','管理全部作品 ↗');
+export function radarPanel() {
+  const {pending, checked, failed, writable, busy} = radar();
+  const updated = checked ? '上次完整核验 · '+new Date(checked).toLocaleString('zh-CN') : '首次访问只记录当前版本，后续有变化才提醒。';
+  const totals = counts(Object.fromEntries(Object.entries(desks).map(([key,title]) => [title,pending.filter(r=>r.desk===key).length])));
+  const notice = !writable ? '本机无法保存对照记录，请检查浏览器存储权限。'
+    : busy ? '正在核验各栏目的更新…' : failed.length ? failed.join('、')+' 暂时不可用，已保留上次记录。' : '';
+  return section('变更雷达 · '+pending.length, totals+note(updated)+
+    (notice ? '<p role="status" class="my-note">'+esc(notice)+'</p>' : '')+
+    list(pending,r=>detail(r.url,r.title,desks[r.desk])+button('seen','标为已读',r.key),
+      checked && !busy && !failed.length ? '没有未读的变化。' : '还没有待查看的更新。') +
+    (pending.length ? button('seen-all','全部标为已读') : ''),
+    button('delta-check',busy?'核验中…':'重新核验'));
+}
+
+function updates() {
+  const pins = frames();
+  return `<div class="my-delta" data-delta>${radarPanel()}</div>
+    <div class="my-split">${section('钉住的瞬间 · '+pins.length,
+      list(pins,r=>detail(r.url,r.title,r.url.startsWith('#/trace/paris')?'巴黎百米决赛':'DeepSeek 成本专题')+
+        button('unpin','移除',r.url),'在 TRACE 选择一个瞬间，点击「钉住」就能从这里回看。'),link('#/trace','进入 TRACE ↗'))}
+      ${section('我的关注 · '+followsX().length,note('关注公司、模型、人物或专题，相关快讯与人物发声会进入雷达。原有话题和已读记录仍单独保留。')+
+        '<div class="my-actions">'+link('#/ai/following','管理关注 ↗')+link('#/my/following','话题与已读 ↗')+'</div>',
+        link('#/my?tab=data','备份 ↗'))}</div>`;
 }
 
 function saved({ data }, { params }) {
-  const kind = kinds.includes(params.get('kind')) ? params.get('kind') : '';
-  const filtered = data.saved.filter(r => !kind || kind === r.kind);
+  const kind = kinds.includes(params.get('kind')) && liveKind(params.get('kind')) ? params.get('kind') : '';
+  const filtered = data.saved.filter(r => liveRecord(r) && (!kind || kind === r.kind)).map(displayRecord);
   const pages = Math.max(1, Math.ceil(filtered.length / 20));
   const page = Math.max(1, Math.min(pages, parseInt(params.get('page'),10) || 1));
   const url = (k, p = 1) => '#/my?tab=saved' + (k ? '&kind=' + encodeURIComponent(k) : '') + (p > 1 ? '&page=' + p : '');
   const filters = `<details class="my-kinds"><summary>收藏类型 · ${esc(kind || '全部')}</summary>
-    <div class="my-count-links">${['',...kinds].map(k =>
+    <div class="my-count-links">${['',...kinds.filter(liveKind)].map(k =>
       `<a href="${esc(url(k))}"${k === kind ? ' aria-current="true"' : ''}>${esc(k || '全部')}</a>`).join('')}</div></details>`;
   const paging = pages > 1 ? `<div class="my-actions">${page > 1 ? link(url(kind,page-1),'上一页') : ''}
     ${page} / ${pages}${page < pages ? link(url(kind,page+1),'下一页') : ''}</div>` : '';
-  const models = data.saved.filter(r => r.kind === '模型');
+  const models = data.saved.filter(r => liveRecord(r) && r.kind === '模型');
   const notes = new Map(data.watch.notes.map(n => [n.modelId,n]));
   const watch = new Map();
   for (const r of models) {
@@ -166,15 +182,14 @@ function saved({ data }, { params }) {
       const history = ['aa','arena'].map((k,i) => (i ? '盲测 ' : '综合 ') + movement(data.ranks,k,id).text);
       return detail(r.href,r.title,[...history, notes.get(id)?.note].filter(Boolean).join(' · '));
     }, '关注模型或留下笔记后，可在这里查看排名变化。'), link('#/lab/intelligence','看双榜 ↗')) +
-    section('发起下载', note('这里记录发起过的下载，文件保存结果请在浏览器中核对。') + list(data.downloads.items, r => detail(r.href,r.title,time(r.at)), '仅保留项目名称与出处，不存储下载文件。'), link('#/studio/collection','打开好物 ↗'));
+    section('发起下载', note('这里记录发起过的下载，文件保存结果请在浏览器中核对。') + list(data.downloads.items.filter(liveRecord), r => detail(r.href,r.title,time(r.at)), '仅保留项目名称与出处，不存储下载文件。'), link('#/studio/collection','打开好物 ↗'));
 }
 
 function history({ data }) {
-  return section('阅读进度', list(data.reading, r => detail(r.href,r.title,r.done ? '读完' : r.percent + '%'), '还没有阅读记录。'), link('#/journal','去读一篇 ↗')) +
-    section('划线本', list(data['journal-highlights'], r => detail(r.href,r.quote,time(r.createdAt)) + button('drop-quote','移除',r.id), '选中期刊段落，保存你喜欢的一句。')) +
-    section('工程实验', list(data.lab.items, r => detail(r.href,r.title,[r.summary,r.note,time(r.at)].filter(Boolean).join(' · ')) + button('drop-lab','移除',r.id), '在实验室主动保存后，可在此继续。'),link('#/lab','打开实验室 ↗')) +
-    section('最近浏览', list(data.recent, r => detail(r.href,r.title,time(r.at)), '还没有浏览记录。')) +
-    section('搜索历史', note(data.search.join(' · ') || '还没有搜索记录。'));
+  return section('阅读进度', list(data.reading.filter(liveRecord), r => detail(r.href,r.title,r.done ? '读完' : r.percent + '%'), '还没有阅读记录。'), link('#/journal','去读一篇 ↗')) +
+    section('划线本', list(data['journal-highlights'].filter(liveRecord), r => detail(r.href,r.quote,time(r.createdAt)) + button('drop-quote','移除',r.id), '选中期刊段落，保存你喜欢的一句。')) +
+    section('最近浏览', list(data.recent.filter(liveRecord).map(displayRecord), r => detail(r.href,r.title,time(r.at)), '还没有浏览记录。')) +
+    section('搜索历史', note(data.search.filter(liveQuery).join(' · ') || '还没有搜索记录。'));
 }
 
 const secret = label => encryptionAvailable() ? `<label>${esc(label)}<input name="secret" type="password"
@@ -195,6 +210,10 @@ function dataPanel({ data, raw, issues }) {
       ${secret('加密文件请输入备份口令')}<button class="my-primary">校验并预览</button></form>
       ${note('换浏览器或清理站点数据前请另存备份。照片不在备份里，恢复后请重选原图。')}`)}</div>
     <div data-my-preview hidden></div>
+    ${section('X · 关注与钉帧',note('独立备份 X 关注和 TRACE 钉帧。导入时按地址合并，不覆盖现有记录。更新提醒仅存本机。') +
+      `<form data-my-form="import-x" class="my-fields">
+        <label>选择 X 备份<input name="xbackup" type="file" required accept="application/json,.json"></label>
+        <button class="my-btn">合并 X 记录</button></form>`,button('export-x','导出 X 备份'))}
     ${section('分组管理', `<p class="my-note" data-my-quota></p>
       <ul class="my-list">${names.map(n => {
         const missing = raw[n] == null;
@@ -203,7 +222,7 @@ function dataPanel({ data, raw, issues }) {
           <small>${issues[n] ? esc(issues[n]) : missing ? '未写入' : count + ' 项 · ' + amount(sizeOf(data[n]))}</small></div>
           ${issues[n] ? (typeof raw[n] === 'string' ? button('diagnose','导出原文',n) : '') :
             !missing && count ? button('clear','清空',n) : ''}</li>`;
-      }).join('')}</ul>${note('仅管理列出的 21 组记录，不删除创作台的照片、投票凭据或浏览器缓存。')}
+      }).join('')}</ul>${note('仅管理列出的 21 组记录，不删除 X 数据、照片、投票凭据或浏览器缓存。')}
       ${!unavailable ? button('clear-all','清空上述 21 组记录') : ''}`, link('#/privacy','隐私说明 ↗'))}`;
 }
 export function preview(state, plan) {
@@ -254,10 +273,9 @@ function tapePanel({ data, issues }) {
           ${item.encrypted ? secret('输入这封信的口令') : ''}<button class="my-btn">${opened ? '重读' : '拆开'}</button></form>` : ''}
       <div data-my-letter="${esc(item.id)}" hidden></div>
       <div class="my-actions">${opened ? button('archive',item.archived ? '取消归档' : '归档',item.id) : ''}
-        ${button('drop-tape','删除',item.id)}${link('#/studio/templates/h-letter?title=' +
-        encodeURIComponent('时间胶囊') + '&value=' + (opened ? 'OPENED' : 'SEALED'), '做状态卡 ↗')}</div></article>`;
+        ${button('drop-tape','删除',item.id)}</div></article>`;
   }).join('');
   return `<div class="my-split">${section('写一封信', form)}
     ${section('我的信匣 · ' + items.length + ' / 30', shelf || note('信件只留在本机，请定期备份。'),link('#/arena/pb','录入成绩 ↗'))}</div>`;
 }
-export const panels = { overview, motion, training, passport, works, saved, history, tape: tapePanel, data: dataPanel };
+export const panels = { overview, updates, motion, training, passport, saved, history, tape: tapePanel, data: dataPanel };

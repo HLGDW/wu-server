@@ -276,3 +276,64 @@
 @media (prefers-reduced-motion:reduce) {
   .world *, .world img { transition: none; }
 }
+
+/* X · Photo index and the season share the same set of city slugs. */
+.world-opening { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:clamp(24px,4vw,68px); }
+.world-window {
+  min-height:clamp(360px,34vw,500px); position:relative; isolation:isolate; overflow:hidden;
+  display:flex; align-items:flex-end; padding:var(--pad); color:#fff; background:var(--card);
+}
+.world-window img, .world-window::after, .world-tile > img, .world-tile::after { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.world-window::after,.world-tile::after { content:""; z-index:-1; background:linear-gradient(16deg,#030306fa,#03030699 45%,#03030610 94%); }
+.world-window h1 { margin-block:10px 18px; font-size:clamp(2.9rem,5.6vw,6rem); font-weight:760; line-height:1.08; letter-spacing:-.05em; }
+.world-window p { font-size:clamp(.94rem,1.22vw,1.1rem); line-height:1.6; }
+.world-window .world-eye { color:#fff; }
+.world-stops { display:flex; flex-direction:column; padding-block:12px 42px; }
+.world-stops > .world-eye { margin-bottom:18px; color:var(--sky); }
+.world-stops a:not(.world-all) { display:flex; justify-content:space-between; gap:14px; align-items:center; border-top:1px solid var(--line); padding:12px 0; flex:1; }
+.world-stops a span:first-child { font:400 clamp(2rem,4vw,4.2rem)/1.1 var(--display); }
+.world-stops a span + span { text-align:right; line-height:1.6; font-weight:600; }
+.world-stops small { display:block; font-weight:400; color:var(--dim); font-size:.79rem; }
+.world-all { border-top:1px solid var(--line); display:flex; min-height:52px; align-items:center; color:var(--sky); font-size:.92rem; }
+.world-shortcuts { display:flex; flex-wrap:wrap; border-block:1px solid var(--line); gap:0 clamp(14px,2.6vw,38px); padding-block:6px; }
+.world-shortcuts a { display:flex; min-height:44px; align-items:center; font-size:.925rem; color:var(--text); }
+.world-shortcuts a:first-child { color:var(--sky); }
+.world-title { font-size:clamp(1.8rem,3.1vw,3.15rem); }
+.world-index { gap:0 24px; }
+.world-index .world-tile {
+  isolation:isolate; position:relative; overflow:hidden; border:0; padding:20px; min-height:clamp(148px,14vw,208px);
+  margin-bottom:22px; align-items:flex-end; color:#fff; background:var(--card);
+}
+.world-index .world-tile small { color:#e3e6e9; }
+.world-tile strong { font-size:1.48rem; }
+.world-tile::after { background:linear-gradient(to top,#030306eb,#03030690 35%,#03030610 100%); }
+.world-index a:not(.world-tile) { min-width:0; overflow-wrap:anywhere; }
+.world-cover { min-height:clamp(310px,33vw,510px); background:linear-gradient(130deg,#08090c 20%,#151c25); }
+.world-cover h1 { font-size:clamp(2.8rem,6.6vw,6rem); font-weight:750; line-height:1.1; }
+.world-cover .world-letter { font-size:clamp(4rem,13vw,12rem); opacity:.8; color:#485770; }
+.world-cover > div { max-width:100%; }
+.world-cover .world-eye { color:#e9ecf0; overflow-wrap:anywhere; }
+.world-cover .world-actions { flex-wrap:wrap; }
+.world-meta summary { min-height:44px; }
+@media (hover:hover) and (min-width:1100px) and (prefers-reduced-motion:no-preference) {
+  .world-window img,.world-tile img { transition:transform .52s var(--ease); }
+  .world-window:hover img,.world-tile:hover img { transform:scale(1.032); }
+}
+@media (max-width:900px) {
+  .world-opening { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); }
+  .world-window { min-height:328px; }
+  .world-stops a span:first-child { font-size:2.2rem; }
+  .world-cover { min-height:340px; }
+}
+@media (max-width:700px) {
+  .world-opening { grid-template-columns:minmax(0,1fr); gap:0; }
+  .world-stops { padding:8px 0 0; }
+  .world-stops > .world-eye { margin-bottom:12px; }
+  .world-stops a:not(.world-all) { padding:9px 0; }
+  .world-stops a span:first-child { font-size:1.8rem; }
+  .world-shortcuts { gap:0 15px; }
+  .world-shortcuts a { font-size:.84rem; }
+  .world-cover { align-content:flex-end; min-height:355px; }
+  .world-cover .world-soft { padding:12px 14px; }
+  .world-tile { margin-block-end:14px; }
+}

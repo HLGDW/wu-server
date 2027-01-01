@@ -4,17 +4,19 @@ import { localDate, seconds } from '../training-log.js';
 import { annual, labels, names, storageKey } from '../my/schema.js';
 import { seal, unseal, lockBackup } from '../my/tape.js';
 import { readSpace, commit, backupV4, prepareImport, maxFile } from '../my/backup.js';
-import { tabs, panels, preview } from '../my/panels.js';
+import { tabs, panels, preview, radarPanel } from '../my/panels.js';
+import { backupX, importX, hasFrame, toggleFrame, markSeen, refreshDelta } from '../x/delta.js';
 
 const groups = [
   ['总览', ['overview']],
+  ['变更雷达', ['updates']],
   ['运动档案', ['motion', 'training']],
-  ['创作与收藏', ['works', 'saved']],
-  ['历史与实验', ['history', 'passport', 'tape']],
+  ['收藏', ['saved']],
+  ['足迹', ['history', 'passport', 'tape']],
   ['数据', ['data']]
 ];
 // When a group's title matches its landing tab, name the contents of that tab.
-const shortTitles = { motion: '成绩与对决', history: '阅读与实验记录' };
+const shortTitles = { motion: '成绩与对决', history: '阅读与浏览' };
 
 function navigation(tab) {
   const [name, children] = groups.find(([, keys]) => keys.includes(tab));
@@ -66,10 +68,10 @@ export default async function render(page, { params, signal }) {
       : issues.map(k => labels[k] + ' · ' + state.issues[k]).join(' ');
     const reviewOpen = find('.my-annual')?.open;
     page.innerHTML = `<div class="my-wrap">
-      <div class="my-top"><h1>我的空间</h1><span class="my-tag">MY / LOCAL</span></div>
+      <div class="my-top"><h1>我的空间</h1><span class="my-tag">HLGDW SPACE</span></div>
       ${navigation(tab)}
       ${tab === 'data' ? '<a class="btn ghost" href="#/my/following">AI 关注与已读单独备份 →</a>' : ''}
-      ${tab === 'overview' || tab === 'saved' ? '<a class="btn ghost" href="#/my/following">我的 AI 关注与未读 →</a>' : ''}
+      ${tab === 'overview' || tab === 'saved' ? '<div class="my-actions"><a class="my-link" href="#/ai/following">AI 关注 ↗</a><a class="my-link" href="#/my/following">话题与已读 ↗</a><a class="my-link" href="#/my?tab=updates">钉住的瞬间 ↗</a></div>' : ''}
       <p role="status" data-my-status></p>
       ${issues.length ? `<div class="my-issue" role="alert">${esc(problem)}
         <button type="button" data-my="retry" class="my-btn">重新读取</button></div>` : ''}
@@ -156,6 +158,18 @@ export default async function render(page, { params, signal }) {
         await refresh('请在下载目录核对备份文件。');
         break;
       }
+      case 'import-x': {
+        const file = values.xbackup;
+        if (!file?.size || file.size > maxFile) throw new Error('请选择非空 X 备份文件，最大 10 MiB。');
+        let input;
+        try { input = JSON.parse(await file.text()); }
+        catch { throw new Error('无法读取 X 备份，请选择 UTF-8 JSON 文件。'); }
+        if (signal.aborted) break;
+        importX(input);
+        form.reset();
+        status('已合并关注与钉帧，请在变更雷达中核对。');
+        break;
+      }
       case 'import': {
         updatePreview(null);
         const file = values.backup;
@@ -205,6 +219,17 @@ export default async function render(page, { params, signal }) {
     };
     switch (action) {
       case 'retry': return refresh('已重新读取');
+      case 'export-x': return download(backupX(),'space-x-'+localDate());
+      case 'delta-check': return refreshDelta();
+      case 'seen':
+      case 'seen-all':
+        if (!markSeen(val)) throw new Error('浏览器无法保存已读状态。');
+        break;
+      case 'unpin':
+        if (hasFrame(val) && toggleFrame(val) !== 'removed') throw new Error('浏览器无法更新钉帧。');
+        await paint();
+        find('[data-my="unpin"], [href="#/trace"]')?.focus({preventScroll:true});
+        break;
       case 'snapshot': {
         const { year } = view;
         const snaps = data.annual.snaps;
@@ -215,8 +240,6 @@ export default async function render(page, { params, signal }) {
       }
       case 'drop-snap': return remove({ annual:{ v:1, snaps:without(data.annual.snaps,val) } },'移除这份年度快照');
       case 'drop-quote': return remove({ 'journal-highlights':without(data['journal-highlights'],val) },'移除这条划线');
-      case 'drop-lab': return remove({ lab:{ v:1, items:without(data.lab.items,val) } },'删除这次实验');
-      case 'drop-work': return remove({ works:without(data.works,val) },'删除这份创作工程');
       case 'drop-tape': return remove({ tape:tapeItems(without(data.tape.items,val)) },'永久删除这封信');
       case 'unstamp': return remove({ passport:{ ...data.passport, updatedAt: Date.now(),
         cities:data.passport.cities.filter(r => r.slug !== val) } },'撤销这枚城市印章');
@@ -286,6 +309,19 @@ export default async function render(page, { params, signal }) {
     if (event.key === null || names.some(n => storageKey(n) === event.key)) {
       updatePreview(null);
       status('其他页面更新了记录，请重新读取后操作。',true);
+    }
+  });
+  if (tab === 'updates') on(window, 'hlgdw-x-delta', () => {
+    const root = find('[data-delta]');
+    if (!root) return;
+    const active = document.activeElement;
+    const index = [...root.querySelectorAll('[data-my="seen"]')].indexOf(active);
+    const focus = root.contains(active);
+    root.innerHTML = radarPanel();
+    if (focus) {
+      const target = [...root.querySelectorAll('a')].find(a=>a.hash===active.hash) ||
+        root.querySelectorAll('[data-my="seen"]')[index] || root.querySelector('[data-my="delta-check"]');
+      target?.focus({preventScroll:true});
     }
   });
   await refresh();

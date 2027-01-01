@@ -1,3 +1,4 @@
+import { followed, intersects } from '../../x/signal-data.js';
 import { esc } from '../../utils.js';
 import { listSaved } from '../../library.js';
 import { following, wasRead } from '../personal.js';
@@ -74,9 +75,10 @@ export function articles(view, rows, route, mode = 'latest') {
   function paint() {
     const saved = new Set(listSaved().map(entry => entry.href.split('?')[0]));
     const topics = new Set(following());
+    const selected = followed();
     const filtered = filterRows(rows, state).filter(item => {
       if (state.scope === 'unread') return !state.seen.has(item.id);
-      if (state.scope === 'follow') return [item.topic,item.source.name,item.category,...item.tags].some(topic => topics.has(topic));
+      if (state.scope === 'follow') return intersects(item.associations,selected) || [item.topic,item.source.name,item.category,...item.tags].some(topic => topics.has(topic));
       if (state.scope === 'saved') return saved.has(refURL(item, ledger).split('?')[0]) || saved.has(refURL(item).split('?')[0]);
       return true;
     });

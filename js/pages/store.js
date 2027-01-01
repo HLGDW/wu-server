@@ -1,3 +1,4 @@
+import {isGood} from '../x/catalog.js';
 import { getData } from '../api.js';
 import { recordDownload } from '../collection.js';
 import { publicLink, copyText, esc, toast, reducedMotion } from '../utils.js';
@@ -5,8 +6,8 @@ import { openContact } from './contact.js';
 import { matchesSearch, searchTokens, compactSearch } from '../search.js';
 
 function tabs(labs) {
-  return `<nav class="store-tabs" aria-label="好物与实验室">
-    ${[['#/store', '灵感好物'], ['#/labs', '未来实验室']].map(([url, title]) =>
+  return `<nav class="store-tabs" aria-label="好物与探索">
+    ${[['#/store', '灵感好物'], ['#/goods', '好物与探索']].map(([url, title]) =>
       (url === '#/labs') === labs
         ? `<h1><a href="${url}" aria-current="page">${title}</a></h1>`
         : `<a href="${url}">${title}</a>`
@@ -59,7 +60,7 @@ function saveButton(item) {
 
 function entry(item, index) {
   const meta = item.download ? [item.art === 'tool' ? '离线 ZIP' : item.format, fileSize(item.bytes)] :
-    item.city ? ['在线创作', '4 款'] : [item.format, item.price];
+    item.city ? ['城市摄影', '在线浏览'] : [item.format, item.price];
   return `<article class="store-entry">
     <a class="store-more" href="${esc(item.href)}">
       ${shot(item, index < 2)}
@@ -81,8 +82,7 @@ function entry(item, index) {
 }
 
 const batchSize = 12;
-const picks = ['city-berlin', 'split-board', 'pcb-ruler', 'training-pro',
-  'city-hefei', 'training', 'scores', 'adc-steps', 'bib-pocket', 'wallpaper-3', 'shot-list', 'city-tokyo'];
+const picks = ['cap','mark-8k','city-hefei','bottle','training','scores','tee','bib-pocket','wallpaper-3','city-tokyo'];
 
 function featured(items) {
   const byId = new Map(items.map(item => [item.id, item]));
@@ -94,11 +94,10 @@ const groups = {
   digital: ['数字资源', item => item.mode !== 'interest'],
   merch: ['品牌周边', item => item.mode === 'interest'],
   free: ['免费下载', item => item.mode === 'download'],
-  tools: ['离线工具', item => item.art === 'tool'],
   city: ['城市限定', item => item.art === 'city'],
 };
 
-const suggestions = ['分段', '城市限定', '训练记录表', '8K', '周边', 'AI 评分表'];
+const suggestions = ['赛历', '城市限定', '训练记录表', '8K', '周边', 'AI 评分表'];
 
 function aliasList(item) {
   if (Array.isArray(item.aliases)) return item.aliases.filter(value => typeof value === 'string');
@@ -145,12 +144,12 @@ function catalogue(items) {
     ${cover ? `<a class="store-window-city" href="${esc(cover.href)}">
       <img src="${esc(cover.image)}" width="480" height="360" alt="${esc(cover.photo.alt)}">
       <span>城市限定 · ${esc(cover.photo.title)}</span><strong lang="en">${esc(cover.cityName)}</strong>
-      <span>创作城市海报 ↗</span>
+      <span>打开城市实景档案 ↗</span>
     </a>` : ''}
     </div>
     <nav class="store-online" aria-label="在线体验">
-      <span>在线体验</span><a href="#/studio/collection">V1 好物馆 ↗</a>
-      <a href="#/studio">创作台</a><a href="#/training">训练日</a><a href="#/pace">节奏卡</a><a href="#/ai-assistant">AI 决策台</a>
+      <span>在线体验</span><a href="#/studio/collection">精选好物馆 ↗</a>
+      <a href="#/studio/posters">海报馆</a><a href="#/training">训练日</a><a href="#/pace">节奏卡</a><a href="#/ai">AI 资讯</a>
     </nav>
     <section aria-label="好物目录" class="store-catalogue">
       <div class="store-tools">
@@ -539,7 +538,7 @@ function primaryAction(item) {
   if (item.download) {
     return `<a class="btn primary" download href="${esc(item.download)}">免费下载 ${esc(item.format)}</a>`;
   }
-  if (item.route) return `<a class="btn primary" href="${esc(item.route)}">${item.city ? '制作城市海报' : '打开工作流库'}</a>`;
+  if (item.route) return `<a class="btn primary" href="${esc(item.route)}">${item.city ? '打开城市巡礼' : '打开工作流库'}</a>`;
   return `<button type="button" class="btn primary" data-intent="${esc(item.id)}">登记意向</button>`;
 }
 
@@ -822,9 +821,9 @@ function detail(item, items, contents) {
           <button type="button" id="storeShare">复制链接</button>
         </div>
         ${merch ? '<p class="store-note">周边仅为概念设计。提交意向无需付款，也不会生成订单。</p>' : ''}
-        ${item.city ? `<nav class="store-create" aria-label="更多城市作品">
-          ${item.works.slice(1).map(work => `<a href="${esc(work.href)}">${esc(work.name)}</a>`).join('')}
-        </nav>` : `<a class="store-read" href="#/studio/product?id=${esc(item.id)}">做成分享卡</a>`}
+        ${item.city ? `<nav class="store-create" aria-label="城市故事">
+          <a href="#/region/${esc(item.city)}">经典城市</a><a href="#/track/calendar">赛历</a>
+        </nav>` : `<a class="store-read" href="#/goods">好物与探索 ↗</a>`}
         ${item.art === 'tool' ? `<div class="store-kit">
           <strong>解压后打开 index.html</strong>
           <p>${esc(item.spec)}</p>
@@ -882,14 +881,6 @@ async function showDetail(page, item, items, signal, params) {
         <span>${esc(meet.startDate.slice(5).replace('-', ' / '))}</span>${esc(meet.name)}</a>`).join('')}
     </details>`;
   }
-  if (item.id === 'workflows') {
-    const { WORKFLOWS } = await import('../flows.js');
-    if (signal.aborted) return;
-    contents = `<details class="store-inside"><summary>查看全部工作流</summary>
-      ${WORKFLOWS.map(flow => `<a href="#/workflows?id=${encodeURIComponent(flow.id)}">
-        <span>${esc(flow.cat)}</span>${esc(flow.title)}</a>`).join('')}
-    </details>`;
-  }
   page.innerHTML = detail(item, items, contents);
   lazyShots(page, signal)();
   page.querySelector('a[download]')?.addEventListener('click', event => {
@@ -927,97 +918,9 @@ async function showDetail(page, item, items, signal, params) {
   }, { signal });
 }
 
-function vote(item) {
-  const votes = Number.isSafeInteger(item.votes) && item.votes >= 0 ? item.votes : 0;
-  return `<div class="store-vote">
-    <button class="btn ghost" type="button" data-lab="${esc(item.name)}" data-lab-votes="${votes}"
-      aria-description="${esc(item.name)}"></button>
-    <p role="status"></p>
-  </div>`;
-}
-
-function laboratory(items) {
-  const track = items.find(item => item.id === 'track-lab');
-  return `${tabs(true)}
-    <nav class="store-back" aria-label="实验室导航"><a href="#/studio">返回创作台</a></nav>
-    ${track ? `<article class="store-track">
-      <img src="/assets/store/labs-start.webp" alt="短跑选手蹬离起跑器" width="960" height="562" loading="eager" decoding="async">
-      <div class="store-track-inner">
-        <p>第九道 · 百米模拟</p>
-        <h2 lang="en">THE NINTH LANE</h2>
-        <h3>冠军冲线时，你跑到了哪里？</h3>
-        <p>输入你的百米成绩，拖动时间轴，看每一段的模拟距离。</p>
-        <div class="store-actions">
-          <a class="btn primary" href="#/race-lab">进入第九道</a>
-          <a class="btn ghost" href="#/track-lab">经典百米实验室</a>
-          ${vote(track)}
-        </div>
-      </div>
-    </article>` : ''}
-    <nav class="store-lab-links" aria-label="更多实验工具">
-      <a href="#/ai/real-test">工程 AI 实测</a>
-      <a href="#/store?cat=tools">离线工具</a>
-      <a href="#/training">训练日</a><a href="#/pace">节奏卡</a>
-      <a href="#/pb">个人 PB 档案</a><a href="#/tools">田径工具箱</a>
-      <a href="#/bib">纪念号码布</a><a href="#/ai-assistant">AI 决策台</a>
-    </nav>
-    <p class="store-note">催更数字为初始值加上你的选择，仅保存在当前浏览器。再次点击即可取消。</p>
-    ${items.filter(item => item !== track).map(item => `<article class="store-project">
-      <p class="store-state">${item.id === 'agent-hub' ? '现已开放' : esc(item.status)}</p>
-      <div>
-        <h2>${item.id === 'agent-hub' ? 'Agent 工作流库' : esc(item.name)}</h2>
-        <p class="store-blurb">${item.id === 'agent-hub' ? '从学习、工程、创作和效率场景中选择任务，复制指令，再填入自己的材料。' : esc(item.desc)}</p>
-        ${item.id === 'agent-hub' ? '<a class="store-read" href="#/workflows">打开工作流库</a>' : ''}
-        ${item.id === 'residency' ? '<a class="store-read" href="#/join">加入共创</a>' : ''}
-      </div>
-      ${vote(item)}
-    </article>`).join('')}`;
-}
-
-// 沿用旧版完整项目名作为键，避免丢失已有的本地记录。
-function bindVote(button, signal) {
-  const key = 'lab-' + button.dataset.lab;
-  const base = Number(button.dataset.labVotes);
-  function paint(on) {
-    button.setAttribute('aria-pressed', String(on));
-    button.textContent = on ? '已催更 ✓ · ' + (base + 1) : '+1 催更 · ' + base;
-  }
-  function unavailable() {
-    button.disabled = true;
-    button.nextElementSibling.textContent = '此浏览器无法保存催更记录。';
-  }
-  try {
-    paint(localStorage.getItem(key) === '1');
-  } catch {
-    paint(false);
-    unavailable();
-    return;
-  }
-  button.addEventListener('click', () => {
-    const on = button.getAttribute('aria-pressed') === 'true';
-    try {
-      if (on) localStorage.removeItem(key);
-      else localStorage.setItem(key, '1');
-      paint(!on);
-    } catch {
-      unavailable();
-    }
-  }, { signal });
-}
-
 export default async function render(page, { hash, signal, params = new URLSearchParams() }) {
-  if (hash === '#/labs' || hash === '#/studio/labs') {
-    const { items } = await getData('labs');
-    if (signal.aborted) return;
-    if (!Array.isArray(items) || !items.length || items.some(item =>
-      !item || !/^[a-z0-9-]+$/.test(item.id || '') || typeof item.name !== 'string'
-    )) throw new Error('暂时无法读取实验室项目');
-    page.innerHTML = laboratory(items);
-    page.querySelectorAll('[data-lab]').forEach(button => bindVote(button, signal));
-    return;
-  }
   const { getCatalogue } = await import('../catalogue.js');
-  const items = await getCatalogue();
+  const items = (await getCatalogue()).filter(item=>isGood(item.id));
   if (signal.aborted) return;
   const id = hash.slice('#/store/'.length);
   if (id) return showDetail(page, items.find(item => item.id === id), items, signal, params);

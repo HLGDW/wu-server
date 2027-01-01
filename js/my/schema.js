@@ -9,10 +9,10 @@ import { validTape, sizeOf, exact, stamp } from './tape.js';
 export const labels = Object.freeze({
   saved: '收藏与关注', reading: '阅读进度', recent: '最近浏览', pb: '个人成绩',
   ranks: '榜单记录', search: '搜索历史', training: '训练日志', passport: '城市足迹',
-  duels: '第九道记录', studio: '经典创作草稿', 'journal-highlights': '期刊划线',
+  duels: '第九道记录', studio: '经典草稿', 'journal-highlights': '期刊划线',
   downloads: '下载记录', 'arena:baton': '接力链', 'arena:races': '竞技场对决',
-  'arena:settings': '赛道偏好', watch: '模型笔记', lab: '实验存档', annual: '年度快照',
-  settings: '空间偏好', works: '创作工程', tape: '时间胶囊'
+  'arena:settings': '赛道偏好', watch: '模型笔记', lab: '旧版存档', annual: '年度快照',
+  settings: '空间偏好', works: '旧版作品', tape: '时间胶囊'
 });
 export const names = Object.keys(labels);
 export const storageKey = name => localKey(name === 'works' ? 'pressDrafts' : name);
@@ -60,7 +60,7 @@ function download(r) {
 export const metricLabels = Object.freeze({
   trainingDays: '训练天数', meters: '累计米数', pbCount: '成绩条数', citiesCount: '城市足迹',
   duelsCount: '对决记录', batonCount: '接力链', worksCount: '更新的草稿', highlightsCount: '阅读划线',
-  labCount: '实验存档', tapeOpenedCount: '拆开的胶囊'
+  labCount: '旧版存档', tapeOpenedCount: '拆开的胶囊'
 });
 function annualSnap(r) {
   return exact(r, ['id', 'year', 'savedAt', 'metrics']) && code(r.id) && stamp(r.savedAt)

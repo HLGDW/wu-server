@@ -97,7 +97,7 @@
 #gfoot small { grid-area: copyright; font-size: .75rem; }
 #gfoot small span { margin-left: 16px; letter-spacing: .05em; }
 #gfoot a:is(:hover, :focus-visible) { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   #gfoot .foot-inner {
     grid-template-columns: 1fr auto;
     grid-template-areas: "brand worlds" "brand tools" "copyright meta";

@@ -14,12 +14,12 @@ function fakeRows() {
   }))));
 }
 
-test('AI 分区的工程实测入口独立于第三方榜和编辑档案', () => {
-  const nav = aiSections('ai/real-test');
-  assert.ok(nav.includes('href="' + base + '" aria-current="page"'));
+test('AI 频道只展示行业与模型入口，旧实测仍支持离线校验', () => {
+  const nav = aiSections('ai/history');
+  assert.match(nav, /href="#\/ai\/history" aria-current="page"/);
   assert.equal(nav.match(/aria-current=/g).length, 1);
-  assert.match(nav, /#\/field-notes/);
-  assert.match(nav, /#\/ai-assistant/);
+  assert.doesNotMatch(nav, /real-test|field-notes|ai-assistant|模板|题库/);
+  assert.match(nav, /#\/ai\/people/);
 });
 
 test('任务筛选的 URL 只包含白名单字段，页码在过滤后复核', () => {

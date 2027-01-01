@@ -298,7 +298,6 @@
   .ai-desk .aid-chip { font-size: .86rem; }
   .ai-desk .aid-section-head { margin-bottom: 14px; }
   .ai-desk .aid-card h3 { font-size: 1.16rem; text-wrap: balance; line-break: strict; }
-  .ai-desk .aid-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .ai-desk .aid-article-head h1 { margin-top: 10px; }
   .ai-desk .aid-spec > div { grid-template-columns: 5.6rem minmax(0, 1fr); gap: 10px; font-size: .92rem; }
 }

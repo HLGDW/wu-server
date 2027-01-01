@@ -78,7 +78,7 @@ function layout(today) {
       <p id="trainingEmpty">还没有训练记录。保存后可回放单组、查看同项目趋势。</p>
       <ol id="trainingRows" role="list"></ol>
       <button type="button" id="trainingMore" hidden>查看更多</button>
-      <nav class="tr-next" aria-label="继续了解"><a href="#/pace">制作节奏卡</a><a href="#/track-lab">百米实验室</a><a href="#/tools">田径工具箱</a></nav>
+      <nav class="tr-next" aria-label="继续了解"><a href="#/pace">制作节奏卡</a><a href="#/track-lab">百米模拟</a><a href="#/tools">田径工具箱</a></nav>
     </section>
   </div>`;
 }

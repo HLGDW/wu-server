@@ -4,6 +4,10 @@ import { markRead } from './personal.js';
 import { canLead, distinct, pulse, day, stamp, today } from './signal/desk.js';
 import { bind, header, pageTitle, readEdition, feedback, row, refURL, sourceButton, brief, metrics,
   badge, linkOut, save, follow } from './signal/ui.js';
+import { readArchive, associations } from '../x/signal-data.js';
+import { annotate, connections, bindContext } from './signal/context.js';
+import { editors, companies, people, releases, calendarEvents, primer, subscriptions, unavailable } from './signal/archive.js';
+import { bindChart, historyPage } from './signal/history.js';
 import { articles } from './signal/list.js';
 
 function deskTools(key) {
@@ -21,12 +25,12 @@ function community(rows) {
     ${group.rows.length ? `<ol>${group.rows.slice(0,3).map(item =>
       `<li><a href="${refURL(item)}">${item.snapshot && item.comments != null ?
         `<span class="sig-value">${item.comments}<small>评论</small></span>` : ''}
-        <span>${esc(item.title)}</span></a></li>`).join('')}</ol>
+        <span>${esc(item.title)}<small class="sx-sampled">${esc(item.source.name)}${item.snapshot ? ' · ' + item.snapshot + ' 采样' : ''}</small></span></a></li>`).join('')}</ol>
         <a class="sig-deep" href="#/ai/pulse">进入讨论精选</a>` : '<p>暂无核对过的社区讨论。</p>'}
   </aside>`;
 }
 
-function front(rows, date) {
+function front(rows, date, data) {
   const eligible = distinct(rows.filter(canLead));
   // Prefer a current primary release over a commentary piece. Never promote archived or unconfirmed claims.
   const lead = eligible.find(item => item.kind === 'release' && item.status === 'official' &&
@@ -37,7 +41,7 @@ function front(rows, date) {
     ${lead ? `<article class="sig-lead">
       <div class="sig-byline">${badge(lead)} <span>${esc(lead.source.name)}</span><time>${lead.clock}</time></div>
       <h2><a href="${refURL(lead)}">${esc(lead.title)}</a></h2>
-      ${brief(lead)}
+      ${brief(lead,value => annotate(value,data.concepts))}${connections(lead,data)}
       <div class="sig-actions"><a class="sig-primary" href="${refURL(lead)}">阅读详情</a>${sourceButton(lead)}</div>
     </article>` : `<div class="sig-lead"><h2>本期暂无头条</h2><a class="sig-deep" href="#/ai/timeline">按日期回看</a></div>`}
     ${community(rows)}
@@ -46,8 +50,9 @@ function front(rows, date) {
     <section><div class="sig-section"><h2>近期快讯</h2><a href="#/ai/latest">全部快讯</a></div>
       ${wire.length ? `<ul class="sig-lines">${wire.map(item => row(item)).join('')}</ul>` : '<p>暂无更多已发布消息。</p>'}
     </section>
-    <aside><h2>延伸阅读</h2>
+    <aside>${editors(rows.filter(r => r !== lead),data,date)}<h2 class="sx-hed">延伸阅读</h2>
       <nav aria-label="延伸阅读" class="sig-trails">
+        <a href="#/ai/primer">知识库<small>把新闻里的术语拆开看</small></a>
         <a href="#/ai/insights">深度观察<small>沿着同一议题对照多篇报道</small></a>
         <a href="#/ai/timeline">AI 时间机<small>按月份追溯模型和行业变迁</small></a>
         <a href="#/today/overnight">隔夜资讯<small>按你的本地时间重新排列消息</small></a>
@@ -57,7 +62,7 @@ function front(rows, date) {
   </div>`;
 }
 
-function detail(item, rows) {
+function detail(item, rows, data) {
   if (!item) return `${pageTitle('未找到这条消息','这条消息未收录在当前版本中。')}
     <a class="sig-deep" href="#/ai/latest">查看快讯</a>`;
   markRead(item.id);
@@ -67,7 +72,7 @@ function detail(item, rows) {
     <a class="sig-deep" href="#/ai/${item.discussion ? 'pulse' : 'latest'}" data-route-back>‹ 返回</a>
     <div class="sig-byline">${badge(item)} <span>${esc(item.source.name)}</span><time>${item.clock}</time></div>
     <h1>${esc(item.title)}</h1>${item.original ? `<p class="sig-original">原题　${esc(item.original)}</p>` : ''}
-    ${brief(item)}${metrics(item)}
+    ${brief(item,value => annotate(value,data.concepts))}${metrics(item)}${connections(item,data)}
     ${item.discussion ? '<p class="sig-disclaimer">社区讨论反映发帖者和评论者的看法，采样数据会变化。</p>' : ''}
     ${item.kind === 'archive' ? '<p class="sig-disclaimer">这条消息来自往期存档，请以原文为准。</p>' : ''}
     <div class="sig-actions">
@@ -109,7 +114,7 @@ async function timeMachine(route) {
       <a href="#/today/archive">日刊归档</a></div>` : '');
 }
 
-function calendar(entries) {
+function calendar(entries, events) {
   const start = today();
   const next = today(Date.now() + 7 * 86400000);
   const valid = entries.filter(r => ['official','confirmed'].includes(r.status));
@@ -118,33 +123,54 @@ function calendar(entries) {
     return when >= start && when < next;
   });
   const archive = valid.filter(r => ['release','update','event'].includes(r.kind) && r.day <= start);
-  const head = pageTitle('发布日历','日期按北京时间显示，只收录有明确出处的发布、更新或预告。') +
-    `<section class="sig-window"><h2>未来 7 天</h2>${planned.length ?
+  const head = pageTitle('AI 行业日历','快讯按北京时间显示。会期采用举办地当地日期。') + calendarEvents(events) +
+    `<section class="sig-window"><h2>未来 7 天的产品活动</h2>${planned.length ?
       `<ul>${planned.map(r => `<li><time>${day(r.event_date) || stamp(r.starts_at)}</time> <a href="${refURL(r)}">${esc(r.title)}</a></li>`).join('')}</ul>` :
       '<p>暂未收录已公布日期的活动。</p>'}</section><h2>已发布 · 按原文日期</h2>`;
   return { head, data: archive };
 }
 
 export default async function ai(view, route) {
-  const { key, signal } = route;
-  if (key === 'ai/models' || key === 'ai/radar') {
+  const { key, signal, params } = route;
+  const mode = key.split('/')[1] || 'front';
+  const standalone = mode === 'models' && !params.has('model') && params.get('view') !== 'releases';
+  if (standalone || mode === 'radar') {
     view.innerHTML = `<section class="signal">${header(key)}<div class="sig-market"><p role="status">正在读取模型资料…</p></div></section>`;
-    const { markets } = await import('./signal/markets.js');
-    if (!signal.aborted) await markets(view.querySelector('.sig-market'), route);
+    try {
+      const { markets } = await import('./signal/markets.js');
+      if (!signal.aborted) await markets(view.querySelector('.sig-market'),route);
+    } catch {
+      if (signal.aborted) return;
+      view.querySelector('.sig-market').innerHTML = `<p role="status" class="sig-alert">本期榜单暂不可用。
+        <button type="button" data-sig-retry>重新读取</button></p>
+        <nav class="sig-tools"><a href="#/ai/history">榜单历史</a><a href="#/ai/models?view=releases">版本与发布</a></nav>`;
+      bind(view,[],signal);
+    }
     return;
   }
-  const feed = await readEdition(route);
+  view.innerHTML = '<section class="signal"><p role="status" class="sx-loading">正在整理 SIGNAL 资料…</p></section>';
+  const [data, feed] = await Promise.all([
+    readArchive(mode,signal),
+    mode === 'history' ? {rows:[]} : readEdition(route).catch(() => ({rows:[],failed:true}))
+  ]);
   if (signal.aborted) return;
-  const rows = feed.rows.filter(item => item.desk === 'ai');
-  const mode = key.split('/')[1];
+  if (feed.failed) data.failed.push('feed');
+  const rows = feed.rows.filter(item => item.desk === 'ai').map(item =>
+    ({...item,associations:associations(item,data)}));
   let body, list;
-  if (key === 'ai') body = front(rows, feed.date);
-  else if (mode === 'item') body = detail(rows.find(item => item.id === key.split('/')[2]), rows);
+  if (key === 'ai') body = front(rows, feed.date, data);
+  else if (mode === 'item') body = detail(rows.find(item => item.id === key.split('/')[2]), rows, data);
   else if (mode === 'insights') body = insights(rows);
+  else if (mode === 'companies') body = companies(data,rows,params);
+  else if (mode === 'people') body = people(data,rows,params);
+  else if (mode === 'primer') body = primer(data,rows,params);
+  else if (mode === 'models') body = releases(data,rows,params);
+  else if (mode === 'history') body = historyPage(data,params);
+  else if (mode === 'following') body = `<div class="sx-following">${subscriptions(data,rows)}</div>`;
   else if (mode === 'calendar') {
-    const { head, data } = calendar(rows);
+    const { head, data: items } = calendar(rows,data.calendar);
     body = head;
-    list = data;
+    list = items;
   } else if (mode === 'pulse') {
     const group = pulse(rows);
     body = pageTitle('圈内热议', group.ranked ? 'Hacker News 按采样时的评论数排列。其他讨论按发帖时间排列。' : '按原帖时间排列，讨论内容未经独立证实。');
@@ -154,7 +180,7 @@ export default async function ai(view, route) {
     if (signal.aborted) return;
     list = rows;
   }
-  view.innerHTML = `<section class="signal">${header(key,feed)}${feedback(feed)}${body}
+  view.innerHTML = `<section class="signal">${header(key,feed)}${feedback(feed)}${unavailable(data)}${body}
     ${list ? (list.length ? '<div class="sig-browser"></div>' : '<p class="sig-empty">暂时没有收录这类消息。<a href="#/ai/latest">查看快讯</a></p>') : ''}
     </section>`;
   if (list?.length) articles(view,list,route,mode);
@@ -163,4 +189,13 @@ export default async function ai(view, route) {
     location.hash = '#/ai/timeline' + (date ? '?date=' + date : '');
   }, {signal});
   bind(view,rows,signal);
+  bindContext(view,data,signal,id => {
+    if (mode !== 'following') return;
+    const target = view.querySelector('.sx-following');
+    target.innerHTML = subscriptions(data,rows);
+    const focus = [...target.querySelectorAll('[data-sx-follow]')].find(b => b.dataset.sxFollow === id)
+      || target.querySelector('.sx-active button, .sig-tools a');
+    focus?.focus({preventScroll:true});
+  });
+  if (mode === 'history') bindChart(view,data,route);
 }

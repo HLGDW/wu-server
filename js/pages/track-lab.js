@@ -77,7 +77,7 @@ export function raceShare(race, moment) {
   const path = '#/track-lab?time=' + time + '&moment=' + key;
   return {
     url: 'https://hlgdw.pages.dev/' + path,
-    tag: '百米实验室', title: race.finish < BOLT_END ? '我的百米假设' : '我的百米模拟',
+    tag: '百米模拟', title: race.finish < BOLT_END ? '我的百米假设' : '我的百米模拟',
     lead: '跨场次模拟，个人分段按苏炳添的百米节奏等比估算。',
     race: { time, gap: gap === 0 && !split ? '同时冲线' : gapText(gap), summary }
   };
@@ -107,8 +107,8 @@ const view = `<section class="race-lab" aria-labelledby="race-title">
   <header class="race-header">
     <div>
       <div class="race-heading">
-        <h1 id="race-title">百米实验室</h1>
-        <button class="save-item" type="button" data-save="#/track-lab" data-kind="工具" data-title="百米实验室">收藏</button>
+        <h1 id="race-title">百米模拟</h1>
+        <button class="save-item" type="button" data-save="#/track-lab" data-kind="工具" data-title="百米模拟">收藏</button>
       </div>
       <p>输入百米用时，和苏炳添、博尔特同场起跑。</p><a class="btn ghost" href="#/race-lab">去第九道，加入反应时与分段 ↗</a>
     </div>

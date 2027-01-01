@@ -30,7 +30,7 @@ export default async function render(view, { params,signal }) {
   catch {
     if (signal.aborted) return;
     view.innerHTML = '<section class="pg"><h1>海报馆</h1><p role="status">暂时未能载入海报目录，请检查网络。</p>' +
-      '<button class="btn ghost">重新载入</button> <a href="#/studio">回创作台</a></section>';
+      '<button class="btn ghost">重新载入</button> <a href="#/goods">回好物与探索</a></section>';
     view.querySelector('button').addEventListener('click',() => render(view,{params,signal}),{once:true,signal});
     return;
   }

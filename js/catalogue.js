@@ -81,7 +81,7 @@ const collection = [
   },
   {
     id: 'scores', name: 'AI 大模型实测评分表', file: 'scores.xlsx', bytes: 17137,
-    series: 'AI 与工程', scenario: '给不同模型做同题测试',
+    series: 'AI 观察', scenario: '给不同模型做同题测试',
     releaseNote: '可自设权重，按五个维度比较 8 个模型。',
     spec: '8 个模型 · 60 条评测', preview: ['得分总览', '评测表'],
     desc: '自己出题、调权重，找出最适合日常任务的模型。',
@@ -130,7 +130,7 @@ const collection = [
     id: 'bottle', name: 'HLGDW 随行运动水杯', spec: '磨砂黑 · 五色细节',
     series: '工作室周边', scenario: '上课和训练途中补水',
     releaseNote: '磨砂黑杯身配五色细节，容量和杯盖结构待定。',
-    desc: '从实验桌到训练场，一只带着五色标志的深色随行杯。',
+    desc: '从办公桌到训练场，一只带着五色标志的深色随行杯。',
     story: '让杯身保持简洁，只在局部点出工作室的颜色。容量、杯盖结构和材质还在讨论中，欢迎留下使用偏好。',
     related: ['mat', 'towel', 'cap'],
     aliases: ['水杯', '随行杯', '运动水杯', '周边'],
@@ -516,28 +516,24 @@ const toolKits = [
 ];
 
 function cityEdition(city) {
-  const { slug, name, en, photo, works, tagline } = city;
+  const { slug, name, en, photo, tagline } = city;
   return {
-    id: 'city-' + slug, name: name + ' · 城市限定创作套组', short: name + ' · ' + en,
-    city: slug, cityName: en, art: 'city', photo, works,
-    image: '/' + (photo.thumb || photo.src), route: works[0].href,
-    series: '城市限定', scenario: tagline,
-    spec: works.map(work => work.name).join(' · '),
-    desc: '把' + name + '的实景摄影与自己的文字、号码和日期排进同一幅作品。',
-    story: city.story.split('\n')[0],
-    read: ['#/region/' + slug, '读' + name + '的城市故事'], related: ['bib-pocket', 'wallpaper-3', 'posters'],
-    aliases: [name, en, '城市限定', '创作台', '纪念卡', '手机壁纸', '号码布', '城市海报'],
-    suitable: '想为一场比赛或一段旅程留作纪念的创作者。',
-    notSuitable: '需要城市摄影原片或正式参赛凭证的人。',
-    steps: ['选一种版式，进入创作台。', '填写自己的内容，核对署名和排版。', '预览后导出成品，分享时保留摄影署名与许可信息。'],
-    included: works.map(work => ({ name: work.name, meta: work.size })),
-    faq: [
-      { q: '可以下载摄影原片吗？', a: '这里提供的是创作模板。摄影原片与转载条件请查阅作者页面和原许可。' },
-      { q: '号码布可以参赛吗？', a: '仅作个人纪念。参赛须使用组委会发放的号码布。' },
-    ],
-    releaseNote: '四种版式共用一组城市素材，在线编辑，按需导出。',
-    licenseNote: '作品中的摄影按原许可使用，请保留作者、来源及许可。请勿将照片单独再分发或暗示作者为品牌代言。商标使用请联系工作室。',
-    sources: [{ name: photo.author + ' · 摄影原页', url: photo.url }, { name: photo.license, url: photo.licenseUrl }],
+    id: 'city-' + slug, name: name + ' · 实景档案', short: name + ' · ' + en,
+    city: slug, cityName: en, art:'city', photo,
+    image:'/' + (photo.thumb || photo.src), route:'#/world/cities/' + slug,
+    series:'城市限定', scenario:tagline, spec:'城市摄影 · 场馆与故事',
+    desc:'从一张实景照片，走进' + name + '的街道与跑道。',
+    story:city.story.split('\n')[0],
+    read:['#/region/' + slug,'读' + name + '的城市故事'], related:['bib-pocket','wallpaper-3','cap'],
+    aliases:[name,en,'城市限定','实景摄影','城市档案','城市巡礼'],
+    suitable:'想了解主办城市、场馆或街头风景的读者。',
+    notSuitable:'需要摄影原片或购票服务的人。',
+    steps:['打开城市巡礼，查看当地时间。','从城市故事找到场馆与地点。','需要使用照片时，请查看摄影师与授权条款。'],
+    included:[{name:'城市巡礼',meta:en},{name:'经典城市',meta:tagline}],
+    faq:[{q:'可以下载摄影原片吗？',a:'请查阅作者页面和原许可。'}],
+    releaseNote:'实景摄影、拍摄署名与城市档案。',
+    licenseNote:'摄影按原许可使用，请保留作者、来源及许可。请勿暗示作者为品牌代言。',
+    sources:[{name:photo.author + ' · 摄影原页', url:photo.url},{name:photo.license,url:photo.licenseUrl}]
   };
 }
 

@@ -131,18 +131,12 @@ function bundleCard(bundle) {
         ${modelEntries.length ? modelEntries.map(value => `<li>${modelRef(value)}</li>`).join('') : '<li><span class="aid-ref-text">暂未标注</span></li>'}
       </ul>
     </div>
-    <div class="aid-bundle-block">
-      <h4>配套工作流</h4>
-      <ul class="aid-ref-list">
-        ${workflows.length ? workflows.map(id => `<li><a href="#/workflows?id=${esc(encodeURIComponent(id))}">${esc(workflowTitles.get(id) || id)}<span aria-hidden="true">→</span></a></li>`).join('') : '<li><span class="aid-ref-text">暂未标注</span></li>'}
-      </ul>
-    </div>
     ${notes.length ? `<div class="aid-bundle-block">
       <h4>使用提示</h4>
       <ul class="aid-notes">${notes.map(note => `<li>${esc(note)}</li>`).join('')}</ul>
     </div>` : ''}
     <div class="aid-bundle-foot">
-      <a class="aid-assist" href="#/ai-assistant?task=${esc(encodeURIComponent(task))}">到决策台实测 <span aria-hidden="true">→</span></a>
+      <a class="aid-assist" href="#/ai/models">模型中心 →</a>
     </div>
   </article>`;
 }
@@ -372,12 +366,6 @@ function renderNews(view, item) {
                 const model = modelById.get(id);
                 return `<li><a href="#/ai-desk/model/${esc(encodeURIComponent(id))}">${esc(model?.name || id)}<span aria-hidden="true">→</span></a></li>`;
               }).join('')}
-            </ul>
-          </div>` : ''}
-          ${relatedWorkflows.length ? `<div class="aid-aside-block">
-            <h3>相关工作流</h3>
-            <ul class="aid-link-list">
-              ${relatedWorkflows.map(id => `<li><a href="#/workflows?id=${esc(encodeURIComponent(id))}">${esc(workflowTitles.get(id) || id)}<span aria-hidden="true">→</span></a></li>`).join('')}
             </ul>
           </div>` : ''}
           <p class="aid-fine">外链在新窗口打开，内容由第三方负责；如有出入，请以官方原文为准。</p>

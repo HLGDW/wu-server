@@ -189,7 +189,7 @@ function calendar(region, events) {
         <p>钻石联赛和北京世锦赛，单独收录，不计入${esc(region.name)}赛事。</p>
       </div>
       <div class="region-links">
-        <a href="#/track">查看赛历</a>
+        <a href="#/track/calendar">查看赛历</a>
         <a href="/downloads/calendar.ics" download="HLGDW-2027.ics">下载精选 .ics</a>
       </div>
     </div>
@@ -198,7 +198,7 @@ function calendar(region, events) {
 
 const tabs = new Map([
   ['overview', '概览'], ['story', '故事'], ['venues', '场馆'], ['officials', '机构'],
-  ['events', '赛事'], ['works', '作品'], ['passport', '护照']
+  ['events', '赛事'], ['passport', '护照']
 ]);
 
 function credit(photo) {
@@ -245,9 +245,13 @@ function renderIndex(page, signal) {
   const classic = findCity('hefei') ? '' : `<div class="region-city-card"><a href="#/region/hefei">合肥田径指南 · ${guide.venues.length} 处场地 →</a></div>`;
   page.innerHTML = `<div class="region-page region-index">
     <header class="city-head">
-      <h1>城市<span lang="en">CITY</span></h1>
+      <h1>经典城市<span lang="en">CITY</span></h1>
       <a href="#/space?tab=passport">我的城市护照 <span aria-hidden="true">↗</span></a>
     </header>
+    <nav class="region-links city-cross" aria-label="城市与赛历">
+      <a href="#/world/cities">城市巡礼 →</a><a href="#/region/hefei?tab=venues">合肥场地 →</a>
+      <a href="#/track/calendar">2027 田径赛历 →</a>
+    </nav>
     ${start ? `<div class="city-atlas">
       <nav class="city-shortcuts" aria-label="城市速查">${cities.map(city =>
         `<a href="#/region/${city.slug}" id="city-short-${city.slug}">${esc(city.name)}</a>`).join('')}</nav>
@@ -326,16 +330,6 @@ function cityFact(city, id, heading) {
   </article>`;
 }
 
-function cityEditions(city) {
-  return `<section class="city-editions">
-    <h2>${esc(city.name)}限定作品</h2>
-    <p>在创作台编辑并导出。均为非官方纪念作品。</p>
-    <div>${city.works.map(work =>
-      `<a href="${esc(work.href)}" data-work="${work.id}"><span>${work.name}</span><span>${work.size}</span><span aria-hidden="true">↗</span></a>`).join('')}
-    </div>
-  </section>`;
-}
-
 function passportPanel(city) {
   return `<section class="city-passport">
     <header><h2>城市护照</h2><p>在本机记录你去过的城市。无需定位，随时可以撤销。</p></header>
@@ -381,7 +375,6 @@ async function renderCity(page, city, region, params, signal) {
     venues: () => cityFact(city, 'venue', '田径场地') + (region ? venues(region) : ''),
     officials: () => cityFact(city, 'org', '体育机构') + (region ? officials(region) : ''),
     events: () => cityFact(city, 'event', '赛事记录') + (region ? schedule(region, events) + calendar(region, events) : ''),
-    works: () => cityEditions(city),
     passport: () => passportPanel(city),
     overview: () => storySection(city, false) +
       (legacy ? `<section class="city-local-meet"><h2>合肥赛历</h2>${schedule(region, events)}</section>
@@ -402,7 +395,7 @@ async function renderCity(page, city, region, params, signal) {
         `<a href="${route}${key === 'overview' ? '' : '?tab=' + key}" ${key === tab ? 'aria-current="page"' : ''}>${text}</a>`).join('')}</nav>
     </header>
     ${tab === 'overview' ? `<div class="region-links city-actions">
-      <a class="btn primary" href="${route}?tab=works">制作城市纪念品</a>
+      <a class="btn primary" href="#/world/cities/${city.slug}">在城市巡礼中查看${esc(city.name)} ↗</a>
       ${duel ? `<a href="#/race-lab?vs=${duel}">进入第九道 →</a>` : ''}
       <a href="${route}?tab=passport">记录到访 →</a>
     </div>` : ''}
@@ -413,7 +406,8 @@ async function renderCity(page, city, region, params, signal) {
     </div>` : ''}
     <div class="region-links city-end">
       ${verified(city)}
-      <a href="#/track">查看田径赛历</a>
+      <a href="#/world/cities/${city.slug}">城市巡礼 · ${esc(city.name)}</a>
+      <a href="#/track/calendar">查看田径赛历</a>
       ${correction(city.name + '田径指南', '资料纠错')}
     </div>
   </div>`;

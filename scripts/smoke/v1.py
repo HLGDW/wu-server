@@ -1,4 +1,4 @@
-"""Read-only V2 front page and V1 route checks with Chrome. No forms, clicks, downloads or account state.
+"""Read-only X front page, archive redirects and V1 route checks with Chrome. No forms, clicks, downloads or account state.
 
     python scripts/smoke/v1.py --output ../v1-smoke.json
     python scripts/smoke/v1.py --routes world,world/cities,lab/chrono --widths 390,1440
@@ -24,8 +24,29 @@ else:
     from routes import local_site, origin, run_case
 
 
+# Former destinations must resolve to the intended public page, preserving the
+# address of retained V1 content. The expectations are independent of the router.
+REDIRECTS = {
+    **{key: "track" for key in ("lab", "lab/tools", "lab/chrono", "lab/scope", "lab/logic", "lab/circuit", "lab/clock", "lab/embed")},
+    **{key: "goods" for key in ("studio", "studio/templates", "studio/templates/w-city-card",
+                                 "studio/works", "studio/duel", "studio/versions", "studio/resources", "explore", "v2")},
+    **{key: "ai" for key in ("ai/real-test", "ai/real-test/blind", "lab/intelligence/benchmark")},
+}
+TARGETS = {
+    "track": ("motion", ".mt-root a[href='#/track/calendar']", 1),
+    "goods": ("goods", ".xg-layout a[href='#/world/cities']", 1),
+    "ai": ("signal", "a[href='#/ai/people']", 1),
+}
+
 # route: (resolved page type, root marker, minimum entries)
 ROUTES = {
+    **TARGETS,
+    **{key: TARGETS[target] for key, target in REDIRECTS.items()},
+    "trace": ("trace", "a[href^='#/trace/']", 2),
+    "trace/paris?at=90m": ("trace", ".xt-dock #xt-slider", 1),
+    "trace/deepseek": ("trace", ".xt-dock #xt-slider", 1),
+    "race-lab": ("race-lab", ".rl-board .rl-form", 1),
+    "track-lab": ("track-lab", ".race-lab", 1),
     "home": ("home", "main #home", 1),
     "v1": ("v1", ".v-tour .v-index a", 5),
     "story": ("v1", ".v-tour .matrix [data-surname]", 5),
@@ -33,9 +54,6 @@ ROUTES = {
     "arena": ("arena", ".ar-form input[name=time]", 1),
     "arena/race?time=12.00": ("arena", ".ar-visual canvas", 1),
     "arena/baton": ("arena", ".ar-form input[name=nick]", 1),
-    "lab": ("lab", "#le-live", 1),
-    "lab/tools": ("lab", ".le-toolgrid a", 12),
-    "lab/chrono": ("lab", "[data-action=reset]", 1),
     "lab/intelligence": ("intelligence", ".iq-list .iq-row", 10),
     "lab/intelligence/models": ("intelligence", ".iq-list .iq-row", 10),
     "world": ("world", ".world-stage canvas[width]", 1),
@@ -44,9 +62,9 @@ ROUTES = {
     "world/cities?tier=guides": ("world", ".world-index a", 16),
     "world/cities/hefei": ("world", "[data-shift]", 1),
     "world/cities/paris?tab=stories": ("world", ".world-story", 1),
-    "studio": ("studio", "a[href='#/studio/templates']", 1),
-    "studio/templates": ("press", ".pr-card", 6),
-    "studio/templates/w-city-card": ("press", ".pr-editor canvas", 1),
+    "studio/posters": ("posters", ".pg-card", 12),
+    "studio/posters?p=grid": ("posters", ".pg-links a[href='#/studio/posters']", 1),
+    "studio/posters?p=workshop": ("posters", ".pg-links a[href='#/world/cities/hefei']", 1),
     "studio/collection": ("collection", ".cl-entry", 8),
     "journal": ("journal", ".jn-entry", 3),
     "journal/issues/001": ("journal", ".jn-entry", 3),
@@ -54,11 +72,12 @@ ROUTES = {
     "journal/features/photo-finish": ("journal", ".jn-article", 1),
     "journal/features/human-limit": ("journal", ".jn-article", 1),
     "my": ("my", ".my-tabs a[aria-current]", 1),
+    "my?tab=works": ("my", ".my-tabs a[aria-current='page'][href$='?tab=overview']", 1),
     **{f"my?tab={tab}": ("my", f".my-tabs a[aria-current='page'][href$='?tab={tab}']", 1)
-       for tab in ("overview", "motion", "training", "passport", "works", "saved", "history", "tape", "data")},
+       for tab in ("overview", "updates", "motion", "training", "passport", "saved", "history", "tape", "data")},
 }
 
-CHECK = r"""async ({route, width, type, selector, minimum}) => {
+CHECK = r"""async ({route, width, type, selector, minimum, resolved}) => {
   const html = document.documentElement, errors = [];
   const check = (ok, message) => { if (!ok) errors.push(message); };
   const delay = ms => new Promise(r => setTimeout(r, ms));
@@ -84,12 +103,16 @@ CHECK = r"""async ({route, width, type, selector, minimum}) => {
     check(count('#home .cr-art') === 1 && count('#home .cr-dots button') === 5 &&
       count('#home [data-slide="0"][aria-current="true"]') === 1 &&
       visible(root?.querySelector('#home .cr-toggle[aria-label="继续轮播"]')), 'reduced-motion carousel');
-    check(count('#now .cur-mast a[href="#/today"]') === 1 && count('#now .cur-jumps a') === 4 &&
-      ['explore','lab','world','studio','studio/posters'].every(id =>
-        count('.cur-explore a[href="#/' + id + '"]') === 1), 'home edition or exploration links');
-    const nav = document.querySelectorAll('#gnav nav a[data-r]');
-    check([...nav].map(link => link.hash).join() === '#/home,#/ai,#/track,#/journal,#/explore',
-      'primary channels or order');
+    check(count('#now .cur-mast a[href="#/ai"]') === 1 && count('#now .cur-jumps a[href="#/today"]') === 1 &&
+      ['trace','trace/paris?at=90m','trace/deepseek','track','goods','studio/collection','world/cities','studio/posters','journal']
+        .every(id => count('.cur-front a[href="#/' + id + '"]') === 1), 'missing X channel or feature');
+    check(count('#xLaunchRange[type="range"]') === 1 && count('#xLaunchOpen[href="#/trace/paris?at=90m"]') === 1 &&
+      count('#xLaunchSwitch') === 1, 'missing TRACE launch controls');
+    for (const group of ['#gnav nav','#pocketNav']) {
+      const nav = document.querySelectorAll(group + ' a[data-r]');
+      check([...nav].map(link => link.hash).join() === '#/home,#/ai,#/track,#/trace,#/goods',
+        'primary channels or order in ' + group);
+    }
     check(heading?.textContent.trim().replace(/\s+/g, ' ') === 'BEYOND THE FINISH.' &&
       root?.textContent.includes('终点之外，世界才刚刚开始。'), 'brand copy changed');
   }
@@ -97,21 +120,30 @@ CHECK = r"""async ({route, width, type, selector, minimum}) => {
     check(count('.v-index a') === 5 && count('.matrix [data-surname]') === 5, 'incomplete tour');
   }
   if (type === 'my') {
-    check(count('.my-groups a') === 5 && count('.my-groups a[aria-current]') === 1 &&
+    check(count('.my-groups a') === 6 && count('.my-groups a[aria-current]') === 1 &&
       count('.my-tabs a[aria-current="page"]') === 1, 'active group or subview');
   }
-  if (route === '#/lab') {
-    check(count('.le-entry') === 5 && count('.le-demo a[href^="#/lab/chrono"]') > 0, 'instrument directory');
+  if (type === 'goods') {
+    check(['studio/collection','world/cities','studio/posters','journal'].every(id =>
+      count('.xg a[href="#/' + id + '"]') === 1), 'missing collection, city, poster or journal');
   }
+  if (type === 'track-lab') check(heading?.textContent.includes('百米模拟'), 'old sprint lab title');
+  if (route === '#/trace/paris?at=90m') check(root?.querySelector('#xt-slider')?.value === '90', 'not at 90 m');
+  const scene = type === 'trace' && route !== '#/trace';
+  check(visible(document.querySelector('#pocketNav')) === (width < 768 && !scene), 'unexpected pocket navigation');
+  check(Boolean(count('.xt-dock')) === scene, 'unexpected TRACE dock');
+  const retired = document.querySelectorAll('a[href="#/lab"],a[href^="#/lab/"]:not([href^="#/lab/intelligence"]),a[href^="#/studio/templates"],a[href="#/studio"],a[href^="#/studio/duel"],a[href^="#/ai/real-test"]');
+  check(!retired.length, 'retired links: ' + [...retired].map(a=>a.hash.split('?')[0]).join());
   if (route === '#/world') check(count('.world-guide-list a') === 6, 'featured city count');
   if (type === 'intelligence') {
-    check(count('.iq nav a') === 7 && count('.iq nav details a') === 3, 'model tabs');
+    check(['models','compare','cost','hardware','news'].every(id =>
+      count('.iq nav a[href="#/lab/intelligence/' + id + '"]') === 1), 'model tabs');
   }
   const firstBatch = {
-    '#/studio/templates': width < 768 ? 6 : 12,
+    '#/studio/posters': 12,
     '#/studio/collection': width < 768 ? 8 : 12,
     '#/lab/intelligence': 10, '#/lab/intelligence/models': 10,
-    '#/world/cities': 60, '#/world/cities?tier=guides': 16, '#/lab/tools': 12,
+    '#/world/cities': 60, '#/world/cities?tier=guides': 16,
   }[route];
   if (firstBatch) check(matches === firstBatch, 'expected ' + firstBatch + ' entries, got ' + matches);
   check(footers.length === 1 && footers[0].id === 'gfoot' && visible(footers[0]), 'invalid footer');
@@ -141,7 +173,7 @@ CHECK = r"""async ({route, width, type, selector, minimum}) => {
   }));
   maxWidth = Math.max(maxWidth, html.scrollWidth, document.body.scrollWidth);
   check(maxWidth <= width, 'horizontal overflow: ' + maxWidth + ' > ' + width);
-  check(location.hash === route, 'unexpected hash: ' + location.hash);
+  check(location.hash === resolved, 'expected ' + resolved + ', got ' + location.hash);
   return { hash:location.hash, heading:heading?.textContent.trim(), ready:html.dataset.ready,
     maxWidth, footers:footers.length, matches, imageCount:images.length,
     loadedInDOM:images.filter(loaded).length, hiddenSourcesChecked, errors };
@@ -181,7 +213,8 @@ async def suite(args, base):
 
         async def limited(name, width):
             kind, selector, minimum = ROUTES[name]
-            expected = {"type": kind, "selector": selector, "minimum": minimum}
+            expected = {"type": kind, "selector": selector, "minimum": minimum,
+                        "resolved": "#/" + REDIRECTS.get(name, name)}
             async with slots:
                 try:
                     return await asyncio.wait_for(
@@ -207,7 +240,7 @@ def main():
     try:
         with (nullcontext(args.url) if args.url else local_site()) as base:
             report = asyncio.run(suite(args, base))
-        print(f"{report['passed']}/{report['total']} V1 checks passed", file=sys.stderr)
+        print(f"{report['passed']}/{report['total']} X and V1 checks passed", file=sys.stderr)
         code = int(report["passed"] != report["total"])
     except Exception as exc:
         report = {"fatal": f"{type(exc).__name__}: {str(exc)[:500]}"}

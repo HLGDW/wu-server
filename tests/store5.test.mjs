@@ -45,7 +45,7 @@ test('15 个工具包各含离线页面和中文说明，预览不套用壁纸�
   assert.equal(byId.get('wallpaper-3').preview.length, 2);
 });
 
-test('城市套组只展示有摄影署名与许可的在线创作入口，四个模板均能还原城市', () => {
+test('实景档案展示摄影署名与许可，旧商品直接进入同一城市', () => {
   assert.ok(cities.length > 0);
   for (const city of cities) {
     const item = byId.get('city-' + city.slug);
@@ -55,10 +55,7 @@ test('城市套组只展示有摄影署名与许可的在线创作入口，四�
     assert.equal(item.story, city.story.split('\n')[0]);
     assert.equal(item.photo.author, city.photo.author);
     assert.deepEqual(item.sources.map(source => source.url), [city.photo.url, city.photo.licenseUrl]);
-    assert.equal(item.route, item.works[0].href);
-    assert.deepEqual(item.works.map(work => work.id), ['poster', 'wallpaper', 'bib', 'card']);
-    for (const work of item.works) {
-      assert.equal(work.href, '#/studio/city?city=' + city.slug + '&work=' + work.id);
-    }
+    assert.equal(item.route, '#/world/cities/' + city.slug);
+    assert.doesNotMatch(JSON.stringify(item), /#\/studio\/city|创作台/);
   }
 });

@@ -17,7 +17,7 @@ export const issue = [
     related:['arena/race?time=12.00','把自己的成绩放进回放'], source:'bolt-958'
   },
   {
-    slug:'photo-finish', title:'一条跑道，两种时间', mark:'1 ms', tag:'终点 · 工程', image:'hero-finish-960',
+    slug:'photo-finish', title:'一条跑道，两种时间', mark:'1 ms', tag:'终点 · 判读', image:'hero-finish-960',
     lead:'把两位选手的成绩都写成 10.01。接下来，试着在这张成绩单上排出先后。',
     chapters:[
       ['一条窄缝里的横轴',
@@ -30,7 +30,7 @@ export const issue = [
         '每秒采两千列，每列两千零四十八个像素。假设每个像素占两个字节，一秒钟就有 8,192,000 字节从传感器涌来。若写入暂停 50 毫秒，缓冲区仅容纳像素就需要 409,600 字节。',
         '我会给每列补上序号，再在读出端盯住相邻的两个数。只要中间漏一列，图上的半毫秒就可能悄悄消失。带宽算完了，对准终点、时基同步和判读校验仍要分别回答。']
     ],
-    related:['lab/chrono','动手算一次计时误差'], source:'photo-finish'
+    related:['trace/paris?at=100m','查看决赛五毫秒的差距'], source:'photo-finish'
   },
   {
     slug:'human-limit', title:'人类还能跑多快？', mark:'100 m', tag:'推演 · 边界', image:'hero-lane-relay',

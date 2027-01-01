@@ -4,12 +4,10 @@ import { readFile } from 'node:fs/promises'
 import { publicResults } from '../js/palette.js'
 import { kind, searchURL } from '../js/pages/search.js'
 import { nodes } from '../js/world/nodes.js'
-import { templates } from '../js/press/catalog.js'
 import { issue } from '../js/data/issue.js'
-import { labIndex } from '../js/lab/index.js'
 
-test('V1 搜索 / 仅访问站内公开数据，索引与各目录逐条对应', async t => {
-  const wanted = new Set(['/data/v2/posters/posters.json','/data/v2/daily/latest.json','/data/labs.json','/data/llm-top20.json','/data/field-notes.json'])
+test('X 搜索 / 仅访问站内公开数据，索引与各目录逐条对应', async t => {
+  const wanted = new Set(['/data/v2/posters/posters.json','/data/v2/daily/latest.json','/data/x/signal/people.json','/data/x/signal/companies.json','/data/x/signal/concepts.json','/data/llm-top20.json'])
   const requests = []
   t.mock.method(globalThis,'fetch', async path => {
     requests.push(path)
@@ -35,25 +33,27 @@ test('V1 搜索 / 仅访问站内公开数据，索引与各目录逐条对应',
   }
   for (const [prefix,expected,type] of [
     ['#/world/cities/',nodes.map(row=>'#/world/cities/'+row.slug),'world'],
-    ['#/studio/templates/',templates.map(row=>'#/studio/templates/'+row.id),'template'],
     ['#/journal/features/',issue.map(row=>row.href),'article']
   ]) {
     const got=result.rows.filter(row=>row.target.startsWith(prefix))
     assert.deepEqual(got.map(row=>row.target),expected)
     assert.ok(got.every(row=>kind(row)===type))
   }
-  assert.deepEqual(result.rows.filter(row=>kind(row)==='lab').map(row=>row.target),labIndex.map(row=>row.href))
   for (const [term,href] of [
-    ['FFT','#/lab/scope'],['>chrono','#/lab/chrono'],['>my','#/my'],['>tape','#/my?tab=tape'],
-    ['>collection','#/studio/collection'],['>world','#/world'],['＞Ｖ１','#/v1'],['>templates','#/studio/templates'],
+    ['>paris','#/trace/paris'],['>cities','#/world/cities'],['>my','#/my'],['>tape','#/my?tab=tape'],
+    ['>collection','#/studio/collection'],['>world','#/world'],['＞Ｖ１','#/v1'],['>posters','#/studio/posters'],
     ['>race','#/arena/race'],['>baton','#/arena/baton'],['显存','#/lab/intelligence/hardware'],
     ['Hefei','#/world/cities/hefei'],['训练表','#/store/training']
   ]) assert.equal((await publicResults(term)).rows[0]?.target,href,term)
-  assert.equal((await publicResults('>')).rows.length,28)
+  assert.equal((await publicResults('>')).rows.length,27)
+  for(const term of ['计时链路','示波与信号','数字逻辑与电路','工程题库','创作台','>chrono','>templates']) {
+    assert.deepEqual((await publicResults(term)).rows,[],term)
+  }
+  assert.ok(urls.every(url=>!/^#\/(?:lab\/(?!intelligence)|studio\/(?:templates|works)|ai\/real-test)/.test(url)))
   assert.deepEqual((await publicResults('>javascript:alert(1)')).rows,[])
   const old=(await publicResults('柏林')).rows.filter(row=>kind(row)==='city')
   assert.deepEqual(old.map(row=>row.target),['#/region/berlin'])
-  assert.equal(searchURL('FFT','lab'),'#/search?q=FFT&type=lab')
+  assert.equal(searchURL('FFT','lab'),'#/search?q=FFT')
   assert.equal(searchURL('','world',3),'#/search?type=world&page=3')
   assert.equal(searchURL('','product',2),'#/search?type=product&page=2')
   assert.equal(searchURL('','__proto__',-1),'#/search')

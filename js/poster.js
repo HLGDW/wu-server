@@ -266,7 +266,7 @@ function compose(data, logo, photo, qrcode, url) {
     }
   } else if (data.race) {
     summary = raceResult(ctx, data, url);
-    action = data.action || '扫码体验百米实验室';
+    action = data.action || '扫码体验百米模拟';
   } else {
     article(ctx, data);
   }

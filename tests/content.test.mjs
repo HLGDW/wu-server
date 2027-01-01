@@ -178,16 +178,19 @@ test('地区、信任页与手记：首期仅合肥，隐私/准则与两篇手�
   }
 });
 
-test('135 个分享页含 50 件好物，站点地图 137 条链接完整且唯一', () => {
+test('142 个分享页兼容 50 个旧商品链接，站点地图仅包含在刊页面', () => {
   const shares = readdirSync(join(ROOT, 'share')).filter(name => name.endsWith('.html'));
-  assert.equal(shares.length, 135);
+  assert.equal(shares.length, 142);
   for (const id of ALL_IDS) assert.ok(shares.includes(`store-${id}.html`), 'share ' + id);
   const sitemap = readFileSync(join(ROOT, 'sitemap.xml'), 'utf8');
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.equal(urls.length, 137);
+  const published = shares.filter(name=>!readFileSync(join(ROOT,'share',name),'utf8').includes('content="noindex, follow"'));
+  assert.ok(published.includes('trace-paris-90m.html'));
+  assert.ok(!published.includes('v1-lab.html')&&!published.includes('v1-studio.html'));
+  assert.equal(urls.length,88);
   const site = 'https://hlgdw.pages.dev/';
   assert.deepEqual(urls.sort(), [site, site + 'rss',
-    ...shares.map(name => site + 'share/' + name.slice(0, -5))].sort());
+    ...published.map(name => site + 'share/' + name.slice(0, -5))].sort());
   const workflowShare = readFileSync(join(ROOT, 'share/store-rules-card.html'), 'utf8');
   assert.match(workflowShare, /<title>.*HLGDW<\/title>/);
   assert.match(workflowShare, /data-entry="#\/store\/rules-card"/);
