@@ -1,0 +1,39 @@
+name: HLGDW · V2 日刊只读试运行
+
+on:
+  schedule:
+    - cron: '17 23 * * *'   # 07:17 Asia/Shanghai
+    - cron: '17 11 * * *'   # 19:17 Asia/Shanghai
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+concurrency:
+  group: hlgdw-daily-trial
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    if: github.repository == 'HLGDW/wu-server' && github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: 验证旧版快照与采集规则
+        run: |
+          python -B -m unittest discover -s tests/v2/daily -p 'test_*.py'
+          python -B scripts/v2/daily/run.py --mode check
+      - name: 只读采集，候选仅保留到作业结束
+        run: python -B scripts/v2/daily/run.py --mode daily --policy trial --dry-run --work "$RUNNER_TEMP/daily"
+      - name: 核对工作树与匿名统计
+        if: always()
+        run: |
+          python -B scripts/v2/daily/report.py "$RUNNER_TEMP/daily/summary.json" >> "$GITHUB_STEP_SUMMARY"
+          test -z "$(git status --porcelain --untracked-files=normal)"

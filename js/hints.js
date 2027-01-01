@@ -13,10 +13,12 @@
   }
   const mobile = matchMedia('(max-width:600px)').matches;
   if (['','home','now'].includes(path)) {
-    const image = matchMedia('(max-width:1360px)').matches ? '/assets/hero-lane-relay.webp' : '/hero-relay.jpg';
-    hint(image,'image');
-    hint('/css/home.css','style');
-    for (const mod of ['home','motion']) hint('/js/' + mod + '.js');
+    hint('/css/v2/rail.css','style');
+    hint('/css/v2/current.css','style');
+    for (const mod of ['front','rail','feed']) hint('/js/v2/' + mod + '.js');
+  } else if (['ai','track'].includes(path) && !location.hash.includes('?')) {
+    hint('/js/v2/' + path + '.js');
+    hint('/css/v2/' + (path === 'ai' ? 'signal' : 'track') + '.css', 'style');
   } else if (['story','v1','reaction'].includes(path)) {
     const reaction = path === 'reaction';
     hint(reaction ? '/css/reaction.css' : '/css/v1.css', 'style');

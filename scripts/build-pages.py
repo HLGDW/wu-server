@@ -18,6 +18,9 @@ FIXED = {
 # or runtime records such as contacts.json, poll.json or discussions-live.json.
 PUBLIC = re.compile(
     r"(?:(?:assets/(?:(?:cities|store)/)?)?[A-Za-z0-9][\w.-]*\.(?:jpg|jpeg|png|svg|webp|ico)"
+    r"|js/v2/(?:(?:motion|signal|edition)/)?[a-z][a-z0-9-]*\.js|css/v2/[a-z][a-z0-9-]*\.css"
+    r"|data/v2/daily/(?:latest|index|\d{4}-\d{2}-\d{2})\.json|data/v2/posters/posters\.json"
+    r"|assets/v2/posters/prints/[a-z0-9-]+-(?:wide|tall)\.png|share/v2/today-\d{4}-\d{2}-\d{2}\.html"
     r"|assets/anton-latin\.woff2|offline\.js|share/[a-z0-9][a-z0-9-]*\.html"
     r"|downloads/[a-z][a-z0-9-]*\.(?:zip|pdf|xlsx|docx|pptx|ics)"
     r"|downloads/hlgdw-black-8k\.png"

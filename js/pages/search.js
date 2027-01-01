@@ -3,20 +3,22 @@ import { publicResults, saveQuery } from '../palette.js';
 import { localList } from '../library.js';
 
 const filters = {
-  all: '全部', article: '文章', world: '世界城市', lab: '工程', athlete: '运动员', event: '赛事', city: '城市档案',
+  all: '全部', signal: 'AI 资讯', poster: '海报', article: '文章', world: '世界城市', lab: '工程', athlete: '运动员', event: '赛事', city: '城市档案',
   model: '模型', test: 'AI 实测', product: '好物', tool: '工具', template: '模板', feature: '专题'
 };
 const size = 20;
 
 export function kind(row) {
+  if (row.group === '海报') return 'poster';
   if (row.group === '世界城市') return 'world';
   if (row.group === '工程仪器') return 'lab';
   if (row.group === '期刊') return 'article';
   if (row.group === '新版模板') return 'template';
   const route = row.target.split('?')[0].slice(2);
+  if (route.startsWith('ai/item/')) return 'signal';
   if (route.startsWith('athletes/')) return 'athlete';
   if (route.startsWith('features/')) return 'feature';
-  if (/^studio\/(?!collection|templates|works)[^/]+$/.test(route)) return 'template';
+  if (/^studio\/(?!collection|templates|works|posters|versions|resources)[^/]+$/.test(route)) return 'template';
   if (route.startsWith('region/')) return 'city';
   if (route.startsWith('store/')) return 'product';
   if (route.startsWith('ai/real-test')) return 'test';

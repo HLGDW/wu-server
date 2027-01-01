@@ -92,7 +92,7 @@ for (const { key, href, title, intro, img, format, schema, about, credit, style,
       attr + (Object.hasOwn(social, prop) ? esc(social[prop]) : value))
     .replace(/(<script type="application\/ld\+json">).*?<\/script>/, (_, start) => start + metadata + '</script>')
     .replace('<body>', '<body data-entry="' + href + '">')
-    .replace(/<noscript>.*?<\/noscript>/, () => '<noscript><article class="wrap"><h1>' + esc(title) +
+    .replace(/<noscript>[\s\S]*?<\/noscript>/, () => '<noscript><article class="wrap"><h1>' + esc(title) +
       '</h1><p>' + esc(intro) + '</p><img src="' + cover + '" width="1200" height="630" alt="">' + attribution + '<a href="/' + href +
       '">启用 JavaScript 后打开完整内容</a> · <a href="/rss.html">阅读订阅目录</a></article></noscript>');
   for (const required of ['data-entry="' + href + '"', 'rel="canonical" href="' + url + '"',

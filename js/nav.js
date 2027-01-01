@@ -2,13 +2,19 @@ import { siteAPI } from './api.js';
 import { reducedMotion, syncLayers, toast } from './utils.js';
 
 const primary = [
-  ['arena', '竞技场'], ['lab', '实验室'], ['world', '世界'], ['studio', '创作'], ['journal', '期刊']
+  ['home', '今日'], ['ai', 'AI 资讯'], ['track', '田径'], ['journal', '期刊'], ['explore', '探索']
 ];
-const names = ['Arena', 'Lab', 'World', 'Studio', 'Journal'];
+const names = ['Today', 'Signal', 'Track', 'Journal', 'Explore'];
 
-// Both menus expose the same destinations in the same order.
 const groups = [
-  ['V1', [['v1', '版本导览'], ['arena', '数字竞技场'], ['arena/baton', '接力挑战'],
+  ['今日', [['today','完整日刊'], ['today/overnight','隔夜资讯'], ['today/plate','日刊版画'],
+    ['today/archive','往期日刊'], ['today/recap','月度与年度回顾'], ['ledger','来源与更正']]],
+  ['AI 资讯', [['ai','AI 头版'], ['ai/latest','最新快讯'], ['ai/pulse','圈内热议'],
+    ['ai/models','模型中心'], ['ai/radar','双榜趋势'], ['ai/timeline','AI 时光机'],
+    ['ai/calendar','发布日历'], ['ai/insights','深度观察']]],
+  ['当前版本', [['explore','探索'], ['studio/posters','海报馆'], ['studio/versions','数字博物馆'],
+    ['studio/resources','资源馆'], ['my/following','我的关注'], ['v2','V2 导览']]],
+  ['经典入口', [['v1', 'V1 导览'], ['arena', '数字竞技场'], ['arena/baton', '接力挑战'],
     ['lab', '工程实验室'], ['lab/chrono', '计时链路'], ['lab/intelligence', '模型图鉴']]],
   ['探索', [['world', '世界地图'], ['studio/templates', '模板库'], ['studio/collection', '全部好物'],
     ['journal', '数字期刊'], ['my', '我的空间'], ['my?tab=tape', '时间胶囊']]],
@@ -17,14 +23,14 @@ const groups = [
     ['weekly', '每周发布'], ['region', '经典城市'], ['features', '原创专题'], ['labs', '未来实验室']
   ]],
   ['田径', [
-    ['track', '田径频道'], ['race-lab', '第九道'], ['track?tab=athletes', '运动员档案'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
+    ['track', '田径频道'], ['race-lab', '第九道'], ['track/calendar', '赛历'], ['track/records', '纪录'], ['track/athletes', '运动员档案'], ['track-desk', '田径资料台'], ['track-lab', '百米实验室'],
     ['tools', '田径工具箱']
   ]],
   ['训练', [
     ['training', '训练日'], ['reaction', '起跑反应'], ['pace', '节奏卡'], ['pb', '个人成绩'], ['bib', '纪念号码布']
   ]],
   ['AI', [
-    ['ai', '模型双榜'], ['ai/real-test', '工程 AI 实测'], ['ai/real-test/blind', '解法盲选'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
+    ['ai/aa', '综合能力榜'], ['ai/real-test', '工程 AI 实测'], ['ai/real-test/blind', '解法盲选'], ['ai-desk', 'AI 动态'], ['ai-assistant', 'AI 决策台'],
     ['workflows', '工作流库'], ['field-notes', '真实踩坑档案']
   ]],
   ['工作室', [
@@ -89,6 +95,11 @@ function fallback(page, child, section) {
     }
     return page;
   }
+  if (page === 'today' && child) return 'today';
+  if (page === 'ledger') return child ? 'ledger' : 'today';
+  if (page === 'my' && child) return 'my';
+  if (page === 'ai' && child === 'item') return 'ai/latest';
+  if (page === 'track' && child && child !== 'event') return 'track';
   if (page === 'athletes') return 'track?tab=athletes';
   if (page === 'meets') return 'track?tab=calendar';
   if (page === 'ai' && child === 'real-test' && location.hash.split('?')[0].split('/').length > 3) return 'ai/real-test';
@@ -123,8 +134,10 @@ export function updateNav(target = '#/home') {
   if (!header) return;
   const [page, child] = (target || '#/home').replace(/^#\/?/, '').split(/[/?]/, 2);
   const group = Object.hasOwn(sections, page) ? sections[page] : page;
-  const section = ({ track: 'arena', ai: 'lab', store: 'studio', region: 'world', weekly: 'journal', space: 'my' })[group] || group;
-  home = section === 'home';
+  const section = page === 'lab' && child === 'intelligence' ? 'ai'
+    : ({arena:'track',today:'home',ledger:'home',lab:'explore',world:'explore',store:'explore',studio:'explore',
+        region:'explore',weekly:'journal',space:'my',v1:'explore',v2:'explore'})[group] || group;
+  home = group === 'home';
   backLink.hidden = home;
   backLink.href = '#/' + fallback(page, child, group);
   const current = page === 'ai' && child === 'real-test' ? (target === '#/ai/real-test/blind' ? 'ai/real-test/blind' : 'ai/real-test')

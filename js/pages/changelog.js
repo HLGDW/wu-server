@@ -87,7 +87,17 @@ const earlier = {
   ]
 };
 
-const fixed = [refinement, v1, current, fourth, studio, third, previous, earlier];
+const currentRelease = {
+  version: 'V2', date: '2027-01-01', title: 'CURRENT · 今日，正在发生',
+  changes: [
+    '每日从一张 HLGDW 品牌海报开始。翻到 AI 与田径专题，或到海报馆挑选横版和竖版。',
+    'AI 资讯独立成栏。看圈内热议、对照双榜和时间线，点开消息可核对原文与更正。',
+    '在日刊里回顾隔夜消息，收藏感兴趣的话题。赛历、人物和纪录集中到田径频道。',
+    '从探索进入实验室、城市和创作台。原有文章、收藏与工具链接继续可用。'
+  ]
+};
+
+const fixed = [currentRelease, refinement, v1, current, fourth, studio, third, previous, earlier];
 
 export default async function render(page) {
   const { releases } = await getData('changelog');
@@ -97,7 +107,7 @@ export default async function render(page) {
         <div><strong>${esc(item.version)}</strong><time>${esc(item.date)}</time></div>
         <div><h2>${esc(item.title)}</h2>
           <ul>${item.changes.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
-          ${i ? '' : '<a class="btn ghost" href="#/v1">探索 V1</a>'}
+          ${i ? '' : '<a class="btn ghost" href="#/v2">探索 V2</a>'}
         </div>
       </section>`).join('')}
     </div>`;

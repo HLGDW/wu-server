@@ -1,7 +1,7 @@
 import { beginVisit, restoreVisit, followReturn, needsVisit } from './history.js';
 import { initLibrary, remember } from './library.js';
 import { initNav, setDrawer, updateNav, closePalette } from './nav.js';
-let motion, reader;
+let reader;
 import { initFooter } from './profile.js';
 import { initPoster, closePoster } from './poster.js';
 import { activeLayer, syncLayers, trapFocus, reducedMotion, navigateTo } from './utils.js';
@@ -9,6 +9,8 @@ import { resolveArticle } from './content.js';
 
 // 独立页面所需的样式与模块并行加载，按固定顺序插在 mobile 之前。
 const pageStyles = {
+  signal: 'v2/signal', ledger: 'v2/signal', edition: 'v2/edition',
+  posters: 'v2/rail', current: 'v2/current', motion: 'v2/track',
   'ai-assistant': 'ai ai-assistant real-test', ai: 'ai real-test', 'real-test': 'ai real-test',
   'ai-desk': 'ai ai-desk', 'field-notes': 'ai ai-assistant', workflows: 'ai workflows',
   'track-desk': 'track track-desk', 'track-event': 'track track-desk sports',
@@ -41,6 +43,12 @@ function styleFor(type) {
 }
 
 const routes = new Map([
+  ['current', () => import('./v2/current.js')],
+  ['signal', () => import('./v2/ai.js')],
+  ['ledger', () => import('./v2/ledger.js')],
+  ['posters', () => import('./v2/posters.js')],
+  ['motion', () => import('./v2/track.js')],
+  ['edition', () => import('./v2/edition.js')],
   ['reaction', () => import('./reaction.js')],
   ['arena', () => import('./pages/arena.js')],
   ['lab', () => import('./pages/lab.js')],
@@ -93,7 +101,7 @@ const entry = document.body.dataset.entry;
 const landingPage = !entry && ['', '#/', '#/home'].includes(location.hash);
 if (entry) {
   history.replaceState(history.state, '', '/' + (location.hash || entry));
-  document.title = 'HLGDW V1 · BEYOND THE FINISH.';
+  document.title = 'HLGDW V2 · CURRENT';
 }
 const root = document.documentElement;
 const home = document.querySelector('main');
@@ -101,7 +109,15 @@ const defaultTitle = document.title;
 let controller, previous, screen, scrollBeforeArticle = 0, transition;
 let page = document.getElementById('page');
 
-function routeType(key) {
+function routeType(key, params) {
+  if (key === 'studio/posters') return 'posters';
+  if (['v2','explore','studio/versions','studio/resources','my/following'].includes(key)) return 'current';
+  if (/^today(?:\/(?:archive|recap|overnight|\d{4}-\d{2}-\d{2}|plate(?:\/\d{4}-\d{2}-\d{2})?))?$/.test(key)) return 'edition';
+  if (/^ledger(?:\/[^/]+)?$/.test(key)) return 'ledger';
+  if (key === 'ai/aa' || (key === 'ai' && ['model','compare','board'].some(k => params.has(k)))) return 'ai';
+  if (/^ai(?:\/(?:latest|models|calendar|pulse|insights|timeline|radar|item\/[^/]+))?$/.test(key)) return 'signal';
+  if (key === 'track/classic' || (key === 'track' && ['view','tab','event'].some(k => params.has(k)))) return 'track';
+  if (/^track(?:\/(?:calendar|records|athletes|data|results))?$/.test(key)) return 'motion';
   if (/^arena(?:\/(?:race|baton))?$/.test(key)) return 'arena';
   if (/^lab\/intelligence(?:\/(?:models(?:\/[^/]+)?|compare|cost|hardware|benchmark|news|workflows))?$/.test(key)) return 'intelligence';
   if (/^lab(?:\/(?:chrono|scope|logic|circuit|clock|embed|tools(?:\/[a-z0-9-]+)?))?$/.test(key)) return 'lab';
@@ -128,8 +144,16 @@ function routeType(key) {
 function resolve() {
   const raw = location.hash || '#/home';
   const [path, query = ''] = raw.split('?');
-  const hash = path === '#/ai-ranking' ? '#/ai' : path.replace(/^#(?!\/)/, '#/');
-  const canonical = hash.replace(/^#\/city(?=\/|$)/, '#/region')
+  const hash = path === '#/ai-ranking' ? '#/ai/aa' : path.replace(/^#(?!\/)/, '#/');
+  const canonical = hash
+    .replace(/^#\/track\/fifth-lane$/, '#/arena')
+    .replace(/^#\/track\/relay$/, '#/arena/baton')
+    .replace(/^#\/track\/(athletes|meets)\//, '#/$1/')
+    .replace(/^#\/ai\/models\/compare$/, '#/lab/intelligence/compare')
+    .replace(/^#\/ai\/models\//, '#/lab/intelligence/models/')
+    .replace(/^#\/ai\/bench(?=\/|$)/, '#/ai/real-test')
+    .replace(/^#\/ai\/news$/, '#/ai/latest')
+    .replace(/^#\/pulse$/, '#/ai/pulse').replace(/^#\/city(?=\/|$)/, '#/region')
     .replace(/^#\/laneNine$/, '#/arena')
     .replace(/^#\/athletics$/, '#/track').replace(/^#\/collection$/, '#/store')
     .replace(/^#\/arena\/(track-mode|training|pb|athletes|meets)(?=\/|$)/, '#/$1')
@@ -141,12 +165,12 @@ function resolve() {
   const url = canonical + (query ? '?' + query : '');
   if (raw !== url) history.replaceState(history.state, '', url);
   const key = canonical.slice(2);
-  const type = routeType(key);
-  return { hash: canonical, key, url, type, params: new URLSearchParams(query) };
+  const params = new URLSearchParams(query);
+  return { hash: canonical, key, url, type: routeType(key, params), params };
 }
 
 function activateHome(active) {
-  motion?.setMotionActive(active);
+  home.dispatchEvent(new CustomEvent('current-visibility', {detail: active}));
 }
 
 function showArticle(article, oldURL, url) {
@@ -237,15 +261,15 @@ async function render(event) {
   page.replaceWith(view);
   page = view;
   home.hidden = type !== 'home';
-  if (!home.hidden && !home.childElementCount) {
+  home.replaceChildren();
+  if (!home.hidden) {
     try {
-      const [screenModule, motionModule] = await Promise.all([
-        import('./home.js'), import('./motion.js'), styleFor('home')
+      const [screenModule] = await Promise.all([
+        import('./v2/front.js'), styleFor('v2/rail v2/current')
       ]);
       if (signal.aborted || previous !== url) return;
-      motion = motionModule;
-      screenModule.initHome(home, landingPage);
-      motion.initMotion(home);
+      await screenModule.initFront(home, { signal, landingPage });
+      if (signal.aborted || previous !== url) return;
     } catch {
       if (!signal.aborted && previous === url) loadError();
       return;
@@ -331,7 +355,9 @@ document.addEventListener('error', event => {
   img.dataset.fallback = 'true';
   img.closest('picture')?.querySelectorAll('source').forEach(source => source.remove());
   img.removeAttribute('srcset');
-  if (navigator.onLine) {
+  if (img.getAttribute('src') === '/assets/hlgdw-logo.svg') {
+    img.src = '/assets/hlgdw-logo.png';
+  } else if (navigator.onLine) {
     img.src = '/og.jpg';
   } else {
     // Only replace the visible DOM image, never a high-resolution export source.

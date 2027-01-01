@@ -68,6 +68,8 @@ export default async function render(page, { params, signal }) {
     page.innerHTML = `<div class="my-wrap">
       <div class="my-top"><h1>我的空间</h1><span class="my-tag">MY / LOCAL</span></div>
       ${navigation(tab)}
+      ${tab === 'data' ? '<a class="btn ghost" href="#/my/following">AI 关注与已读单独备份 →</a>' : ''}
+      ${tab === 'overview' || tab === 'saved' ? '<a class="btn ghost" href="#/my/following">我的 AI 关注与未读 →</a>' : ''}
       <p role="status" data-my-status></p>
       ${issues.length ? `<div class="my-issue" role="alert">${esc(problem)}
         <button type="button" data-my="retry" class="my-btn">重新读取</button></div>` : ''}

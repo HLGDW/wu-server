@@ -35,6 +35,10 @@
     } else if (section === 'story') {
       requireVisible('#page.show[data-route="v1"] h1');
       requireVisible('.v-tour .matrix [data-surname]');
+      requireVisible('.v-tour .btn.primary[href="#/arena"]');
+      requireVisible('.v-index a[href="#/journal/issues/001"]');
+      check(all('.v-index a').filter(visible).map(a => a.hash.split(/[?\/]/)[1]).join() ===
+        'arena,lab,world,studio,journal', 'V1 world list missing or out of order');
       const story = one('.v-tour .matrix');
       check(story?.contains(document.activeElement), 'story link did not transfer focus');
       const box = story?.getBoundingClientRect();
@@ -46,18 +50,31 @@
       const box = one('#reactionPad')?.getBoundingClientRect();
       check(box && box.bottom > 64 && box.top < innerHeight, 'reaction pad outside viewport');
     } else if (section === 'home') {
-      requireVisible('main #home');
-      requireVisible('#home .btn.primary[href="#/arena"]');
-      requireVisible('#home a[href="#/v1"]');
-      requireVisible('#now a[href="#/journal/issues/001"]');
-      const lanes = all('.home-lanes a.home-lane').filter(visible);
-      check(lanes.map(a => a.hash).join() === '#/arena,#/lab,#/world,#/studio,#/journal',
-        'home world list missing or out of order');
+      requireVisible('main #home.current-rail .cr-brand img.cr-logo[src="/assets/hlgdw-logo.svg"]');
+      requireVisible('#home .cr-cta[href="#now"]');
+      requireVisible('#home .cr-info[href^="#/studio/posters?p="]');
+      requireVisible('#home [data-slide="0"][aria-current="true"]');
+      check(all('#home [data-slide]').length === 5, 'poster rotation incomplete');
+      requireVisible('#now .cur-mast a[href="#/today"]');
+      requireVisible('#now .cur-lead h3 a[href^="#/ai/item/"]');
+      requireVisible('#now .cur-lead .cur-source[href^="#/ledger/"]');
+      requireVisible('#now .cur-brief .cur-track');
+      requireVisible('#now .cur-pulse a[href="#/ai/pulse"]');
+      check(all('.cur-explore nav a').filter(visible).map(a => a.hash).join() ===
+        '#/lab,#/world,#/studio,#/studio/posters', 'explore list missing or out of order');
+      for (const menu of ['#gnav nav', '#pocketNav']) {
+        check(all(menu + ' a[data-r]').map(a => a.hash).join() === '#/home,#/ai,#/track,#/journal,#/explore',
+          menu + ' primary destinations missing or out of order');
+      }
       check(!one('#lanePreview, main #reaction, main .matrix'), 'stale home module');
       const destinations = [
         'v1', 'arena', 'arena/baton', 'lab', 'lab/chrono', 'lab/intelligence',
         'world', 'studio/templates', 'studio/collection', 'journal', 'my', 'my?tab=tape',
-        'race-lab', 'features', 'studio', 'ai/real-test', 'ai/real-test/blind', 'track?tab=athletes',
+        'race-lab', 'features', 'studio', 'ai/real-test', 'ai/real-test/blind', 'track/athletes',
+        'today', 'today/overnight', 'today/plate', 'today/archive', 'today/recap', 'ledger',
+        'ai/latest', 'ai/pulse', 'ai/models', 'ai/radar', 'ai/timeline', 'ai/calendar', 'ai/insights', 'ai/aa',
+        'explore', 'studio/posters', 'studio/versions', 'studio/resources', 'my/following', 'v2',
+        'track/calendar', 'track/records',
         'home', 'space', 'store', 'weekly', 'region', 'labs', 'track', 'track-desk', 'track-lab', 'tools',
         'training', 'pace', 'pb', 'bib', 'ai', 'ai-desk', 'ai-assistant', 'workflows', 'field-notes',
         'notes', 'contact', 'sponsor', 'changelog', 'standards', 'credits', 'privacy', 'story', 'reaction',
@@ -96,7 +113,7 @@
         }
       } else {
         const markers = {
-          ai: '#bAA[aria-pressed="true"]', 'ai-ranking': '#bAA[aria-pressed="true"]',
+          ai: '.sig-lead .sig-primary[href^="#/ai/item/"]', 'ai-ranking': '#bAA[aria-pressed="true"]',
           'ai/arena': '#bArena[aria-pressed="true"]', 'field-notes': '#notesList .fn-card',
           contact: '#cform', join: '#ctype', sponsor: '#qrImg', weekly: '.wk-story',
           poll: '#pollBox [data-poll]', discuss: '#discuss [data-topic]',
@@ -117,6 +134,16 @@
           bib: '#bibName', workflows: '#wf-search', 'ai-assistant': '#assistMatches [data-recommend]',
         };
         requireVisible(markers[section]);
+        if (section === 'ai') {
+          requireVisible('.sig-mast a[href="#/ai/radar"]');
+          requireVisible('.sig-pulse a[href="#/ai/pulse"]');
+          requireVisible('.sig-lines a[href^="#/ai/item/"]');
+        }
+        if (section === 'track') {
+          requireVisible('.mt-lead[href^="#/meets/"]');
+          requireVisible('.mt-aside a[href="#/track/calendar"]');
+          requireVisible('.mt-end a[href="#/track/classic"]');
+        }
         if (section === 'store' && !catalogue) {
           requireVisible('[data-all]');
           check(all('#storeShelf .store-entry').length === 12, 'first catalogue page');

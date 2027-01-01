@@ -30,7 +30,7 @@ export function aiVisit() {
 }
 
 const BOARDS = {
-  aa: { label: '综合能力榜', source: 'Artificial Analysis', route: '#/ai', host: 'artificialanalysis.ai' },
+  aa: { label: '综合能力榜', source: 'Artificial Analysis', route: '#/ai/aa', host: 'artificialanalysis.ai' },
   arena: { label: '人类盲测榜', source: 'Arena Text', route: '#/ai/arena', host: 'arena.ai' }
 };
 const FILTERS = new Map([

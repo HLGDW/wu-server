@@ -66,14 +66,14 @@ test('工作流别名：「写代码」「编程」命中工程类工作流', ()
 
 test('旧路由兼容：#/ai-ranking、#/labs 与旧好物详情仍映射到现有页面', async () => {
   const main = await read('js/main.js');
-  assert.ok(main.includes("path === '#/ai-ranking' ? '#/ai'"));
+  assert.ok(main.includes("path === '#/ai-ranking' ? '#/ai/aa'"));
   const landingLine = main.match(/const landing = new Map\(\[[^\n]+\]\);/);
   assert.ok(landingLine, 'missing landing map');
-  const routeTypeSource = main.match(/function routeType\(key\) \{[\s\S]*?\n\}/);
+  const routeTypeSource = main.match(/function routeType\(key, params\) \{[\s\S]*?\n\}/);
   assert.ok(routeTypeSource, 'missing routeType');
   const routeType = new Function(landingLine[0] + '\n' + routeTypeSource[0] + '\nreturn routeType;')();
   for (const [key, type] of [
-    ['ai/arena', 'ai'],
+    ['ai/arena', 'ai'], ['ai/aa', 'ai'], ['ai/latest','signal'], ['track/calendar','motion'],
     ['store/mat', 'store'],
     ['store/rules-card', 'store'],
     ['labs', 'store'],

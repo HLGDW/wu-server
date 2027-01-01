@@ -9,7 +9,7 @@ import { issue } from '../js/data/issue.js'
 import { labIndex } from '../js/lab/index.js'
 
 test('V1 搜索 / 仅访问站内公开数据，索引与各目录逐条对应', async t => {
-  const wanted = new Set(['/data/labs.json','/data/llm-top20.json','/data/field-notes.json'])
+  const wanted = new Set(['/data/v2/posters/posters.json','/data/v2/daily/latest.json','/data/labs.json','/data/llm-top20.json','/data/field-notes.json'])
   const requests = []
   t.mock.method(globalThis,'fetch', async path => {
     requests.push(path)
@@ -20,6 +20,14 @@ test('V1 搜索 / 仅访问站内公开数据，索引与各目录逐条对应',
   assert.deepEqual(result.missing,[])
   assert.deepEqual(new Set(requests),wanted)
   const urls = result.rows.map(row=>row.target)
+  assert.ok(urls.some(url => url.startsWith('#/ai/item/')))
+  assert.ok(urls.includes('#/today/overnight'))
+  const { season, eventLink } = await import('../js/v2/motion/season.js')
+  for (const race of season) assert.ok(result.rows.some(row=>row.target === eventLink(race) && kind(row)==='event'))
+  const { statusOf } = await import('../js/v2/rail.js')
+  const posters = JSON.parse(await readFile(new URL('../data/v2/posters/posters.json',import.meta.url)))
+  const active = posters.items.filter(p=>['live','archived'].includes(statusOf(p)))
+  assert.deepEqual(result.rows.filter(row=>kind(row)==='poster').map(row=>row.target),active.map(p=>'#/studio/posters?p='+p.slug))
   assert.equal(urls.length,new Set(urls).size)
   for (const row of result.rows) {
     assert.match(row.target,/^#\//)

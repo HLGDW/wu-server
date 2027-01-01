@@ -8,6 +8,24 @@ import {
 
 // V1 的公开路由。用户草稿、照片、实验结果和私人记录不进入搜索索引。
 const v1 = [
+  ['今日版','today','浏览今日新闻、比赛与日刊版画。','today 每日头版'],
+  ['隔夜资讯','today/overnight','按所在时区查看夜间消息。','overnight 昨夜'],
+  ['日刊档案','today/archive','按日期查找往期日刊。','历史 归档'],
+  ['日刊版画','today/plate','查看当天数据的品牌排版。','下载 海报'],
+  ['月度与年度回顾','today/recap','按日刊整理本月、本年的重要内容。','recap'],
+  ['来源与更正','ledger','查阅消息来源与更新记录。','ledger 溯源'],
+  ['圈内热议','ai/pulse','AI 社区正在讨论什么。','pulse 热点 热搜'],
+  ['AI 快讯','ai/latest','按日期读人工智能行业动态。','AI 新闻'],
+  ['模型中心','ai/models','模型情报、双榜与实测方法。','AI'],
+  ['AI 发布日历','ai/calendar','查看有出处的发布信息。','日程'],
+  ['AI 时光机','ai/timeline','回顾大模型和产品的发布历史。','时间线'],
+  ['AI 深度观察','ai/insights','阅读行业报道与观点。','深读'],
+  ['探索','explore','进入实验室、城市和创作台。','explore'],
+  ['我的关注','my/following','本机关注和未读。','关注 订阅'],
+  ['海报馆','studio/posters','浏览、下载 HLGDW 品牌与专题海报。','图库 壁纸'],
+  ['数字博物馆','studio/versions','回顾历代版本与品牌作品。','历史'],
+  ['田径纪录','track/records','按项目核对成绩与原始来源。','田径 数据'],
+  ['V2 导览','v2','HLGDW CURRENT','今日 旗舰'],
   ['V1 导览', 'v1', '从一场百米开始，走过 HLGDW 的五个世界。', 'BEYOND THE FINISH 终点之外 新版 导览'],
   ['竞技场', 'arena', '回放一场百米，或把接力棒交给朋友。', 'ARENA 田径 跑步'],
   ['百米回放', 'arena/race', '输入成绩，拖动时间轴查看每一段的距离。', '竞速 对决 冲线 模拟 第九道'],
@@ -43,9 +61,9 @@ const routes = [
   ['经典版空间', 'space', '回到读过的文章，管理本机收藏、关注与阅读记录。', '最近访问 收藏夹 个人数据 导入 导出'],
   ['故事', 'story', '在 V1 导览中点选五个姓氏，读懂 HLGDW。', '关于我们 个人介绍'],
   ['田径', 'track', '读短跑与田赛报道，查看下一场比赛倒计时。', '田径新闻'],
-  ['2027 赛历', 'track', '查看赛事日期，下载日历文件。', '日程 ics 田径赛历'],
-  ['AI', 'ai', '查看大模型排名、评分和模型信息。', 'ai-ranking'],
-  ['AI 大模型 Top 20 榜单', 'ai', '按 Artificial Analysis 智能指数查看模型表现。', '排行榜 AA 综合能力榜'],
+  ['2027 赛历', 'track/calendar', '查看赛事日期，下载日历文件。', '日程 ics 田径赛历'],
+  ['AI 资讯', 'ai', '浏览行业快讯、圈内热议与模型发布。', 'ai-ranking'],
+  ['AI 大模型 Top 20 榜单', 'ai/aa', '按 Artificial Analysis 智能指数查看模型表现。', '排行榜 AA 综合能力榜'],
   ['Arena 榜单', 'ai/arena', '按 Arena 的评分查看模型排名。', 'LMArena 人类盲测榜'],
   ['真实踩坑档案', 'field-notes', '查看工具实测、使用限制和适用人群。', 'Field Notes'],
   ['每周发布', 'weekly', '本期田径周报、AI 使用技巧和 AI 圈动态。', '周刊'],
@@ -184,6 +202,12 @@ async function modelEntries() {
 // 目录只加载公开检索字段，周榜和可全文查找的原文仍从各自的数据源读取。
 const publicIndex = () => import('./data/search-index.js');
 const sources = new Map([
+  ['今日版', async () => {
+    const { getFeed, itemLink } = await import('./v2/feed.js');
+    const { items, date } = await getFeed();
+    return items.filter(row => row.desk === 'ai').map(row => entry('AI 资讯', row.title_zh || row.title,
+      itemLink(row, date), row.summary, [row.title, ...row.tags].join(' '), row.source.name));
+  }],
   ['工程仪器', async () => (await import('./lab/index.js')).labIndex.map(row =>
     entry('工程仪器', row.title, row.href, row.summary, '工程 LAB 实验', row.href.includes('/tools/') ? '快捷计算' : '仪器台', row.aliases))],
   ['世界地图', async () => (await import('./world/nodes.js')).nodes.map(node =>
@@ -218,9 +242,17 @@ const sources = new Map([
   }))],
   ['工作流', async () => (await publicIndex()).WORKFLOWS.map(flow =>
     entry('工作流', flow.title, '#/workflows?id=' + encodeURIComponent(flow.id), flow.desc, 'Agent 提示词', flow.cat, flow.aliases))],
-  ['赛事', async () => (await import('./data/calendar.js')).CALENDAR_2027.map((meet, index) =>
-    entry('赛事', meet.name, '#/track?event=' + index, meet.highlightNote, meet.englishName,
-      [meet.startDate, meet.location].join(' · ')))],
+  ['赛事', async () => {
+    const { season, eventLink } = await import('./v2/motion/season.js');
+    return season.map(meet => entry('赛事', meet.name, eventLink(meet), meet.highlightNote,
+      meet.englishName, [meet.startDate, meet.location].join(' · ')));
+  }],
+  ['海报馆', async () => {
+    const { readCatalog, statusOf, labels } = await import('./v2/rail.js');
+    const { items } = await readCatalog();
+    return items.filter(p => ['live','archived'].includes(statusOf(p))).map(p =>
+      entry('海报', p.zh, '#/studio/posters?p=' + p.slug, p.title, p.glyph + ' ' + p.slug, labels[p.type]));
+  }],
   ['实验室', async () => (await getData('labs')).items.filter(item => plain(item?.name) && !['track-lab', 'agent-hub'].includes(item.id))
     .map(item => entry('未来实验室', item.name, '#/labs', item.desc, item.id, item.status))],
   ['地区', async () => (await import('./regions.js')).REGIONS.map(region => {

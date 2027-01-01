@@ -1,4 +1,4 @@
-"""Read-only V1 route checks with Chrome. No forms, clicks, downloads or account state.
+"""Read-only V2 front page and V1 route checks with Chrome. No forms, clicks, downloads or account state.
 
     python scripts/smoke/v1.py --output ../v1-smoke.json
     python scripts/smoke/v1.py --routes world,world/cities,lab/chrono --widths 390,1440
@@ -77,7 +77,19 @@ CHECK = r"""async ({route, width, type, selector, minimum}) => {
   const count = selector => root?.querySelectorAll(selector).length || 0;
   check(count('h1') === 1, 'expected one page heading');
   if (type === 'home') {
-    check(count(':scope > section') === 3 && count('.home-lane') === 5, 'home sections or lanes');
+    const logo = root?.querySelector('#home .cr-stage .cr-brand .cr-logo');
+    check(visible(logo) && logo.getAttribute('src') === '/assets/hlgdw-logo.svg' &&
+      !/grayscale\(1\)|saturate\(0\)|brightness\(0\)/.test(getComputedStyle(logo).filter),
+      'missing full-color brand on first slide');
+    check(count('#home .cr-art') === 1 && count('#home .cr-dots button') === 5 &&
+      count('#home [data-slide="0"][aria-current="true"]') === 1 &&
+      visible(root?.querySelector('#home .cr-toggle[aria-label="继续轮播"]')), 'reduced-motion carousel');
+    check(count('#now .cur-mast a[href="#/today"]') === 1 && count('#now .cur-jumps a') === 4 &&
+      ['explore','lab','world','studio','studio/posters'].every(id =>
+        count('.cur-explore a[href="#/' + id + '"]') === 1), 'home edition or exploration links');
+    const nav = document.querySelectorAll('#gnav nav a[data-r]');
+    check([...nav].map(link => link.hash).join() === '#/home,#/ai,#/track,#/journal,#/explore',
+      'primary channels or order');
     check(heading?.textContent.trim().replace(/\s+/g, ' ') === 'BEYOND THE FINISH.' &&
       root?.textContent.includes('终点之外，世界才刚刚开始。'), 'brand copy changed');
   }

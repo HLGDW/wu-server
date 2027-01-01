@@ -1,6 +1,6 @@
 // Never cache an API reply, a reader's input, search parameters or large downloads.
 // Network always wins. Keep the last public copy only for an interrupted connection.
-const CACHE = 'hlgdw-public-v1-release-1';
+const CACHE = 'hlgdw-public-v2-current-1';
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const name of await caches.keys()) {
@@ -9,7 +9,7 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
   await self.clients.claim();
 })()));
 function isPublic(url) {
-  return url.origin === self.location.origin && !url.search &&
+  return url.origin === self.location.origin && !url.search && !url.pathname.startsWith('/assets/v2/posters/prints/') &&
     /^\/(?:index\.html|(?:js|css|assets|data)\/[\w./-]+|[\w-]+\.(?:jpg|png|webp|svg)|model-notes\.json)?$/.test(url.pathname);
 }
 

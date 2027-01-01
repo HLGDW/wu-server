@@ -47,12 +47,12 @@ export function initFooter() {
           alt="HLGDW" loading="lazy" decoding="async">
         <span><b lang="en">BEYOND THE FINISH.</b>终点之外，世界才刚刚开始。</span>
       </a>
-      <nav class="foot-worlds" aria-label="五个世界">
-        <a href="#/arena">竞技场</a><a href="#/lab">实验室</a><a href="#/world">世界</a>
-        <a href="#/studio">创作</a><a href="#/journal">期刊</a>
+      <nav class="foot-worlds" aria-label="频道">
+        <a href="#/today">日刊</a><a href="#/ai">AI 资讯</a><a href="#/track">田径</a>
+        <a href="#/journal">期刊</a><a href="#/explore">探索</a>
       </nav>
       <nav class="foot-tools" aria-label="工作室">
-        <a href="#/search">搜索</a><a href="#/my">我的空间</a><a href="#/changelog">更新日志</a>
+        <a href="#/search">搜索</a><a href="#/my">我的空间</a><a href="#/studio/posters">海报馆</a><a href="#/changelog">更新日志</a>
       </nav>
       <small>© 2027 HLGDW 个人工作室 <span lang="en">SET THE PACE.</span></small>
       <nav class="foot-meta" aria-label="联系与来源">

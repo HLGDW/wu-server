@@ -112,16 +112,19 @@ export function followReturn(link) {
   const event = parent === '#/track-desk' && current.startsWith('#/track/event/');
   const listBack = link.hasAttribute('data-return-list');
   const models = listBack && ['#/lab/intelligence', '#/lab/intelligence/models'].includes(parent);
+  const posters = listBack && parent.split('?')[0] === '#/studio/posters';
+  const posterDetail = url => url.split('?')[0] === '#/studio/posters' && new URLSearchParams(url.split('?')[1]).has('p');
   const cities = listBack && parent === '#/world/cities';
   const filtered = ['#/store', '#/features', '#/region', '#/studio', '#/ai/real-test',
     '#/studio/templates', '#/studio/collection', '#/world/cities', '#/lab/intelligence', '#/lab/intelligence/models'].includes(parent);
   const isParent = url => {
     const path = url.split('?')[0];
+    if (posters) return path === '#/studio/posters' && !posterDetail(url);
     if (models) return path === '#/lab/intelligence' || path === '#/lab/intelligence/models';
     if (cities && path === '#/world') return true;
     return url === parent || (filtered && path === parent);
   };
-  const detail = url => models ? url.startsWith('#/lab/intelligence/models/')
+  const detail = url => posters ? posterDetail(url) : models ? url.startsWith('#/lab/intelligence/models/')
     : url.startsWith(parent + '/') || (!filtered && url.startsWith(parent + '?'));
   if (!event && !detail(current)) return false;
   let before = index - 1;

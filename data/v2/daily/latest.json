@@ -1,0 +1,738 @@
+{
+  "schema_version": "2.0",
+  "date": "2027-01-01",
+  "updated_at": "2027-01-01T05:15:07Z",
+  "revision": 1,
+  "edition_no": 1,
+  "items": [
+    {
+      "id": "ai-0aa06e54fcf55963",
+      "desk": "ai",
+      "title": "Honest errors or fraud? AI audits of scientific papers raise host of questions",
+      "url": "https://news.ycombinator.com/item?id=51139415",
+      "published_at": "2026-12-31T22:05:10Z",
+      "fetched_at": "2027-01-01T05:12:17Z",
+      "kind": "discussion",
+      "category": "社区讨论",
+      "source": {
+        "id": "hn",
+        "name": "Hacker News",
+        "url": "https://news.ycombinator.com/item?id=51139415",
+        "type": "community",
+        "tier": "L3"
+      },
+      "confidence": "community",
+      "tags": [
+        "科学研究",
+        "学术审查",
+        "AI 评估"
+      ],
+      "score": 155,
+      "comments": 117,
+      "snapshot_at": "2027-01-01T05:12:17Z",
+      "status": "published",
+      "ledger_id": "ai-0aa06e54fcf55963",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "围绕《科学》的一篇报道，讨论集中在两个问题：工具会不会把研究方法的差异当成错误，以及公开标记前谁应该复核。",
+      "approval": "editor",
+      "title_zh": "AI 标出的论文疑点，谁来复核？",
+      "sources": [
+        {
+          "name": "Science",
+          "url": "https://www.science.org/content/article/honest-errors-or-fraud-ai-audits-scientific-papers-raise-host-questions"
+        }
+      ]
+    },
+    {
+      "id": "ai-47bc13f02e6a31c3",
+      "desk": "ai",
+      "title": "Ask HN: Good alternatives to Claude?",
+      "url": "https://news.ycombinator.com/item?id=51139409",
+      "published_at": "2026-12-31T22:05:00Z",
+      "fetched_at": "2027-01-01T05:12:11Z",
+      "kind": "discussion",
+      "category": "社区讨论",
+      "source": {
+        "id": "hn",
+        "name": "Hacker News",
+        "url": "https://news.ycombinator.com/item?id=51139409",
+        "type": "community",
+        "tier": "L3"
+      },
+      "confidence": "community",
+      "tags": [
+        "Claude",
+        "开发者",
+        "模型选择"
+      ],
+      "score": 231,
+      "comments": 147,
+      "snapshot_at": "2027-01-01T05:12:11Z",
+      "status": "published",
+      "ledger_id": "ai-47bc13f02e6a31c3",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "一位用户因代码被意外改动而寻找替代品。原帖记录的是个人经历，回复里的选择适合用来比较不同人的取舍。",
+      "approval": "editor",
+      "title_zh": "离开 Claude 之后，开发者会选谁？"
+    },
+    {
+      "id": "ai-d59c4c0e0f45772c",
+      "desk": "ai",
+      "title": "Grok 5",
+      "url": "https://news.ycombinator.com/item?id=51138528",
+      "published_at": "2026-12-31T20:43:39Z",
+      "fetched_at": "2027-01-01T05:10:44Z",
+      "kind": "discussion",
+      "category": "社区讨论",
+      "source": {
+        "id": "hn",
+        "name": "Hacker News",
+        "url": "https://news.ycombinator.com/item?id=51138528",
+        "type": "community",
+        "tier": "L3"
+      },
+      "confidence": "community",
+      "tags": [
+        "Grok 5",
+        "训练效率",
+        "算力"
+      ],
+      "score": 830,
+      "comments": 603,
+      "snapshot_at": "2027-01-01T05:10:44Z",
+      "status": "published",
+      "ledger_id": "ai-d59c4c0e0f45772c",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "官方公布了面向编程、工程和知识工作的测试版。开发者把话题转向实验迭代速度，以及 GPU 利用率能否说明训练效率。",
+      "approval": "editor",
+      "title_zh": "Grok 5 开放测试，开发者在聊训练效率",
+      "sources": [
+        {
+          "name": "SpaceX Super Intelligence",
+          "url": "https://spacexsi.com/news/grok-5"
+        }
+      ]
+    },
+    {
+      "id": "ai-172eda08c7e402e8",
+      "desk": "ai",
+      "title": "Optimus Gen 3 plays soccer [video]",
+      "url": "https://news.ycombinator.com/item?id=51137210",
+      "published_at": "2026-12-31T19:00:02Z",
+      "fetched_at": "2027-01-01T05:10:21Z",
+      "kind": "discussion",
+      "category": "社区讨论",
+      "source": {
+        "id": "hn",
+        "name": "Hacker News",
+        "url": "https://news.ycombinator.com/item?id=51137210",
+        "type": "community",
+        "tier": "L3"
+      },
+      "confidence": "community",
+      "tags": [
+        "人形机器人",
+        "具身智能",
+        "Optimus"
+      ],
+      "score": 45,
+      "comments": 21,
+      "snapshot_at": "2027-01-01T05:10:21Z",
+      "status": "published",
+      "ledger_id": "ai-172eda08c7e402e8",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "网友分享了一段题为 Optimus Gen 3 踢足球的视频。仅凭片段无法判断自主控制的程度，评论和演示应分开看。",
+      "approval": "editor",
+      "title_zh": "人形机器人踢足球的视频进入社区视野"
+    },
+    {
+      "id": "ai-7f0bc55907851943",
+      "desk": "ai",
+      "title": "River-1-Base: 2.66T-parameter open-weight model",
+      "url": "https://news.ycombinator.com/item?id=51136885",
+      "published_at": "2026-12-31T18:35:42Z",
+      "fetched_at": "2027-01-01T05:10:03Z",
+      "kind": "discussion",
+      "category": "社区讨论",
+      "source": {
+        "id": "hn",
+        "name": "Hacker News",
+        "url": "https://news.ycombinator.com/item?id=51136885",
+        "type": "community",
+        "tier": "L3"
+      },
+      "confidence": "community",
+      "tags": [
+        "River",
+        "开放权重",
+        "模型架构"
+      ],
+      "score": 701,
+      "comments": 176,
+      "snapshot_at": "2027-01-01T05:10:03Z",
+      "status": "published",
+      "ledger_id": "ai-7f0bc55907851943",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "River 团队称，模型共有 2.66 万亿参数，每次生成一个词元会激活其中 528 亿。讨论串和团队公告可交叉阅读。",
+      "approval": "editor",
+      "title_zh": "River-1-Base 开放权重，参数规模引发讨论",
+      "sources": [
+        {
+          "name": "River AI",
+          "url": "https://river.ai/river-1-base"
+        }
+      ]
+    },
+    {
+      "id": "ai-10945b895bc8e3c6",
+      "desk": "ai",
+      "title": "马未都谈AI短剧：中国人的审美，三千年来一直在由雅到俗",
+      "url": "https://www.qbitai.com/2026/12/520392.html",
+      "published_at": "2026-12-31T07:51:19Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "news",
+      "category": "人物与观点",
+      "source": {
+        "id": "qbitai",
+        "name": "量子位",
+        "url": "https://www.qbitai.com/2026/12/520392.html",
+        "type": "press",
+        "tier": "L1"
+      },
+      "confidence": "reported",
+      "tags": [
+        "量子位",
+        "AI 视频",
+        "短剧"
+      ],
+      "status": "published",
+      "ledger_id": "ai-10945b895bc8e3c6",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "量子位记录了马未都对 AI 短剧的看法。他把这种新形式放进中国大众文艺演变的历史中讨论。",
+      "approval": "editor",
+      "title_zh": "马未都谈 AI 短剧和大众审美"
+    },
+    {
+      "id": "ai-3e28c6cd6669f2ae",
+      "desk": "ai",
+      "title": "清华三兄弟：Skydive还需要更本质的创新",
+      "url": "https://www.qbitai.com/2026/12/520348.html",
+      "published_at": "2026-12-31T07:40:32Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "news",
+      "category": "人物与观点",
+      "source": {
+        "id": "qbitai",
+        "name": "量子位",
+        "url": "https://www.qbitai.com/2026/12/520348.html",
+        "type": "press",
+        "tier": "L1"
+      },
+      "confidence": "reported",
+      "tags": [
+        "量子位",
+        "计算机视觉",
+        "Skydive"
+      ],
+      "status": "published",
+      "ledger_id": "ai-3e28c6cd6669f2ae",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "量子位采访了团队成员，话题围绕时空稀疏视觉大模型 XeeAGI 以及团队认为仍需突破的难点展开。",
+      "approval": "editor",
+      "title_zh": "Skydive 团队谈视觉模型的新方向"
+    },
+    {
+      "id": "ai-f88c48f73c7038b5",
+      "desk": "ai",
+      "title": "Manifold AI流形空间获超 3 亿元A1轮融资，构建国产「具身 Astra」",
+      "url": "https://www.qbitai.com/2026/12/520317.html",
+      "published_at": "2026-12-31T05:28:39Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "news",
+      "category": "行业动态",
+      "source": {
+        "id": "qbitai",
+        "name": "量子位",
+        "url": "https://www.qbitai.com/2026/12/520317.html",
+        "type": "press",
+        "tier": "L1"
+      },
+      "confidence": "reported",
+      "tags": [
+        "量子位",
+        "融资",
+        "具身智能"
+      ],
+      "status": "published",
+      "ledger_id": "ai-f88c48f73c7038b5",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "据量子位报道，Manifold AI 流形空间宣布完成新一轮融资。报道将公司的技术方向与具身智能联系起来。",
+      "approval": "editor",
+      "title_zh": "量子位报道流形空间完成超 3 亿元 A1 轮融资"
+    },
+    {
+      "id": "ai-eab6e3da0f5cfbf0",
+      "desk": "ai",
+      "title": "威云创达Day 0支持Sand.ai新一代模型MAGI-2本地部署，加速AI视频创作技术落地",
+      "url": "https://www.qbitai.com/2026/12/520260.html",
+      "published_at": "2026-12-31T03:16:53Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "news",
+      "category": "行业动态",
+      "source": {
+        "id": "qbitai",
+        "name": "量子位",
+        "url": "https://www.qbitai.com/2026/12/520260.html",
+        "type": "press",
+        "tier": "L1"
+      },
+      "confidence": "reported",
+      "tags": [
+        "量子位",
+        "MAGI-2",
+        "AI 视频"
+      ],
+      "status": "published",
+      "ledger_id": "ai-eab6e3da0f5cfbf0",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "量子位报道，威云创达已适配 Sand.ai 的 MAGI-2。消息指向视频生成模型的本地运行支持。",
+      "approval": "editor",
+      "title_zh": "MAGI-2 视频模型有了新的本地部署支持"
+    },
+    {
+      "id": "ai-7383b16ce4cbe0b3",
+      "desk": "ai",
+      "title": "Amazon SageMaker Optimized Generative AI inference recommendations are now available on your Amazon SageMaker HyperPod clusters",
+      "url": "https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-optimized-generative-ai-inference-recommendations-are-now-available-on-your-amazon-sagemaker-hyperpod-clusters/",
+      "published_at": "2026-12-30T23:30:18Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "update",
+      "category": "产品更新",
+      "source": {
+        "id": "aws",
+        "name": "AWS",
+        "url": "https://aws.amazon.com/blogs/machine-learning/amazon-sagemaker-optimized-generative-ai-inference-recommendations-are-now-available-on-your-amazon-sagemaker-hyperpod-clusters/",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "AWS",
+        "推理",
+        "算力"
+      ],
+      "status": "published",
+      "ledger_id": "ai-7383b16ce4cbe0b3",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "AWS 宣布，生成式 AI 推理建议功能可在 HyperPod 集群内运行，使用实际流量比较候选配置。",
+      "approval": "editor",
+      "title_zh": "SageMaker HyperPod 新增推理配置建议"
+    },
+    {
+      "id": "ai-05f16bb220d1b8e6",
+      "desk": "ai",
+      "title": "Qwen-Image-3.5: From Generation to the 100th Edit",
+      "url": "https://qwen.ai/blog?id=qwen-image-3.5",
+      "published_at": "2026-12-30T08:00:00Z",
+      "fetched_at": "2027-01-01T05:09:08Z",
+      "kind": "release",
+      "category": "模型发布",
+      "source": {
+        "id": "qwen",
+        "name": "通义千问",
+        "url": "https://qwen.ai/blog?id=qwen-image-3.5",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "通义千问",
+        "Qwen-Image",
+        "图像生成"
+      ],
+      "status": "published",
+      "ledger_id": "ai-05f16bb220d1b8e6",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "新模型把生成与编辑放在一起。团队用多轮修改展示画面在持续变化中能保留哪些细节。",
+      "approval": "editor",
+      "title_zh": "通义发布 Qwen-Image-3.5，聚焦连续修图"
+    },
+    {
+      "id": "ai-c65fdced01abb526",
+      "desk": "ai",
+      "title": "vllm-project/vllm v0.36.0",
+      "url": "https://github.com/vllm-project/vllm/releases/tag/v0.36.0",
+      "published_at": "2026-12-25T10:21:27Z",
+      "fetched_at": "2027-01-01T05:12:48Z",
+      "kind": "update",
+      "category": "开源动态",
+      "source": {
+        "id": "vllm",
+        "name": "vllm-project/vllm",
+        "url": "https://github.com/vllm-project/vllm/releases/tag/v0.36.0",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "vLLM",
+        "开源",
+        "推理"
+      ],
+      "status": "published",
+      "ledger_id": "ai-c65fdced01abb526",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "这版推理引擎更新覆盖注意力后端、KV 缓存和推测解码，也包含多种硬件平台的适配。",
+      "approval": "editor",
+      "title_zh": "vLLM 0.36.0 扩展注意力和缓存支持"
+    },
+    {
+      "id": "ai-ef6d24433fd1899a",
+      "desk": "ai",
+      "title": "ollama/ollama v0.40.26",
+      "url": "https://github.com/ollama/ollama/releases/tag/v0.40.26",
+      "published_at": "2026-12-24T04:43:37Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "update",
+      "category": "开源动态",
+      "source": {
+        "id": "ollama",
+        "name": "ollama/ollama",
+        "url": "https://github.com/ollama/ollama/releases/tag/v0.40.26",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "Ollama",
+        "开源",
+        "本地模型"
+      ],
+      "status": "published",
+      "ledger_id": "ai-ef6d24433fd1899a",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "v0.40.26 的更新记录涉及 Muse Glimmer 的工具调用，以及 MLX 运行器在回复被编辑后保留提示缓存的行为。",
+      "approval": "editor",
+      "title_zh": "Ollama 更新工具调用和提示缓存"
+    },
+    {
+      "id": "ai-7c825765ca7384c2",
+      "desk": "ai",
+      "title": "Animating worlds",
+      "url": "https://openai.com/index/animating-worlds",
+      "published_at": "2026-12-23T00:00:00Z",
+      "fetched_at": "2027-01-01T05:09:10Z",
+      "kind": "research",
+      "category": "研究进展",
+      "source": {
+        "id": "openai",
+        "name": "OpenAI",
+        "url": "https://openai.com/index/animating-worlds",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "OpenAI",
+        "动画",
+        "内容创作"
+      ],
+      "status": "published",
+      "ledger_id": "ai-7c825765ca7384c2",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "OpenAI 公布了一组动画预览，重点展示创作者如何在生成后继续修改作品。",
+      "approval": "editor",
+      "title_zh": "OpenAI 展示可继续编辑的动画生成"
+    },
+    {
+      "id": "ai-485b3725f878d0a2",
+      "desk": "ai",
+      "title": "The new ChatGPT for Financial Services gets smarter with GPT-6.3 Astra",
+      "url": "https://openai.com/index/chatgpt-financial-services-updates",
+      "published_at": "2026-12-22T19:00:00Z",
+      "fetched_at": "2027-01-01T05:09:10Z",
+      "kind": "update",
+      "category": "产品更新",
+      "source": {
+        "id": "openai",
+        "name": "OpenAI",
+        "url": "https://openai.com/index/chatgpt-financial-services-updates",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "OpenAI",
+        "ChatGPT",
+        "企业产品"
+      ],
+      "status": "published",
+      "ledger_id": "ai-485b3725f878d0a2",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "OpenAI 公布的改动覆盖金融搜索、公司筛选和可用数据范围。",
+      "approval": "editor",
+      "title_zh": "ChatGPT 金融服务版接入 GPT-6.3 Astra"
+    },
+    {
+      "id": "ai-f0d10c2831494cc6",
+      "desk": "ai",
+      "title": "Opening an OpenAI Office in Canada",
+      "url": "https://openai.com/index/opening-an-openai-office-in-canada",
+      "published_at": "2026-12-22T00:00:00Z",
+      "fetched_at": "2027-01-01T05:09:10Z",
+      "kind": "news",
+      "category": "行业动态",
+      "source": {
+        "id": "openai",
+        "name": "OpenAI",
+        "url": "https://openai.com/index/opening-an-openai-office-in-canada",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "OpenAI",
+        "加拿大",
+        "企业动态"
+      ],
+      "status": "published",
+      "ledger_id": "ai-f0d10c2831494cc6",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "OpenAI 宣布在加拿大扩充团队，并介绍当地企业在库存管理和文档审阅中的需求。",
+      "approval": "editor",
+      "title_zh": "OpenAI 将在多伦多设立办公室"
+    },
+    {
+      "id": "ai-9935b53850acd722",
+      "desk": "ai",
+      "title": "Introducing OpenAI Voyager",
+      "url": "https://openai.com/index/voyager",
+      "published_at": "2026-12-21T14:00:00Z",
+      "fetched_at": "2027-01-01T05:09:10Z",
+      "kind": "news",
+      "category": "行业动态",
+      "source": {
+        "id": "openai",
+        "name": "OpenAI",
+        "url": "https://openai.com/index/voyager",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "OpenAI",
+        "Voyager",
+        "企业合作"
+      ],
+      "status": "published",
+      "ledger_id": "ai-9935b53850acd722",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "企业和研究机构可以申请参与。首批公开案例涵盖芯片设计、影视制作和游戏开发。",
+      "approval": "editor",
+      "title_zh": "OpenAI 启动 Voyager 合作计划"
+    },
+    {
+      "id": "ai-446ffdd3202a17c5",
+      "desk": "ai",
+      "title": "GPT-Ada helps physicists make progress on decades-old problems",
+      "url": "https://openai.com/index/gpt-ada-physics",
+      "published_at": "2026-12-21T06:00:00Z",
+      "fetched_at": "2027-01-01T05:09:10Z",
+      "kind": "research",
+      "category": "研究进展",
+      "source": {
+        "id": "openai",
+        "name": "OpenAI",
+        "url": "https://openai.com/index/gpt-ada-physics",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "OpenAI",
+        "GPT-Ada",
+        "物理学"
+      ],
+      "status": "published",
+      "ledger_id": "ai-446ffdd3202a17c5",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "OpenAI 介绍了研究人员在宇宙学建模和粒子物理模拟中的工作。两项成果目前以预印本形式介绍。",
+      "approval": "editor",
+      "title_zh": "两篇物理论文预印本披露 GPT-Ada 的参与"
+    },
+    {
+      "id": "ai-426d0015ac991523",
+      "desk": "ai",
+      "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+      "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+      "published_at": "2026-12-16T20:03:38Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "release",
+      "category": "模型发布",
+      "source": {
+        "id": "deepmind",
+        "name": "Google DeepMind",
+        "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "Google DeepMind",
+        "Gemini",
+        "实时语音"
+      ],
+      "status": "published",
+      "ledger_id": "ai-426d0015ac991523",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "两款语音模型都面向实时对话。发布说明重点展示了人和 AI 如何在对话中更自然地轮流发言。",
+      "approval": "editor",
+      "title_zh": "谷歌发布 Gemini Live 1 与 Live Duplex 1"
+    },
+    {
+      "id": "ai-f32437f6f03eec58",
+      "desk": "ai",
+      "title": "Lyria 4: Evolving music generation into co-production",
+      "url": "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/",
+      "published_at": "2026-12-15T18:01:30Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "release",
+      "category": "模型发布",
+      "source": {
+        "id": "deepmind",
+        "name": "Google DeepMind",
+        "url": "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "Google DeepMind",
+        "Lyria",
+        "音频生成"
+      ],
+      "status": "published",
+      "ledger_id": "ai-f32437f6f03eec58",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "Google DeepMind 把这次更新的重点放在音乐制作中的持续协作，展示生成模型在创作流程中的角色变化。",
+      "approval": "editor",
+      "title_zh": "谷歌介绍 Lyria 4 的音乐协作方向"
+    },
+    {
+      "id": "ai-33f75fa8623c51b0",
+      "desk": "ai",
+      "title": "Gemini Decision 2: A frontier decision model",
+      "url": "https://deepmind.google/blog/gemini-decision-2-a-frontier-decision-model/",
+      "published_at": "2026-12-15T09:55:26Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "release",
+      "category": "模型发布",
+      "source": {
+        "id": "deepmind",
+        "name": "Google DeepMind",
+        "url": "https://deepmind.google/blog/gemini-decision-2-a-frontier-decision-model/",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "Google DeepMind",
+        "Gemini",
+        "决策模型"
+      ],
+      "status": "published",
+      "ledger_id": "ai-33f75fa8623c51b0",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "研究团队把决策能力作为一项独立能力研究。官方发布页介绍了模型的定位与研究目标。",
+      "approval": "editor",
+      "title_zh": "Google DeepMind 公布决策模型 Gemini Decision 2"
+    },
+    {
+      "id": "ai-c15bef7450e2c4bc",
+      "desk": "ai",
+      "title": "huggingface/transformers v5.27.1",
+      "url": "https://github.com/huggingface/transformers/releases/tag/v5.27.1",
+      "published_at": "2026-12-11T15:38:15Z",
+      "fetched_at": "2027-01-01T05:12:48Z",
+      "kind": "update",
+      "category": "开源动态",
+      "source": {
+        "id": "transformers",
+        "name": "huggingface/transformers",
+        "url": "https://github.com/huggingface/transformers/releases/tag/v5.27.1",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "Hugging Face",
+        "Transformers",
+        "开源"
+      ],
+      "status": "published",
+      "ledger_id": "ai-c15bef7450e2c4bc",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "Hugging Face 发布补丁，涉及 Inkling 2、注意力掩码，以及使用可迭代数据集时跨轮次的梯度处理。",
+      "approval": "editor",
+      "title_zh": "Transformers 5.27.1 修复多项训练问题"
+    },
+    {
+      "id": "ai-a180b58704452dd2",
+      "desk": "ai",
+      "title": "Research Shaping the Future of AI: Microsoft at NeurIPS 2026",
+      "url": "https://www.microsoft.com/en-us/research/blog/research-shaping-the-future-of-ai-microsoft-at-neurips-2026/",
+      "published_at": "2026-12-11T02:00:19Z",
+      "fetched_at": "2027-01-01T05:09:09Z",
+      "kind": "research",
+      "category": "研究进展",
+      "source": {
+        "id": "msr",
+        "name": "Microsoft Research",
+        "url": "https://www.microsoft.com/en-us/research/blog/research-shaping-the-future-of-ai-microsoft-at-neurips-2026/",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "Microsoft Research",
+        "NeurIPS",
+        "学术会议"
+      ],
+      "status": "published",
+      "ledger_id": "ai-a180b58704452dd2",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "微软研究院汇集了本届机器学习会议上的研究方向与论文入口，方便按主题查阅。",
+      "approval": "editor",
+      "title_zh": "微软研究院梳理 NeurIPS 2026 参会研究"
+    },
+    {
+      "id": "ai-697bdb4187ed92c1",
+      "desk": "ai",
+      "title": "Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation",
+      "url": "https://qwen.ai/blog?id=qwen-svg",
+      "published_at": "2026-12-09T16:00:00Z",
+      "fetched_at": "2027-01-01T05:09:08Z",
+      "kind": "research",
+      "category": "研究进展",
+      "source": {
+        "id": "qwen",
+        "name": "通义千问",
+        "url": "https://qwen.ai/blog?id=qwen-svg",
+        "type": "official",
+        "tier": "L0"
+      },
+      "confidence": "official",
+      "tags": [
+        "通义千问",
+        "Qwen-SVG",
+        "多模态"
+      ],
+      "status": "published",
+      "ledger_id": "ai-697bdb4187ed92c1",
+      "last_verified": "2027-01-01T05:15:07Z",
+      "summary": "通义研究团队发布跨模态工作，尝试用同一种代码表示来生成多种形式的内容。",
+      "approval": "editor",
+      "title_zh": "Qwen-SVG 用代码连接文字、图像和音频"
+    }
+  ]
+}

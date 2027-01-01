@@ -2,13 +2,17 @@
 
 <img src="assets/hlgdw-logo.svg" alt="HLGDW" width="240" />
 
-**HLGDW V1 · BEYOND THE FINISH.**
+**HLGDW V2 · CURRENT**
+
+BEYOND THE FINISH.
 
 终点之外，世界才刚刚开始。
 
+[今日日刊](https://hlgdw.pages.dev/#/today) · [AI 资讯](https://hlgdw.pages.dev/#/ai) · [田径](https://hlgdw.pages.dev/#/track) · [海报馆](https://hlgdw.pages.dev/#/studio/posters) · [探索](https://hlgdw.pages.dev/#/explore)
+
 [打开 V1](https://hlgdw.pages.dev/#/v1) · [竞技场](https://hlgdw.pages.dev/#/arena) · [实验室](https://hlgdw.pages.dev/#/lab) · [世界](https://hlgdw.pages.dev/#/world) · [模板库](https://hlgdw.pages.dev/#/studio/templates) · [期刊](https://hlgdw.pages.dev/#/journal) · [个人空间](https://hlgdw.pages.dev/#/my)
 
-[在线访问](https://hlgdw.pages.dev) · [第九道](https://hlgdw.pages.dev/#/race-lab) · [城市](https://hlgdw.pages.dev/#/region) · [创作台](https://hlgdw.pages.dev/#/studio) · [工程题库](https://hlgdw.pages.dev/#/ai/real-test) · [AI 双榜](https://hlgdw.pages.dev/#/ai) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
+[在线访问](https://hlgdw.pages.dev) · [第九道](https://hlgdw.pages.dev/#/race-lab) · [城市](https://hlgdw.pages.dev/#/region) · [创作台](https://hlgdw.pages.dev/#/studio) · [工程题库](https://hlgdw.pages.dev/#/ai/real-test) · [AI 双榜](https://hlgdw.pages.dev/#/ai/aa) · [RSS 订阅](https://hlgdw.pages.dev/rss.xml)
 
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare-Pages-18181B?style=flat-square&labelColor=09090B)
 ![Render Singapore](https://img.shields.io/badge/Render-Singapore-18181B?style=flat-square&labelColor=09090B)
@@ -16,9 +20,32 @@
 
 </div>
 
-## V1.1 · 布局精修
+## V2 · CURRENT
 
-首页从冲线摄影进入五个世界与创刊号。品牌主标语沿用 V1。桌面按 Ctrl/⌘ K 后可打开全部栏目，手机和平板打开菜单。五姓故事见 [名字的由来](https://hlgdw.pages.dev/#/story)，[起跑反应](https://hlgdw.pages.dev/#/reaction) 单独计时，离开即清空。
+首页先展示原色标志。北京时间每日更换品牌排印，每七天更换 AI、田径、创意与工作室选片。手动切换会暂停播放，减少动态效果时默认静止。海报馆提供横版和竖版 PNG。新增海报请同步 `data/v2/posters/posters.json`、图片署名和两张下载文件，再运行 `python -B tests/v2/front/proof.py` 核对版式。
+
+头版、AI 和日刊使用同一份已审快照。圈内热议按同平台采样时的评论数排序。`#/my/following` 的关注和已读只存在本机，可单独备份、合并，不改变空间 v4 的 21 组数据。田径中心保留旧赛历 UID 和文章链接。站内搜索覆盖新版日刊、海报和赛季赛历，旧工作流、实测与工具归入探索。
+
+### 日刊试运行和验收
+
+每天北京时间 07:17、19:17 定时尝试采集，GitHub Actions 仅在公开主分支运行。任务只读，输出匿名汇总，候选随运行器销毁。未启用自动发布。审核、来源规则和故障处理见 [维护说明](scripts/v2/README.md)。周榜仍独立更新。
+
+```sh
+python -B scripts/v2/daily/run.py --mode check
+python -B scripts/v2/daily/run.py --mode daily --policy trial --dry-run --work ../current-trial
+python -B -m unittest discover -s tests/v2/daily -p "test_*.py"
+node --test tests/*.test.mjs tests/v2/*/*.test.mjs
+python -B scripts/smoke/current.py --out ../current-check
+python -B scripts/v2/sync-static.py
+python -B scripts/build-pages.py ../current-release
+python -B scripts/v2/daily/check.py --dist ../current-release
+```
+
+发布到 Pages 时使用生产项目已有的 HLGDW_DB 绑定。命令中的输出目录需为空，候选、预览和测试证据请放在仓库外。沿用下文完整回归、零构建缓存和回滚流程。
+
+## V1.1 · 保留的布局与目录功能
+
+桌面按 Ctrl/⌘ K 后可打开全部栏目，手机使用菜单。五姓故事见 [名字的由来](https://hlgdw.pages.dev/#/story)，[起跑反应](https://hlgdw.pages.dev/#/reaction) 单独计时，离开即清空。
 
 模板库、好物馆与模型图鉴分批显示，搜索始终覆盖全量。进入详情后，站内返回和浏览器后退均应恢复原筛选、已显示数量、位置和焦点。搜索词只随当前浏览记录保留，不放进分享地址。
 

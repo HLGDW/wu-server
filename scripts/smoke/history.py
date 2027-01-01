@@ -1,4 +1,4 @@
-"""HLGDW V1.1 return navigation and brand intro. Python 3.10+, Playwright, Chrome.
+"""HLGDW V2 return navigation and brand carousel. Python 3.10+, Playwright, Chrome.
 
     python -B scripts/smoke/history.py
     python -B scripts/smoke/history.py --widths 390,1440 --output ../history.json
@@ -39,10 +39,12 @@ def open_page(page, path="/", motion="no-preference"):
     page.goto(path, wait_until="commit")
 
 
-def check_home(page, count=0):
+def check_home(page):
     rendered(page, "main #home")
-    require(page.evaluate("window.intros") == count, f"expected {count} intro(s)")
+    require(page.evaluate("window.intros") == 0, "legacy intro flashed")
     require(page.locator(".studio-intro").count() == 0, "intro still mounted")
+    require(page.locator("#home .cr-toggle").is_visible(), "missing carousel controls")
+    check_color(page.locator("#home .cr-brand .cr-logo"))
 
 
 def check_color(image, expected="/assets/hlgdw-logo.svg"):
@@ -56,29 +58,53 @@ def check_color(image, expected="/assets/hlgdw-logo.svg"):
 
 def first_visit(page):
     open_page(page)
-    intro = page.locator(".studio-intro")
-    logo = intro.locator("img")
-    logo.wait_for()
-    check_color(logo)
+    check_home(page)
+    rail = page.locator("#home")
+    logo = rail.locator(".cr-brand .cr-logo")
     logo.evaluate("img => img.decode()")
-    require(intro.evaluate("""el => {
-      const box = el.getBoundingClientRect();
-      return getComputedStyle(el).backgroundColor === 'rgb(0, 0, 0)' &&
-        box.width >= innerWidth && box.height >= innerHeight;
-    }"""), "expected a full-screen black intro")
-    page.keyboard.press("Escape")
-    intro.wait_for(state="detached", timeout=450)
-    check_home(page, 1)
+    require(logo.evaluate("""img => {
+      const el = img.closest('.cr-brand'), box = el.getBoundingClientRect();
+      const mark = img.getBoundingClientRect();
+      const dock = document.querySelector('#pocketNav').getBoundingClientRect();
+      return getComputedStyle(el).backgroundColor === 'rgb(3, 3, 3)' &&
+        box.width >= innerWidth && box.height + dock.height >= innerHeight &&
+        mark.width > 0 && mark.top >= 0 && mark.bottom <= innerHeight;
+    }"""), "expected a full-screen dark poster with visible brand")
     check_color(page.locator("#gnav .brand img"))
     check_color(page.locator("#gfoot img[src='/assets/hlgdw-logo.svg']"))
-    hero = "/assets/hero-lane-relay.webp" if page.viewport_size["width"] <= 1360 else "/hero-relay.jpg"
-    check_color(page.locator("#home picture img"), hero)
-    # The issue photo is held inside a template until its section is near the
-    # viewport. A scan of document.images on initial load misses this asset.
-    page.locator("#now").scroll_into_view_if_needed()
-    photo = page.locator("#now img")
-    photo.evaluate("img => img.decode()")
-    check_color(photo, "/assets/hero-finish-960.webp")
+    toggle = rail.locator(".cr-toggle")
+    require(toggle.get_attribute("aria-label") == "暂停轮播", "autoplay not available")
+    toggle.press("Space")
+    require(toggle.get_attribute("aria-label") == "继续轮播", "pause failed")
+
+    # Photography varies by week. Check the scheduled source even if the app
+    # removed an undecodable image before the test saw it.
+    catalog = page.evaluate("""async () => (await (await fetch('/data/v2/posters/posters.json')).json()).items""")
+    photos = {row["slug"]: row.get("photo") for row in catalog}
+    for index, desk in enumerate(("ai", "track", "editorial", "studio"), start=1):
+        rail.press("ArrowRight")
+        slide = rail.locator(".cr-stage .cr-" + desk)
+        slide.wait_for()
+        require(rail.locator('[aria-current="true"]').get_attribute("data-slide") == str(index),
+                f"wrong slide indicator for {desk}")
+        expected = photos[slide.get_attribute("data-slug")]
+        if expected:
+            photo = slide.locator(".cr-photo")
+            photo.evaluate("img => img.decode()")
+            check_color(photo, f"/assets/cities/{expected}-md.webp")
+    rail.press("Home")
+    check_color(logo)
+    page.keyboard.press("Control+k")
+    page.locator("#paletteInput:focus").wait_for()
+    page.keyboard.press("Escape")
+    page.locator("#palette.open").wait_for(state="detached")
+    page.locator("#home:focus").wait_for()
+    toggle.press("Enter")
+    require(toggle.get_attribute("aria-label") == "暂停轮播", "resume failed")
+    rail.locator('.cr-cta[href="#now"]').click()
+    page.locator("#now .cur-mast").wait_for()
+    page.wait_for_url("**/#/now")
+    page.locator("#now .cur-mast a:focus").wait_for()
     page.reload()
     check_home(page)
 
@@ -86,6 +112,13 @@ def first_visit(page):
 def reduced_motion(page):
     open_page(page, "/#/home", motion="reduce")
     check_home(page)
+    rail = page.locator("#home")
+    require(rail.locator(".cr-toggle").get_attribute("aria-label") == "继续轮播",
+            "reduced motion should stop autoplay")
+    rail.press("ArrowRight")
+    rail.locator(".cr-stage .cr-ai").wait_for()
+    rail.press("ArrowLeft")
+    check_color(rail.locator(".cr-brand .cr-logo"))
 
 
 def share_entry(page):
@@ -111,10 +144,8 @@ def check_position(page, link, before, focus=True):
 
 def home_history(page):
     open_page(page)
-    rendered(page, "main #home")
-    page.locator(".studio-intro").wait_for(state="detached")
-    check_home(page, 1)
-    link = page.locator('.home-lane[href="#/world"]')
+    check_home(page)
+    link = page.locator('.cur-explore a[href="#/world"]')
     y = position(page, link)
     for method in ("browser", "return", "brand", "reload"):
         link.click()
@@ -129,14 +160,14 @@ def home_history(page):
             page.locator("[data-route-back]").click()
         else:
             page.go_back()
-        check_home(page, 0 if method == "reload" else 1)
+        check_home(page)
         check_position(page, link, y, focus=method != "reload")
 
 
 def rapid_history(page):
     open_page(page, motion="reduce")
     check_home(page)
-    link = page.locator('.home-lane[href="#/world"]')
+    link = page.locator('.cur-explore a[href="#/world"]')
     y = position(page, link)
     link.focus()
     page.keyboard.press("Enter")

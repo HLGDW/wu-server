@@ -1,4 +1,4 @@
-"""Playwright interaction checks for HLGDW 5.0. Always uses a disposable loopback origin.
+"""Playwright interaction checks for HLGDW V2 and legacy pages. Always uses a disposable loopback origin.
 
     python -B scripts/smoke/journeys.py --output ../journeys.json
     python -B scripts/smoke/journeys.py --widths 390,768,1024,1440 --only shop,space
@@ -311,7 +311,9 @@ def models(page):
     page.locator('.as-tasks [data-task="code"]').click()
     page.locator('#assistMatches .save-item[data-kind="模型"]').first.click()
     page.locator('#assistMatches .save-item[aria-pressed="true"]').first.wait_for()
-    visit(page, "ai", "#modelRows .ai-row")
+    visit(page, "ai", '.sig-lead .sig-primary[href^="#/ai/item/"]')
+    page.locator('.sig-mast a[href="#/ai/radar"]').first.wait_for()
+    visit(page, "ai/aa", "#modelRows .ai-row")
     page.locator("#bArena").click()
     page.locator('#bArena[aria-pressed="true"]').wait_for()
     page.locator("#bAA").click()
@@ -349,7 +351,10 @@ def palette(page):
         "v1", "arena", "arena/baton", "lab", "lab/chrono", "lab/intelligence",
         "world", "studio/templates", "studio/collection", "journal", "my", "my?tab=tape",
         "home", "space", "store", "weekly", "region", "features", "labs",
-        "track", "race-lab", "track?tab=athletes", "track-desk", "track-lab", "tools",
+        "today", "today/overnight", "today/plate", "today/archive", "today/recap", "ledger",
+        "ai/latest", "ai/pulse", "ai/models", "ai/radar", "ai/timeline", "ai/calendar", "ai/insights", "ai/aa",
+        "explore", "studio/posters", "studio/versions", "studio/resources", "my/following", "v2",
+        "track/calendar", "track/records", "track", "race-lab", "track/athletes", "track-desk", "track-lab", "tools",
         "training", "pace", "pb", "bib", "ai", "ai/real-test", "ai/real-test/blind",
         "ai-desk", "ai-assistant", "workflows", "field-notes", "studio", "notes",
         "contact", "sponsor", "changelog", "standards", "credits", "privacy", "story", "reaction",
@@ -623,7 +628,26 @@ def tools(page):
     page.locator('.tools-nav a[href="#/tools?tool=calendar"]').click()
     page.locator("#calendar-event").select_option("5")
     page.locator('#calendar-result a[href="#/track?event=5"]').wait_for()
-    visit(page, "track", '[data-ics="0"]')
+    visit(page, "track?tab=athletes", '#track-athlete-title:focus')
+    require(page.locator('.track-athletes a[href^="#/athletes/"]').count() >= 5, "legacy athlete index")
+    visit(page, "track", '.mt-aside a[href="#/track/calendar"]')
+    page.locator('.mt-aside a[href="#/track/calendar"]').click()
+    rendered(page, '[data-mt-calendar="all"]')
+    current = download(page, '[data-mt-calendar="all"]').decode("utf-8-sig").splitlines()
+    ids = [line for line in current if line.startswith("UID:")]
+    require(len(ids) == len(set(ids)) == 22, "incomplete or duplicate V2 calendar events")
+    page.locator('.mt-controls [name="month"]').select_option("2027-06")
+    page.locator('.mt-controls [name="series"]').select_option("asia")
+    page.locator('[data-mt-day="2027-06-01"]').click()
+    require(page.locator(".mt-event").count() == 1, "cross-month event missing")
+    page.locator('.mt-event a[href="#/track/calendar?meet=xiamen-asia-2027"]').click()
+    rendered(page, ".mt-detail")
+    page.locator(".mt-detail [data-route-back]").click()
+    rendered(page, '[data-mt-day="2027-06-01"][aria-pressed="true"]')
+    page.locator(".mt-event > a:focus").first.wait_for()
+    visit(page, "track", '.mt-end a[href="#/track/classic"]')
+    page.locator('.mt-end a[href="#/track/classic"]').click()
+    rendered(page, '[data-ics="0"]')
     # Compare each individually downloaded event to the public 6-event file.
     def fields(data):
         return {line for line in data.decode("utf-8-sig").splitlines()
@@ -634,6 +658,7 @@ def tools(page):
         require(len(event) == 3, f"missing event date or UID {index}")
         dates.update(event)
     require(dates == fields((ROOT / "downloads/calendar.ics").read_bytes()), "calendar mismatch")
+    require(dates.issubset(set(current)), "V2 lost classic event dates or UIDs")
     page.locator('.save-item[data-save="#/track?event=0"]').first.click()
     visit(page, "space", '#spaceSaved a[href="#/track?event=0"]')
 
